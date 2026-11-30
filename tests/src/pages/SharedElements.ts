@@ -17,6 +17,26 @@ export class SharedElements {
   }
 
   /** The window's dropdown button. Every window has one, found by its data-testid, whatever its text. */
+  /** The help button, on every window. */
+  helpButton(): Locator {
+    return this.el.get('helpButton');
+  }
+
+  /** The keyboard shortcuts button, on every window. */
+  keyboardShortcutsButton(): Locator {
+    return this.el.get('keyboardShortcutsButton');
+  }
+
+  /** A button by the text it shows: textButton('Log Out'), or the selected role on the home page. */
+  textButton(text: string): Locator {
+    return this.el.get('textButton', { TEXT: text });
+  }
+
+  /** The input of the filter dropdown with that label. */
+  filterDropdownInput(label: string): Locator {
+    return this.el.get('filterDropdownInput', { LABEL: label });
+  }
+
   dropdownButton(): Locator {
     return this.el.get('dropdownButton');
   }

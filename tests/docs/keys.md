@@ -12,7 +12,7 @@ This is the Java framework's `TestSession.data()` store with `Keys.java`, under 
 data.put(Keys.CUSTOMER, await customersApi.create({ ... }));
 
 // steps/ui/customers.steps.ts: a GUI step of the same scenario reads it
-await customersPage.search(data.get(Keys.CUSTOMER).name);
+await pages.customers().search(data.get(Keys.CUSTOMER).name);
 ```
 
 ## Why keys

@@ -1,7 +1,9 @@
 # Reporting
 
-Every run produces three reports from the same results, and every failed scenario carries its own evidence. No
-step has to collect anything.
+Every run produces the same reports as agentic-qa-java (Allure, an Extent-style report, the run summary, Cucumber
+HTML/JSON) plus Playwright's own, from the same results. Every report has a summary of the run, every scenario has a
+screenshot after each GUI step and its log, and every failed scenario carries its own evidence. No step has to
+collect anything.
 
 ## Output at a glance
 
@@ -9,11 +11,17 @@ step has to collect anything.
 |---|---|---|---|
 | console | — | `list` reporter | — |
 | Playwright HTML report | `reports/html/` | `html` reporter | `npm run report:html` |
-| Allure results | `allure-results/` | `allure-playwright` | `npm run allure:serve` |
+| Allure results | `reports/allure-results/` | `allure-playwright` | `npm run allure:serve` |
 | Allure static report | `reports/allure/` | `npm run allure:generate` | `npm run allure:open` |
 | Cucumber HTML | `reports/cucumber/report.html` | `cucumberReporter('html')` | a browser |
 | Cucumber JSON | `reports/cucumber/report.json` | `cucumberReporter('json')` | tools that read Cucumber JSON (Jira/Xray, ...) |
-| traces, videos, screenshots of failed scenarios | `test-results/<test>/` | Playwright | the HTML report, or `npx playwright show-trace <zip>` |
+| Extent-style report | `reports/extent/index.html` | [`ExtentReporter`](../src/reporting/ExtentReporter.ts) | a browser (one file, screenshots inside) |
+| run summary | `reports/run-summary.html`, `run-summary.json` | [`SummaryReporter`](../src/reporting/SummaryReporter.ts) | a browser; the JSON for scripts |
+| test execution summary | `reports/test-execution-summary.json` | `SummaryReporter` | `{ total, passed, failed, testResults: [{ testId, duration, status }] }`, as agentic-qa-java's JsonReporter |
+| failed scenarios | `reports/failed-scenarios.txt` | `SummaryReporter` | one `feature-file:line title` per line |
+| `[REPORT]` line | console, at the end | `SummaryReporter` | totals and where the reports are |
+| run log | `reports/logs/run.log` | [`Logger`](../src/core/log.ts) | every log line of the run, all workers |
+| traces, videos, screenshots of failed scenarios | `reports/test-results/<test>/` | Playwright | the HTML report, or `npx playwright show-trace <zip>` |
 
 All of these are deleted at the start of `npm test` (see [running-tests.md](running-tests.md#clean-results-before-each-run)),
 and none is committed.
@@ -42,11 +50,70 @@ sequenceDiagram
     R->>R: list · html · allure · cucumber html/json
 ```
 
+## Summaries
+
+| Report | Its summary |
+|---|---|
+| Extent-style | Dashboard: totals, pass rate, charts of scenarios and steps, start/end time, a table per feature and per tag; plus Tests (filter by status, search), Tags, Environment |
+| run summary | totals, pass rate, environment, one row per scenario with errors and failure screenshots |
+| Allure | Overview: totals, trend, environment (env, base URL, execution mode), categories (failed checks, timeouts, not reachable, skipped), suites, timeline |
+| Playwright HTML | totals by status at the top, filter by status and project |
+| Cucumber HTML | totals and the features at the top |
+| console | `list` reporter per scenario, then the `[REPORT]` line |
+
+## The Extent-style report
+
+agentic-qa-java writes an Extent Spark report (`target/reports/extent/index.html`) with the ExtentReports adapter.
+ExtentReports is a Java / .NET library with no maintained Node.js version, so
+[`ExtentReporter`](../src/reporting/ExtentReporter.ts) writes the same kind of page from Playwright's results:
+a Dashboard, the Tests with their Gherkin steps (status, time, error), the screenshot after each step (click to
+enlarge), the failure screenshot and the scenario's log, Tags (Extent's categories) and Environment (its system
+info).
+
+**Screenshots and size.** Screenshots are written to `reports/extent/screenshots/` while the run goes, once each
+(named by their content, so the same screen twice costs nothing), and the report links to them; the reporter never
+holds them in memory. At the end, when all of them together are at most `REPORT_EMBED_SCREENSHOTS_MB` (5 by
+default), they are embedded in `index.html` and the folder is removed, so a small report is one file to mail or
+archive (`base64imagesrc=true` in Java). A larger run keeps them as files: **archive or publish the whole
+`reports/extent/` folder**, not only `index.html`. `run-summary.html` does the same with its failure screenshots
+(`reports/run-summary-screenshots/`).
+
+| `REPORT_EMBED_SCREENSHOTS_MB` | Result |
+|---|---|
+| `5` (default) | one file for small runs, linked files above 5 MB of screenshots |
+| `0` | always linked files: the smallest HTML, for CI |
+| `50` | embedded up to 50 MB: one file, slower to open |
+Change its title in `playwright.config.ts`.
+
+## Logs
+
+Classes and steps log with [`Logger`](../src/core/log.ts), the same as agentic-qa-java's SLF4J (`@Slf4j`):
+
+```ts
+import { Logger } from '../core/log';
+const log = Logger.of('CustomersApi');            // or Logger.of(CustomersApi)
+
+log.info('Created customer {} ({})', customer.id, customer.name);
+log.warn('Customer {} has no email', id);
+log.error('Could not delete customer {}', id, error);   // an Error last: its stack is printed
+log.debug('Response body: {}', body);                   // only with LOG_LEVEL=debug
+```
+
+A line: `17:32:42.287 [worker-3] INFO  Api - POST http://127.0.0.1:8000/customers -> 201`. The worker tells
+parallel scenarios apart. Every line goes to `reports/logs/run.log`, to the report of the scenario that wrote it
+(the `log` attachment in Allure, Playwright HTML, Extent and Cucumber), and to the console unless
+`LOG_TO_CONSOLE=false`. `LOG_LEVEL` (`debug`, `info`, `warn`, `error`) drops lines below it.
+
+The framework already logs every API call (`Api`), every MQ send and read (`AmqpMessageClient`), every window
+switch (`WindowNavigator`), clean-up failures (`Cleanup`), the request templates (`RequestSteps`), and the start
+and result of each scenario with its error (`Scenario`).
+
 ## Per scenario: what gets attached
 
 | Attachment | When | From |
 |---|---|---|
 | a screenshot after each step, named by the step | `SCREENSHOT_EVERY_STEP=true` and the scenario has a page open | `AfterStep` hook in `fixtures/test.ts` |
+| `log`: the scenario's log lines | always, when it logged anything | `scenarioLog` fixture (automatic) |
 | `failure screenshot` (full page) | failed, and a page was opened | `windows` fixture tear-down |
 | `api calls`: every request with status and body | failed, and the scenario made API calls | `apiLog` fixture tear-down |
 | `clean-up failures` | a clean-up action or a delete failed | `cleanup` and `customersApi` tear-downs |
@@ -62,7 +129,7 @@ API and MQ scenarios get no screenshots: the hook asks for `ui`, which stays emp
 
 The trace is the most useful piece for a failed GUI scenario: every action with a before/after DOM snapshot,
 the network calls, console messages and the source line. Open it from the HTML report, or with
-`npx playwright show-trace test-results/<test>/trace.zip`.
+`npx playwright show-trace reports/test-results/<test>/trace.zip`.
 
 ## Compared with the Java framework
 
@@ -72,11 +139,13 @@ the network calls, console messages and the source line. Open it from the HTML r
 | trace saved in `closeBrowser` if failed | `trace: 'retain-on-failure'` |
 | video `ui.video=failed` | `video: 'retain-on-failure'` |
 | heal events attached | — (no self-healing) |
-| `RunSummaryPlugin` → `run-summary.html` / `.json`, `[REPORT]` line | Playwright `list` + HTML report |
+| `RunSummaryPlugin` → `run-summary.html` / `.json`, `[REPORT]` line | `SummaryReporter` → the same files and line |
+| `JsonReporter` → `test-execution-summary.json` | `SummaryReporter` → the same file and shape |
 | Allure (`allure-cucumber`) | Allure (`allure-playwright`) |
-| Extent | — |
+| Extent Spark (`extentreports-cucumber7-adapter`) | `ExtentReporter`: an Extent-style page (ExtentReports has no Node.js version) |
+| SLF4J `log.info(...)`, `target/logs/run.log` | `Logger.of(...)`, `reports/logs/run.log` |
 | Cucumber `html` / `json` plugins | `cucumberReporter('html' / 'json')` from playwright-bdd |
-| `failed-scenarios.txt` | `npx playwright test --last-failed` |
+| `failed-scenarios.txt` | `reports/failed-scenarios.txt`; to run them again: `npx playwright test --last-failed` |
 | `job_summary.py` (GitHub summary) | not built |
 
 ## Allure
@@ -84,7 +153,7 @@ the network calls, console messages and the source line. Open it from the HTML r
 `allure-playwright` is configured in [playwright.config.ts](../playwright.config.ts):
 
 ```ts
-['allure-playwright', { resultsDir: 'allure-results', detail: true, suiteTitle: true,
+['allure-playwright', { resultsDir: 'reports/allure-results', detail: true, suiteTitle: true,
   environmentInfo: { env: env.name, baseUrl: env.baseUrl } }],
 ```
 

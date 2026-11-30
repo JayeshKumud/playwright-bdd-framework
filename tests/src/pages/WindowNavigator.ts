@@ -1,8 +1,11 @@
 import { expect, Page } from '@playwright/test';
 import { env } from '../config/env';
+import { Logger } from '../core/log';
 import { useGrid } from './GridLibrary';
 import { SharedElements } from './SharedElements';
 import { allWindows, AppWindow, Window } from './Window';
+
+const log = Logger.of('WindowNavigator');
 
 /**
  * Which window a scenario is on. It has no browser of its own, so hooks can ask for it without starting one:
@@ -172,6 +175,7 @@ export class WindowNavigator {
   private async makeCurrent(page: Page): Promise<Page> {
     await page.bringToFront();
     this.ui.current = page;
+    log.info('Now on the window "{}"', await page.title().catch(() => page.url()));
     return page;
   }
 }

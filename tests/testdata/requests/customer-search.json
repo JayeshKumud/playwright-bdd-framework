@@ -1,0 +1,7 @@
+{
+  "query": "{unique}",
+  "expected": {
+    "rows": 1,
+    "indicator": "Page 1 of 1"
+  }
+}

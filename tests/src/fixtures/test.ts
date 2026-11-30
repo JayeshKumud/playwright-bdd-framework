@@ -1,18 +1,21 @@
 import { test as bddTest, createBdd } from 'playwright-bdd';
+import { ApiClient } from '../api/ApiClient';
 import { ApiLog } from '../api/ApiLog';
 import { CustomersApi } from '../api/CustomersApi';
 import { env } from '../config/env';
+import { endScenarioLog, Logger, startScenarioLog } from '../core/log';
 import { Cleanup } from '../core/Cleanup';
 import { ScenarioData } from '../core/ScenarioData';
 import { BackendMock } from '../mock/BackendMock';
 import { AmqpMessageClient } from '../mq/AmqpMessageClient';
 import { MessageClient } from '../mq/MessageClient';
-import { CustomersAppPage } from '../pages/CustomersAppPage';
-import { CustomersPage } from '../pages/CustomersPage';
+import { Pages } from '../pages/Pages';
 import { UiState, WindowNavigator } from '../pages/WindowNavigator';
 
 /** What a scenario's steps can ask for, besides Playwright's own fixtures (page, context, ...). */
 type ScenarioFixtures = {
+  /** Collects the scenario's log lines (core/log.ts) and attaches them to its report as "log". Automatic. */
+  scenarioLog: void;
   /** Data the steps of the scenario share, under typed keys (core/keys.ts). */
   data: ScenarioData;
   /** Clean-up actions for resources outside the browser (messages, files ...), run after the scenario. */
@@ -21,10 +24,12 @@ type ScenarioFixtures = {
   ui: UiState;
   /** Moves between the app's windows (popups). */
   windows: WindowNavigator;
-  customersPage: CustomersPage;
-  customersAppPage: CustomersAppPage;
+  /** The scenario's page objects, the same as agentic-qa-java's Pages: `pages.customers()`, `await pages.price()`. */
+  pages: Pages;
   /** The API calls of the scenario, attached to the report when it fails. */
   apiLog: ApiLog;
+  /** Any REST API, without a class of its own (api/ApiClient.ts); deletes what it registered after the scenario. */
+  api: ApiClient;
   /** The customers API, on the scenario's browser context: same cookies and session as the GUI steps. */
   customersApi: CustomersApi;
   /** Mocks the backend the frontend calls, for frontend tests before the backend is ready. */
@@ -36,6 +41,8 @@ type WorkerFixtures = {
   mq: MessageClient;
 };
 
+const scenarioLogger = Logger.of('Scenario');
+
 const failed = (info: { status?: string; expectedStatus: string }) => info.status !== info.expectedStatus;
 
 /**
@@ -44,6 +51,17 @@ const failed = (info: { status?: string; expectedStatus: string }) => info.statu
  * asks for it: an API-only scenario never starts a browser page, an MQ-only one never opens a browser at all.
  */
 export const test = bddTest.extend<ScenarioFixtures, WorkerFixtures>({
+  scenarioLog: [
+    async ({}, use, testInfo) => {
+      startScenarioLog(testInfo.title);
+      await use();
+      for (const error of testInfo.errors) scenarioLogger.error('{}', (error.message ?? String(error.value)).split('\n')[0]);
+      const lines = endScenarioLog(testInfo.title, testInfo.status ?? 'unknown');
+      if (lines.length) await testInfo.attach('log', { body: lines.join('\n'), contentType: 'text/plain' });
+    },
+    { auto: true },
+  ],
+
   data: async ({}, use) => {
     await use(new ScenarioData());
   },
@@ -75,12 +93,8 @@ export const test = bddTest.extend<ScenarioFixtures, WorkerFixtures>({
     }
   },
 
-  customersPage: async ({ windows }, use) => {
-    await use(new CustomersPage(windows.first));
-  },
-
-  customersAppPage: async ({ windows }, use) => {
-    await use(new CustomersAppPage(windows.first));
+  pages: async ({ windows }, use) => {
+    await use(new Pages(windows));
   },
 
   apiLog: async ({}, use, testInfo) => {
@@ -89,6 +103,14 @@ export const test = bddTest.extend<ScenarioFixtures, WorkerFixtures>({
     if (failed(testInfo) && log.calls.length) {
       await testInfo.attach('api calls', { body: log.toString(), contentType: 'text/plain' });
     }
+  },
+
+  api: async ({ context, apiLog }, use, testInfo) => {
+    const api = new ApiClient(context.request, apiLog);
+    await use(api);
+    // Torn down before the context closes, so the deletes still have the scenario's session.
+    const failures = await api.runDeletes();
+    if (failures.length) await testInfo.attach('clean-up failures', { body: failures.join('\n'), contentType: 'text/plain' });
   },
 
   customersApi: async ({ context, apiLog }, use, testInfo) => {

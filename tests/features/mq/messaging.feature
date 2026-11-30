@@ -1,4 +1,4 @@
-@mq
+@mq @Parallel
 Feature: Messaging with ActiveMQ
   Send messages to queues and topics and read them back over AMQP 1.0. Each scenario uses its own new queue or
   topic, so scenarios can run in parallel. Needs a running broker: npm run mq:start (Docker) or your own.

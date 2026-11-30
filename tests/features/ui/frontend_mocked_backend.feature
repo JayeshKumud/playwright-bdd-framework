@@ -1,4 +1,4 @@
-@ui @mock
+@ui @mock @Parallel @CustomerSuite
 Feature: Frontend with a mocked backend
   The frontend is tested before its backend is ready: every backend call is answered by a mock file
   (mocks/backend/<name>.json) or a mock set in the step, and a call nobody mocked fails at once.

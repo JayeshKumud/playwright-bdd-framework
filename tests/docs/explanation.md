@@ -13,7 +13,7 @@ Not as one class. `TestSession` did several jobs; here each job is its own fixtu
 |---|---|
 | the data store (`put` / `get` with `DataKey<T>`) | `data` (`ScenarioData`) |
 | the browser context and page, opened lazily | Playwright's `context` and `page` fixtures, created on first use |
-| the page objects of the scenario (`pageComponent`) | one fixture per page object (`customersPage`, ...) |
+| the page objects of the scenario (`pageComponent`) | the `pages` fixture ([`Pages`](../src/pages/Pages.ts)), which keeps one page object per window |
 | the current window | `ui` and `windows` |
 | `close(failed)`: trace, context, clean-up | fixture tear-downs and `trace: 'retain-on-failure'` |
 | the scenario name | `$testInfo.title` in a hook, `testInfo.title` in a fixture |
@@ -38,15 +38,15 @@ the constructor and creates `TestSession`, `ServiceCleanup`, ... first, caching 
 Here there are no step classes. A step is a function, and its **first parameter** is an object of fixtures:
 
 ```ts
-When('I search the customers page for that customer', async ({ customersPage, data }) => { ... });
+When('I search the customers page for that customer', async ({ pages, data }) => { ... });
 ```
 
 Before calling it, Playwright:
 
-1. Reads which names the function destructures: `customersPage` and `data`. (This is why the first parameter
+1. Reads which names the function destructures: `pages` and `data`. (This is why the first parameter
    must be written as `{ ... }`, not as `(fixtures) =>`.)
 2. For each name, returns the instance already made in this scenario, or creates it.
-3. To create `customersPage`, it needs `windows` (from the fixture's own `({ windows }, use)`), which needs
+3. To create `pages`, it needs `windows` (from the fixture's own `({ windows }, use)`), which needs
    `page` and `ui`, which needs Playwright's `page`, which needs `context`, which needs `browser`. It creates
    them in that order, from the bottom up.
 4. Calls the step with the instances.
@@ -61,12 +61,12 @@ Scenario starts
 │    │    └─ new CustomersApi(context.request, apiLog)                        ← created
 │    └─ data → new ScenarioData()                                             ← created
 │
-├─ step "I search the customers page for that customer" asks for { customersPage, data }
-│    ├─ customersPage needs { windows } → needs { page, ui }
+├─ step "I search the customers page for that customer" asks for { pages, data }
+│    ├─ pages needs { windows } → needs { page, ui }
 │    │    ├─ ui   → new UiState()                                             ← created
 │    │    ├─ page → context.newPage() (context reused), ui.current = page     ← created
 │    │    ├─ windows → new WindowNavigator(page, ui)                          ← created
-│    │    └─ new CustomersPage(windows.first)                                 ← created
+│    │    └─ new Pages(windows); pages.customers() → new CustomersPage(first) ← created
 │    └─ data → already created in this scenario                               ← reused
 │
 ├─ After hooks

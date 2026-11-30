@@ -53,7 +53,7 @@ flowchart TB
         AMQ["ActiveMQ<br/>AMQP 5672"]
         MF["mocks/backend/*.json"]
         EF["env/*.env"]
-        OUT["reports/ · allure-results/<br/>test-results/"]
+        OUT["reports/"]
     end
 
     F --> GEN
@@ -219,7 +219,7 @@ flowchart LR
     S1["Given a customer named 'Ada Lovelace' exists"] --> API1["customersApi.create → POST /customers"]
     API1 --> K["data: Keys.CUSTOMER<br/>Ada Lovelace 3f9c2a1b, id 17"]
     API1 -.tracked.-> CL["customersApi tear-down:<br/>DELETE /customers/17"]
-    K --> S2["When I search the customers page for that customer"] --> PG["customersPage.search → browser"]
+    K --> S2["When I search the customers page for that customer"] --> PG["pages.customers().search → browser"]
     K --> S3["Then the results show only that customer ..."] --> GR["GridLibrary.columnValues / cell"]
 ```
 

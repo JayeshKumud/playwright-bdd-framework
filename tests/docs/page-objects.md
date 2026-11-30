@@ -1,13 +1,13 @@
 # Page objects, windows and grids
 
 Steps never use selectors. They call **page objects** (`CustomersPage`, `CustomersAppPage`), which look up
-their elements by name in a [locator file](locators.md). Page objects are fixtures, so every step of a scenario
-gets the same instance and a new scenario gets a new one.
+their elements by name in a [locator file](locators.md). Steps get them from the `pages` fixture ([`Pages`](../src/pages/Pages.ts)), the
+same as agentic-qa-java's `Pages`: every step of a scenario gets the same instance and a new scenario gets a new one.
 
 ```ts
-When('I search the customers page for that customer', async ({ customersPage, data }) => {
-  await customersPage.open();
-  await customersPage.search(data.get(Keys.CUSTOMER).name);
+When('I search the customers page for that customer', async ({ pages, data }) => {
+  await pages.customers().open();
+  await pages.customers().search(data.get(Keys.CUSTOMER).name);
 });
 ```
 
@@ -15,10 +15,10 @@ When('I search the customers page for that customer', async ({ customersPage, da
 
 | Java | Here |
 |---|---|
-| `Pages` injected by PicoContainer, `pages.customers()` | a fixture per page object: `customersPage` |
-| `PageComponentsFactory.get(HomePage.class)` from any code | the fixture, asked for in the step |
-| `TestSession.pageComponent(type, supplier)`: one instance per scenario, cached in a map | Playwright caches each fixture per scenario |
-| `pageComponents.clear()` in `TestSession.close` | nothing: the fixture ends with the scenario |
+| `Pages` injected by PicoContainer, `pages.customers()` | `Pages` as the `pages` fixture, `pages.customers()` |
+| `PageComponentsFactory.get(HomePage.class)` from any code | `pages.get(HomePage)`, in a step that asks for `pages` |
+| `TestSession.pageComponent(type, supplier)`: one instance per scenario, cached in a map | `Pages` caches one instance per page class and window |
+| `pageComponents.clear()` in `TestSession.close` | nothing: `pages` ends with the scenario |
 | `PageComponents` interface, `(Page, Healer)` constructor | any class with a `(page: Page)` constructor |
 | page created lazily, so API-only scenarios open no browser | same: the fixture is only created when a step asks for it |
 
@@ -62,16 +62,21 @@ Conventions:
   web-first assertions (`toHaveText`, `toBeVisible`) wait up to `EXPECT_TIMEOUT_MS`.
 - **`open()` verifies the page** (title, a key element), so a wrong URL fails at once with a clear message.
 
-## The fixture
+## The `pages` fixture
 
 ```ts
-customersPage: async ({ windows }, use) => {
-  await use(new CustomersPage(windows.first));
-},
+pages.customers();          // CustomersPage, on the scenario's first window
+pages.customersApp();       // CustomersAppPage, on the first window
+await pages.price();        // PricePage, on the open Price Booking window (does not switch to it)
+await pages.unique();       // UniquePage, on the open Unique window
+pages.get(OrdersPage);      // any page object, on the window the scenario is on
 ```
 
-The page object is built on the scenario's **first window**. Asking for `customersPage` creates `windows`,
-which creates `page`, which opens the browser context and the page.
+[`Pages`](../src/pages/Pages.ts) creates a page object the first time it is asked for and returns the same
+instance after that, per window. Asking for `pages` creates `windows`, which creates `page`, which opens the
+browser context and the page, so API-only scenarios that never ask for `pages` open no browser.
+`price()` and `unique()` are async because they look the window up by its title; open the window first
+(`windows.switchToWindow(Window.PRICE_BOOKING)`).
 
 ## Windows (popups): `windows`
 
@@ -122,7 +127,7 @@ has the text of its dropdown option, which is also its title, and the check of i
 
 | Window | Text | Opened from | Check |
 |---|---|---|---|
-| `HOME` | Home | (the first window) | none |
+| `HOME` | Home | (the first window) | `HomePage.verifyDisplayed` (title, dropdown button) |
 | `PRICE_BOOKING` | Price Booking | the home page's dropdown | `PricePage.verifyDisplayed` (title, Search Data button) |
 | `CUSTOMER_WINDOW` | Customer Window | the Price window's dropdown | none |
 | `UNIQUE_WINDOW` | Unique Window | the Price window's dropdown; replaces the Price window | `UniquePage.verifyDisplayed` (title) |
@@ -153,18 +158,29 @@ And I switch to the "Home" window
 with the list of known windows. `I apply the search` selects the bookings (TEST1) and days (TEST2) with
 `PricePage.applySearchs`, closing each list with Escape; empty cells are skipped.
 
-These need the real application, not the sample app, so there is no feature for them in `features/`: a
-`@windows` feature would fail `npm test` against the sample app.
+These need the real application, not the sample app. Their features are in `features/windows/` and tagged
+`@windows`: skipped unless `REAL_APP=true` (see [running-tests.md](running-tests.md#real-application-scenarios)).
+Every `@windows` scenario starts on the home page, signed in with `APP_USERNAME` / `APP_PASSWORD` if the app
+shows its login page.
+
+The pages of the real application, the same as agentic-qa-java's:
+
+| Page | Get it | Does |
+|---|---|---|
+| [`HomePage`](../src/pages/HomePage.ts) | `pages.home()` | `verifyDisplayed`, `selectRole`, `selectByName`, `grid()` |
+| [`LoginPage`](../src/pages/LoginPage.ts) | `pages.login()` | `verifyDisplayed`, `signIn` (returns the home page) |
+| [`KlmPage`](../src/pages/KlmPage.ts), [`GsnPage`](../src/pages/GsnPage.ts) | `pages.klm()`, `pages.gsn()` | `open` (KLM_URL / GSN_URL), `login`, `verifyLoggedIn` |
+| [`CommonActions`](../src/pages/CommonActions.ts) | `CommonActions.openHelp(window)` | help, keyboard shortcuts, log out; the current window stays the same |
 
 [`UniquePage`](../src/pages/UniquePage.ts) is the Unique window, as in agentic-qa-java; its locators go in
 `locators/unique.json` (empty for now).
 
-A page object for a popup is created in the step, with the popup's `Page` (`new PricePage(price)`), because
-the popup does not exist when the fixtures are set up.
+A page object for a popup comes from `pages` once the popup is open (`await pages.price()`): the popup does
+not exist when the fixtures are set up, so `Pages` looks it up by its title when a step asks for it.
 
 [`PricePage`](../src/pages/PricePage.ts) is the Price window (AG Grid), as in agentic-qa-java. Its steps,
 [`price.steps.ts`](../src/steps/ui/price.steps.ts), always work on that window's grid, whichever window the
-scenario is on: they find it with `windows.window(PricePage.TITLE)`, so the Price window must be open.
+scenario is on: they get it with `await pages.price()`, so the Price window must be open.
 
 ```gherkin
 Then the Price grid is loaded
@@ -180,13 +196,28 @@ When I click the "link" in column "Customer" of the Price grid rows matching
 
 ## Grids: `GridLibrary`
 
+**Which grid the steps use.** The grid steps work on the grid of the window the scenario is on. A page whose grid
+is not an AG Grid is listed in [`pages/grids.ts`](../src/pages/grids.ts), by its browser title, with its grid locator
+file; every other page uses AG Grid's locators. A new page with its own kind of table is one line there, no change
+to the steps:
+
+```ts
+export const gridsByTitle = {
+  [CustomersPage.TITLE]: { locators: tableLocators, uniqueColumns: ['Name'] },
+  [OrdersPage.TITLE]: { locators: ordersTableLocators },          // a new page with a plain table
+};
+```
+
+`uniqueColumns` are columns whose values the features write without the scenario's unique suffix, because the
+scenario made the names unique when it created them.
+
 [`GridLibrary`](../src/pages/GridLibrary.ts) has the same functions for every data grid, and the same as
 agentic-qa-java's `GridLibrary`. Columns are named by their **header text**, so tests never deal with column ids.
 A row is found by a `RowMatch` (`{ header: value, ... }`): the row must show every value. For AG Grid the values
 may sit in different parts of the row (pinned and scrolling).
 
 ```ts
-const grid = await customersPage.grid().waitUntilLoaded();
+const grid = await pages.customers().grid().waitUntilLoaded();
 const admin = { Name: 'COE', Role: 'Admin' };
 
 await grid.cells('Name', 'Ada Lovelace');                   // the Name cells showing "Ada Lovelace"
@@ -330,13 +361,13 @@ Everything about several grids, in more detail: [multiple-grids.md](multiple-gri
      }
    }
    ```
-3. A fixture in `src/fixtures/test.ts`, and its type in `ScenarioFixtures`:
+3. A method in [`Pages`](../src/pages/Pages.ts):
    ```ts
-   ordersPage: async ({ windows }, use) => {
-     await use(new OrdersPage(windows.first));
-   },
+   orders(): OrdersPage {
+     return this.get(OrdersPage, this.windows.first);     // or, for a popup: await this.windows.window(TITLE)
+   }
    ```
-4. Steps in `src/steps/ui/orders.steps.ts` that ask for `ordersPage`.
+4. Steps in `src/steps/ui/orders.steps.ts` that ask for `pages` and call `pages.orders()`.
 
 A page on **another application** opens with its full URL (`page.goto('https://other.example.com/...')`)
 instead of a path relative to `BASE_URL`.

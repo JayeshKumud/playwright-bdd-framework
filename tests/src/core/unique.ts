@@ -17,3 +17,14 @@ export function unique(text: string): string {
 export function uniqueEmail(prefix = 'qa'): string {
   return `${prefix}.${uniqueSuffix()}@example.com`;
 }
+
+let numberCounter = 0;
+
+/**
+ * A number no other scenario gets, even across parallel workers (the same as agentic-qa-java's
+ * UniqueData.uniqueNumber): the time in ms, the worker process and a counter for numbers made in the same ms.
+ */
+export function uniqueNumber(): number {
+  numberCounter = (numberCounter + 1) % 100;
+  return Date.now() * 1000 + (process.pid % 10) * 100 + numberCounter;
+}

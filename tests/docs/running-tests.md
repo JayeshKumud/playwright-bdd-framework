@@ -32,7 +32,7 @@ TEST_ENV=ci npm test
 
 ```
 npm test
- ├─ node scripts/clean.js   deletes allure-results/, reports/, test-results/, .features-gen/
+ ├─ node scripts/clean.js   deletes reports/, .features-gen/
  ├─ bddgen                   reads features/**/*.feature and the steps; writes one Playwright test file per
  │                           feature into .features-gen/. Fails if a step has no definition (missingSteps: 'fail-on-gen')
  └─ playwright test          runs the generated tests with playwright.config.ts
@@ -95,11 +95,16 @@ Add it to `env` in `env.ts` with `text(...)`, `int(...)` or `bool(...)` and a de
 
 ## Parallel or sequential
 
-`fullyParallel: true` in the config: every scenario is a separate test, and up to `WORKERS` of them run at the
-same time, in separate worker processes. A worker runs one scenario at a time.
+Tag a feature `@Parallel` or `@Sequential`; untagged features use `EXECUTION_MODE` (`sequential` by default).
+`@Parallel` scenarios run side by side on up to `WORKERS` worker processes; `@Sequential` ones run alone, one after
+the other, after the parallel ones. For pipelines, `SUITES=@CustomerSuite,@PriceSuite` runs those suites at the same
+time instead. All of it is in [execution-modes.md](execution-modes.md). A worker runs one scenario at a time.
 
 | Need | Do |
 |---|---|
+| a feature side by side, or alone | tag it `@Parallel` / `@Sequential` |
+| untagged features side by side | `EXECUTION_MODE=parallel` |
+| suites at the same time (pipeline) | `SUITES=@CustomerSuite,@PriceSuite`, `SUITE_WORKERS=1` |
 | more or fewer at once | `WORKERS=8`, or `--workers=8` |
 | everything one by one | `--workers=1` (`npm run test:headed` does this) |
 | the scenarios of one feature one after the other, in order | tag the feature `@mode:serial` |
@@ -139,6 +144,22 @@ playwright-bdd also reads special tags:
 | `@retries:2` | its own retry count |
 | `@mode:serial` (feature) | its scenarios run one after the other |
 
+## Real-application scenarios
+
+The features in `features/windows/` test the real application (home page, windows, login), not the sample app,
+the same as agentic-qa-java, where they are not part of the CI suites. They are **skipped**, with the reason in the
+report, unless their settings are there:
+
+| Tag | Runs when | Settings (put them in `env/local.env`) |
+|---|---|---|
+| `@windows` | `REAL_APP=true` | `BASE_URL` of the real application, `APP_USERNAME`, `APP_PASSWORD` |
+| `@klm` | `KLM_URL` is set | `KLM_URL`, `APP_USERNAME`, `APP_PASSWORD` |
+| `@gsn` | `GSN_URL` is set | `GSN_URL`, `APP_USERNAME`, `APP_PASSWORD` |
+
+```bash
+npm run test:windows        # with REAL_APP=true in env/local.env
+```
+
 ## Retries
 
 `RETRIES` (or `--retries=N`, or a `@retries:N` tag) lets a failed scenario run again. A retry starts in a **new
@@ -154,12 +175,12 @@ locally, `RETRIES=0` shows failures straight away.
 npx playwright test --last-failed
 ```
 
-Playwright remembers the failed tests of the last run in `test-results/.last-run.json`. Don't run `npm test`
+Playwright remembers the failed tests of the last run in `reports/test-results/.last-run.json`. Don't run `npm test`
 in between: its clean step deletes that file.
 
 ## Clean results before each run
 
-`npm test` starts with `scripts/clean.js`, which deletes `allure-results/`, `reports/`, `test-results/` and
+`npm test` starts with `scripts/clean.js`, which deletes `reports/` and
 `.features-gen/`, so the reports only show this run. To keep earlier results, run the steps yourself:
 `npx bddgen && npx playwright test`.
 
@@ -184,8 +205,8 @@ npx playwright install --with-deps chromium
 TEST_ENV=ci npm test
 ```
 
-Then publish `tests/allure-results` (or `reports/allure` after `npm run allure:generate`), `tests/reports/html`
-and `tests/test-results` (traces and videos of failures). `@mq` scenarios need a broker reachable from the job,
+Then publish `tests/reports` (HTML, Cucumber and Allure results, plus traces and videos of failures in
+`reports/test-results`). `@mq` scenarios need a broker reachable from the job,
 or run without them: `npm test -- --grep-invert @mq`.
 
 ## Prerequisites

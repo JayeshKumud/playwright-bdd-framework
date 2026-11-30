@@ -53,7 +53,12 @@ export class CustomersApi {
   }
 
   async update(id: number, input: CustomerInput): Promise<Customer> {
-    return this.ok(await this.log.record('PUT', await this.request.put(`${CustomersApi.PATH}/${id}`, { data: input })), 200);
+    return this.ok(await this.updateResponse(id, input), 200);
+  }
+
+  /** PUT /customers/{id}, whatever the status. */
+  async updateResponse(id: number, input: CustomerInput): Promise<APIResponse> {
+    return this.log.record('PUT', await this.request.put(`${CustomersApi.PATH}/${id}`, { data: input }));
   }
 
   async deleteResponse(id: number): Promise<APIResponse> {

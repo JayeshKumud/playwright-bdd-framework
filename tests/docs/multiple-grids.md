@@ -52,7 +52,7 @@ All are in [`grid.steps.ts`](../src/steps/ui/grid.steps.ts). After `I use the gr
 No step text changes: the steps you already have keep working, on the grid you picked.
 
 The general grid steps (`the grid is loaded`, `the grid column ... contains ...`, `I check the grid rows matching`,
-...) work on the customers page of the first window (`customersPage.grid()`, a plain `<table>`), as before. They
+...) work on the customers page of the first window (`pages.customers().grid()`, a plain `<table>`), as before. They
 follow a choice only if it was made on the first window. `I use the grid with column` checks the grid with the AG
 Grid locator file, so use it on AG Grid windows such as Price Booking.
 
@@ -88,7 +88,7 @@ Pick a column that **only that grid** has, and write its header exactly as shown
 ## In code
 
 ```ts
-const price = new PricePage(await windows.window(PricePage.TITLE));
+const price = await pages.price();
 const grid = price.grid();                                // the only grid, or the one picked for the window
 const bookings = price.grid('Booking');                   // the grid with a Booking column, whatever was picked
 const inPanel = price.gridIn('bookingsGrid');             // the grid in the bookingsGrid element of price.json
@@ -113,8 +113,8 @@ await (await bookings.cellIn(rows, 'Price')).locator('span.something').count();
 your own that uses `price.grid()` therefore follows `I use the grid with column` without any extra code:
 
 ```ts
-When('I tick the {string} rows', async ({ windows }, booking: string) => {
-  const price = new PricePage(await windows.window(PricePage.TITLE));
+When('I tick the {string} rows', async ({ pages }, booking: string) => {
+  const price = await pages.price();
   const grid = await price.grid().waitUntilLoaded();                 // the picked grid
   for (const box of await (await grid.elements({ Booking: booking }, 'checkbox')).all()) await box.check();
 });

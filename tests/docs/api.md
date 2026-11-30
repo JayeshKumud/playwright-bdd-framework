@@ -111,6 +111,47 @@ async search(name: string): Promise<Customer[]> {
 }
 ```
 
+## Any API with no code: the `api` fixture and the generic steps
+
+An API a few scenarios call needs no class, fixture or steps of its own. [`ApiClient`](../src/api/ApiClient.ts)
+(the `api` fixture) sends any request on the scenario's browser context, logs it like the typed clients, and
+deletes what a scenario registered after it. The generic steps
+([`steps/api/rest.steps.ts`](../src/steps/api/rest.steps.ts)) use it with a request template
+([request-templates.md](request-templates.md)):
+
+```gherkin
+Given I load the "create-order" request template            # testdata/requests/create-order.json
+When I send the request with POST to "/orders"
+Then the API responds with status 201
+And the response field "status" is "new"
+When I save the response field "id" as "orderId"
+And "/orders/${orderId}" is deleted after the scenario
+When I send GET to "/orders/${orderId}"
+Then the response has
+  | item   | book |
+  | status | new  |
+When I send GET to "/orders" with the query
+  | status | new |
+Then the response field "items" has 1 item
+```
+
+| Step | Does |
+|---|---|
+| `I send the request with POST to "<path>"` | sends the loaded template as the body; any method: GET, POST, PUT, PATCH, DELETE |
+| `I send GET to "<path>"` | no body |
+| `I send GET to "<path>" with the query` + `\| name \| value \|` | query parameters |
+| `"<path>" is deleted after the scenario` | DELETE after the scenario, newest first; dropped when the scenario deletes it itself |
+| `the response field "<path>" is "<value>"` / `matches "<regex>"` / `has 3 items` | checks a field: `id`, `items[0].name`, `[0].id` |
+| `the response has` + `\| path \| value \|` | checks several |
+| `I save the response field "<path>" as "<name>"` | keeps it as `${name}` for the next steps |
+| `the API responds with status 201`, `the response matches the request` | as for the customers API |
+
+A path is relative to `BASE_URL`, or a full URL. For **another service**, put its URL in the env file and use it
+in the path: `ORDERS_URL=https://orders.test` and `"${env:ORDERS_URL}/orders"`. Values may hold `{unique}` and
+`${variables}`. In code: `await api.send('POST', '/orders', { body })` and `api.deleteAfterScenario(path)`.
+
+Write a typed client (below) when many steps call the API: it gives names and types, and the steps read better.
+
 ## Adding a service
 
 1. `src/api/OrdersApi.ts`: a class with `(request: APIRequestContext, log: ApiLog)`, its types, and the methods.

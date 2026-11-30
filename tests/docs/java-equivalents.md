@@ -20,19 +20,20 @@ This page lists every Java piece and what replaces it. The other pages explain e
 | `@Before(order = n)`, `@After(order = n)` | fixture dependencies decide the order; hooks run in the order they are registered | [hooks.md](hooks.md#order) |
 | `@BeforeAll` / `@AfterAll` | `BeforeAll` / `AfterAll` from `createBdd` (once per **worker**), or a worker-scoped fixture, or `globalSetup` | [hooks.md](hooks.md#once-per-worker-or-once-per-run) |
 | `ServiceCleanup` + `cleanup.add(...)` | **`cleanup` fixture** (`Cleanup`) and `customersApi.track(id)` | [src/core/Cleanup.ts](../src/core/Cleanup.ts) |
-| `Api` + `ApiFactory.getApi(...)` (one instance per run) | **one API client fixture per scenario** (`customersApi`), on the scenario's browser context | [api.md](api.md) |
+| `Api` + `ApiFactory.getApi(...)` (one instance per run) | **one API client fixture per scenario** (`customersApi`), on the scenario's browser context; for any other API the generic `api` fixture and steps, no code | [api.md](api.md) |
 | REST Assured `Response`, `Assert.fail` | Playwright `APIResponse`, `expect(...)` | [api.md](api.md) |
 | Model classes + Jackson | TypeScript `type`s (`Customer`, `CustomerInput`), plain JSON | [src/api/CustomersApi.ts](../src/api/CustomersApi.ts) |
 | `BrowserPool` (one browser per thread) | Playwright's worker-scoped `browser`: one browser per **worker process**, a new context per scenario | built in |
 | Lazy `session.page()` | the `page` fixture is only created when a step or hook asks for it | built in |
-| `Pages` + `PageComponentsFactory` + `TestSession.pageComponent` | **one fixture per page object** (`customersPage`, `customersAppPage`); Playwright caches it per scenario | [page-objects.md](page-objects.md) |
+| `Pages` + `PageComponentsFactory` + `TestSession.pageComponent` | **`Pages`**, as the `pages` fixture: `pages.customers()`, `pages.customersApp()`, `await pages.price()`, `await pages.unique()`, `pages.get(Type)`; one per scenario, each page object created on first use | [page-objects.md](page-objects.md) |
 | `PageElements` + `LocatorRepository` + `locators/*.json` | `PageElements` + `src/pages/locators/*.json` (imported, so typos in file names fail at compile time) | [locators.md](locators.md) |
 | `SmartLocator`, `Healer`, fingerprints (self-healing) | **not in this framework** | |
-| `Variables` (`${name}` in features), `{unique}` | **not in this framework**; names are made unique per scenario by `scenarioName(...)` | [unique-data.md](unique-data.md) |
+| `Variables` (`${name}` in features) | [`core/variables.ts`](../src/core/variables.ts): `putVariable`, `resolve`; kept per scenario in `ScenarioData` | [unique-data.md](unique-data.md) |
+| `{unique}` in features | names are made unique per scenario by `scenarioName(...)` | [unique-data.md](unique-data.md) |
 | `UniqueData`, `BASE_UNIQUE` | `unique()`, `uniqueEmail()`, `uniqueSuffix()`, `Keys.SUFFIX` | [src/core/unique.ts](../src/core/unique.ts) |
 | `TestRunner` (`@CucumberOptions`, TestNG `DataProvider(parallel = true)`) | `playwright.config.ts` + `defineBddConfig(...)`; `bddgen` turns features into Playwright tests | [playwright.config.ts](../playwright.config.ts) |
 | Surefire `-Dthreads` | `WORKERS` (env file) or `--workers=N` | [running-tests.md](running-tests.md) |
-| `@Parallel` / `@Sequential` | `fullyParallel: true` by default; `@mode:serial` on a feature runs its scenarios one after the other | [running-tests.md](running-tests.md#parallel-or-sequential) |
+| `@Parallel` / `@Sequential`, `execution.defaultMode` | the same tags, `EXECUTION_MODE` (sequential by default); plus `SUITES` for suites side by side | [execution-modes.md](execution-modes.md) |
 | `ScenarioRetry`, `retry.count`, `retry.tags` | `RETRIES` (env file), `--retries=N`, `@retries:N` tag | [running-tests.md](running-tests.md#retries) |
 | `-Dcucumber.filter.tags="@api and not @slow"` | `--grep @api` / `--grep-invert @slow`, or the `test:*` scripts | [running-tests.md](running-tests.md) |
 | `failed-scenarios.txt` rerun | `npx playwright test --last-failed` | [running-tests.md](running-tests.md#re-running-only-what-failed) |
@@ -83,9 +84,9 @@ page().open().search(session.data().get(CUSTOMER).getName());
 
 ```ts
 // Here: src/steps/ui/customers.steps.ts, the same `data` object for this scenario
-When('I search the customers page for that customer', async ({ customersPage, data }) => {
-  await customersPage.open();
-  await customersPage.search(data.get(Keys.CUSTOMER).name);
+When('I search the customers page for that customer', async ({ pages, data }) => {
+  await pages.customers().open();
+  await pages.customers().search(data.get(Keys.CUSTOMER).name);
 });
 ```
 
@@ -128,12 +129,62 @@ tears it down when the scenario ends, pass or fail.
   Worker-scoped fixtures (`mq`, Playwright's `browser`) are shared by the scenarios of one worker; everything
   else is per scenario.
 
+## Pages, steps and features
+
+Every page object, step class and feature of agentic-qa-java has its counterpart here, except self-healing.
+
+| Java page object | Here | Locators |
+|---|---|---|
+| `HomePage` | [`HomePage`](../src/pages/HomePage.ts), `pages.home()` | `locators/home.json` |
+| `LoginPage` | [`LoginPage`](../src/pages/LoginPage.ts), `pages.login()` | `locators/login.json` |
+| `CustomersPage` | [`CustomersPage`](../src/pages/CustomersPage.ts), `pages.customers()` | `locators/customers.json` |
+| `PricePage` | [`PricePage`](../src/pages/PricePage.ts), `await pages.price()` | `locators/price.json` |
+| `UniquePage` | [`UniquePage`](../src/pages/UniquePage.ts), `await pages.unique()` | `locators/unique.json` |
+| `KlmPage` | [`KlmPage`](../src/pages/KlmPage.ts), `pages.klm()` | `locators/klm.json` |
+| `GsnPage` | [`GsnPage`](../src/pages/GsnPage.ts), `pages.gsn()` | `locators/gsn.json` |
+| `CommonActions`, `SharedElements` | [`CommonActions`](../src/pages/CommonActions.ts), [`SharedElements`](../src/pages/SharedElements.ts) | `locators/common.json` |
+| — | [`CustomersAppPage`](../src/pages/CustomersAppPage.ts) (the demo frontend), `pages.customersApp()` | `locators/customers-app.json` |
+
+| Java step class | Here |
+|---|---|
+| `CustomerApiSteps` | [`steps/api/customers.steps.ts`](../src/steps/api/customers.steps.ts) |
+| `CustomerUiSteps` | [`steps/ui/customers.steps.ts`](../src/steps/ui/customers.steps.ts) |
+| `GridSteps` | [`steps/ui/grid.steps.ts`](../src/steps/ui/grid.steps.ts): the grid of the current window, as in Java |
+| `PriceSteps` | [`steps/ui/price.steps.ts`](../src/steps/ui/price.steps.ts) |
+| `WindowSteps` | [`steps/ui/windows.steps.ts`](../src/steps/ui/windows.steps.ts) |
+| `CommonSteps` | [`steps/ui/common.steps.ts`](../src/steps/ui/common.steps.ts) (also sign in, and the hooks that skip real-app scenarios) |
+| `HomeSteps` | [`steps/ui/home.steps.ts`](../src/steps/ui/home.steps.ts) (also the KLM and GSN GUIs) |
+| `MqSteps` | [`steps/mq/queue.steps.ts`](../src/steps/mq/queue.steps.ts) (same wording); [`messaging.steps.ts`](../src/steps/mq/messaging.steps.ts) adds topics and JSON fields |
+| `ZoneSteps` | [`steps/core/zone.steps.ts`](../src/steps/core/zone.steps.ts) |
+| `UniqueSteps` + `BackUniqueTransit` | [`steps/core/unique.steps.ts`](../src/steps/core/unique.steps.ts) + [`helpers/BackUniqueTransit.ts`](../src/helpers/BackUniqueTransit.ts) |
+| `TestDataSteps` + `TestDataSetup` | [`steps/core/test-data.steps.ts`](../src/steps/core/test-data.steps.ts) |
+| — | [`steps/e2e/customer-events.steps.ts`](../src/steps/e2e/customer-events.steps.ts): GUI + API + MQ |
+
+| Java feature | Here | Runs against |
+|---|---|---|
+| `api/customers_api.feature` | `features/api/customers_api.feature` | sample app |
+| `api/back_unique_transit.feature` | `features/api/back_unique_transit.feature` | nothing (in memory) |
+| `api/zone_id.feature` | `features/api/zone_id.feature` | nothing (in memory) |
+| `api/mq.feature` | `features/mq/mq_queue.feature` (own queue per scenario, so parallel) | ActiveMQ |
+| `ui/customers_page.feature` | `features/ui/customers_page.feature` | sample app |
+| `e2e/customer_journey.feature` | `features/e2e/customer_journey.feature` | sample app (+ ActiveMQ for `@mq`) |
+| `windows/windows.feature` | `features/windows/windows.feature` | real application (`REAL_APP=true`) |
+| `windows/grid.feature` | `features/windows/grid.feature` | real application (`REAL_APP=true`) |
+| `ui/self_healing.feature` | — (no self-healing) | |
+| — | `features/windows/home_login.feature`: roles, log out, sign in | real application (`REAL_APP=true`) |
+| — | `features/windows/klm_gsn.feature` | KLM / GSN GUIs (`KLM_URL`, `GSN_URL`) |
+| — | `features/e2e/customer_events.feature`: GUI, API and ActiveMQ in one scenario | sample app + ActiveMQ |
+| — | `features/mq/messaging.feature`, `features/ui/frontend_mocked_backend.feature` | ActiveMQ; demo frontend |
+
+The `@PRGBATR-` tags are kept on the scenarios ported from Java, so results can be matched to the same Jira test
+cases. Java's `@Parallel` / `@Sequential` are not needed: every scenario uses its own data and queues.
+
 ## What the Java framework has that this one does not
 
 | Java feature | Status here |
 |---|---|
 | Self-healing locators (`SmartLocator`, `Healer`, `healing/fingerprints.json`) | not built; locators fail with Playwright's normal error |
-| `Variables`: `${name}` and `{unique}` in feature files | not built; steps make names unique with `scenarioName(...)` |
-| `run-summary.html` / `.json`, `job_summary.py` | not built; Playwright HTML, Allure and Cucumber reports cover it |
+| `{unique}` in feature files | not built; steps make names unique with `scenarioName(...)` |
+| `job_summary.py` (GitHub job summary) | not built; `reports/run-summary.json` has the data for one |
 | `TestSession.current()` for code outside steps | not needed; see [explanation.md](explanation.md#q5-is-there-an-equivalent-of-testsessioncurrent) |
 | A `tests.yml` CI workflow | not in this repository; the commands are in [running-tests.md](running-tests.md#ci) |

@@ -1,3 +1,7 @@
+import { Logger } from './log';
+
+const log = Logger.of('Cleanup');
+
 /**
  * Clean-up actions a scenario registers while it creates data (a customer, a queue message, ...). They run after
  * the scenario, newest first, whether it passed or failed. A failing action is reported and the others still run,
@@ -25,6 +29,7 @@ export class Cleanup {
         await action.run();
       } catch (error) {
         failures.push(`${action.name}: ${error instanceof Error ? error.message : String(error)}`);
+        log.error('Clean-up failed: {}', action.name, error);
       }
     }
     this.actions.length = 0;

@@ -1,4 +1,5 @@
 import { Page } from '@playwright/test';
+import { HomePage } from './HomePage';
 import { LocatorFile } from './PageElements';
 import { PricePage } from './PricePage';
 import { UniquePage } from './UniquePage';
@@ -33,7 +34,7 @@ export interface AppWindow {
  */
 export const Window = {
   /** The scenario's first window. Not a dropdown option; it is never opened, only switched to. */
-  HOME: { text: 'Home' },
+  HOME: { text: 'Home', verify: (page: Page) => new HomePage(page).verifyDisplayed() },
   /** The Price Booking window: option "Price Booking" of the home page's dropdown. */
   PRICE_BOOKING: {
     text: PricePage.TITLE,

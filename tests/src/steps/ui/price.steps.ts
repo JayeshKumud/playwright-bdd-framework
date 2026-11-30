@@ -1,7 +1,5 @@
 import { DataTable } from 'playwright-bdd';
 import { RowMatch, sameValue } from '../../pages/GridLibrary';
-import { PricePage } from '../../pages/PricePage';
-import { WindowNavigator } from '../../pages/WindowNavigator';
 import { expect, Then, When } from '../../fixtures/test';
 
 // Steps for the grid of the Price window, the same as agentic-qa-java's PriceSteps. They always work on the Price
@@ -28,13 +26,13 @@ import { expect, Then, When } from '../../fixtures/test';
 
 const CHECKBOX = 'checkbox';
 
-Then('the Price grid is loaded', async ({ windows }) => {
-  await (await price(windows)).grid().waitUntilLoaded();
+Then('the Price grid is loaded', async ({ pages }) => {
+  await (await pages.price()).grid().waitUntilLoaded();
 });
 
-When('I check the Price grid rows matching', async ({ windows }, table: DataTable) => {
+When('I check the Price grid rows matching', async ({ pages }, table: DataTable) => {
   const match = rowMatch(table);
-  const grid = await (await price(windows)).grid().waitUntilLoaded();
+  const grid = await (await pages.price()).grid().waitUntilLoaded();
   const checkboxes = await (await grid.elements(match, CHECKBOX)).all();
   expect(checkboxes.length, `a checkbox in the Price grid rows matching ${describe(match)}`).toBeGreaterThan(0);
   for (const checkbox of checkboxes) {
@@ -43,9 +41,9 @@ When('I check the Price grid rows matching', async ({ windows }, table: DataTabl
   }
 });
 
-When('I uncheck the Price grid rows matching', async ({ windows }, table: DataTable) => {
+When('I uncheck the Price grid rows matching', async ({ pages }, table: DataTable) => {
   const match = rowMatch(table);
-  const grid = await (await price(windows)).grid().waitUntilLoaded();
+  const grid = await (await pages.price()).grid().waitUntilLoaded();
   const checkboxes = await (await grid.elements(match, CHECKBOX)).all();
   expect(checkboxes.length, `a checkbox in the Price grid rows matching ${describe(match)}`).toBeGreaterThan(0);
   for (const checkbox of checkboxes) {
@@ -54,9 +52,9 @@ When('I uncheck the Price grid rows matching', async ({ windows }, table: DataTa
   }
 });
 
-Then('the Price grid rows matching are checked', async ({ windows }, table: DataTable) => {
+Then('the Price grid rows matching are checked', async ({ pages }, table: DataTable) => {
   const match = rowMatch(table);
-  const grid = await (await price(windows)).grid().waitUntilLoaded();
+  const grid = await (await pages.price()).grid().waitUntilLoaded();
   const checkboxes = await (await grid.elements(match, CHECKBOX)).all();
   expect(checkboxes.length, `a checkbox in the Price grid rows matching ${describe(match)}`).toBeGreaterThan(0);
   for (const checkbox of checkboxes) {
@@ -64,9 +62,9 @@ Then('the Price grid rows matching are checked', async ({ windows }, table: Data
   }
 });
 
-Then('the Price grid rows matching are not checked', async ({ windows }, table: DataTable) => {
+Then('the Price grid rows matching are not checked', async ({ pages }, table: DataTable) => {
   const match = rowMatch(table);
-  const grid = await (await price(windows)).grid().waitUntilLoaded();
+  const grid = await (await pages.price()).grid().waitUntilLoaded();
   const checkboxes = await (await grid.elements(match, CHECKBOX)).all();
   expect(checkboxes.length, `a checkbox in the Price grid rows matching ${describe(match)}`).toBeGreaterThan(0);
   for (const checkbox of checkboxes) {
@@ -76,9 +74,9 @@ Then('the Price grid rows matching are not checked', async ({ windows }, table: 
 
 Then(
   'in the Price grid rows matching, {string} is {string}',
-  async ({ windows }, targetHeader: string, expected: string, table: DataTable) => {
+  async ({ pages }, targetHeader: string, expected: string, table: DataTable) => {
     const match = rowMatch(table);
-    const grid = await (await price(windows)).grid().waitUntilLoaded();
+    const grid = await (await pages.price()).grid().waitUntilLoaded();
     const values = await grid.values(match, targetHeader);
     expect(values.length, `a "${targetHeader}" cell in the Price grid rows matching ${describe(match)}`).toBeGreaterThan(0);
     for (const actual of values) {
@@ -94,9 +92,9 @@ Then(
 // a div whose class contains the text (PricePage.checkboxesWithPriceDiv); a unit without such a row is skipped.
 When(
   'I check {string} in the Price grid rows with a {string} Price div for the units',
-  async ({ windows }, checkboxHeader: string, classPart: string, table: DataTable) => {
+  async ({ pages }, checkboxHeader: string, classPart: string, table: DataTable) => {
     const units = table.raw().map(([unit]) => unit);
-    for (const checkbox of await (await price(windows)).checkboxesWithPriceDiv(units, classPart, checkboxHeader)) {
+    for (const checkbox of await (await pages.price()).checkboxesWithPriceDiv(units, classPart, checkboxHeader)) {
       await checkbox.check();
       await expect(
         checkbox,
@@ -111,8 +109,8 @@ When(
 // (PricePage.cellContaining).
 Then(
   'in the Price grid rows matching, {string} contains {string}',
-  async ({ windows }, header: string, text: string, table: DataTable) => {
-    await (await price(windows)).cellContaining(rowMatch(table), header, text);
+  async ({ pages }, header: string, text: string, table: DataTable) => {
+    await (await pages.price()).cellContaining(rowMatch(table), header, text);
   },
 );
 
@@ -120,8 +118,8 @@ Then(
 // (PricePage.verifySelectionShown). TEST1 looks for the cell's model1 div, TEST2 for its model2 div.
 Then(
   'the {string} cells of the Price grid rows matching show the {string} selection',
-  async ({ windows }, targetHeader: string, selection: string, table: DataTable) => {
-    await (await price(windows)).verifySelectionShown(rowMatch(table), selection, targetHeader);
+  async ({ pages }, targetHeader: string, selection: string, table: DataTable) => {
+    await (await pages.price()).verifySelectionShown(rowMatch(table), selection, targetHeader);
   },
 );
 
@@ -132,9 +130,9 @@ Then(
 // :has-text('TEST') = text contains TEST, any case; span[class*='some'] = class contains some.
 Then(
   'the Price grid rows matching have {string} in column {string}',
-  async ({ windows }, selector: string, header: string, table: DataTable) => {
+  async ({ pages }, selector: string, header: string, table: DataTable) => {
     const match = rowMatch(table);
-    const found = await (await price(windows)).elementsInCell(match, header, selector);
+    const found = await (await pages.price()).elementsInCell(match, header, selector);
     await expect(
       found.first(),
       `"${selector}" in column "${header}" of the Price grid rows matching ${describe(match)}`,
@@ -144,9 +142,9 @@ Then(
 
 When(
   'I click the {string} in column {string} of the Price grid rows matching',
-  async ({ windows }, elementType: string, targetHeader: string, table: DataTable) => {
+  async ({ pages }, elementType: string, targetHeader: string, table: DataTable) => {
     const match = rowMatch(table);
-    const grid = await (await price(windows)).grid().waitUntilLoaded();
+    const grid = await (await pages.price()).grid().waitUntilLoaded();
     const found = await grid.elements(match, elementType, targetHeader);
     await expect(
       found.first(),
@@ -155,11 +153,6 @@ When(
     await found.first().click();
   },
 );
-
-/** The Price window's page object: the open Price window, without switching to it. */
-async function price(windows: WindowNavigator): Promise<PricePage> {
-  return new PricePage(await windows.window(PricePage.TITLE));
-}
 
 /** A | header | value | table as a grid row match. */
 function rowMatch(table: DataTable): RowMatch {

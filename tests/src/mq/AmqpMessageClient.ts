@@ -15,6 +15,9 @@ import {
   ReceiveOptions,
   Subscription,
 } from './MessageClient';
+import { Logger } from '../core/log';
+
+const log = Logger.of('AmqpMessageClient');
 
 /** Where and how to connect. Address prefixes differ between brokers, see {@link AmqpMessageClient}. */
 export type AmqpSettings = {
@@ -53,6 +56,7 @@ export class AmqpMessageClient implements MessageClient {
         sender.once('released', () => reject(new Error(`The broker released the message to ${describe(to)} (no consumer accepted it)`)));
         sender.once('sender_error', (c: EventContext) => reject(new Error(`Cannot send to ${describe(to)}: ${errorText(c.sender?.error)}`)));
       });
+      log.info('Sent to {}: {}', describe(to), typeof message.body === 'string' ? message.body : JSON.stringify(message.body));
     } finally {
       sender.close();
     }
@@ -77,7 +81,10 @@ export class AmqpMessageClient implements MessageClient {
             const received = fromAmqp(c.message!);
             c.delivery?.accept();
             seen.push(received);
-            if (match(received)) resolve(received);
+            if (match(received)) {
+              log.info('Read from {}: {}', describe(from), received.text);
+              resolve(received);
+            }
           });
           receiver.add_credit(100);
         }),
@@ -88,6 +95,43 @@ export class AmqpMessageClient implements MessageClient {
     } finally {
       receiver.close();
     }
+  }
+
+  async browse(from: Destination, options: { selector?: string; idleMs?: number } = {}): Promise<ReceivedMessage[]> {
+    return this.collect(from, true, options);
+  }
+
+  async receiveAll(from: Destination, options: { selector?: string; idleMs?: number } = {}): Promise<ReceivedMessage[]> {
+    return this.collect(from, false, options);
+  }
+
+  /**
+   * Reads messages until none came for `idleMs`. A browse opens the receiver with distribution mode "copy" (a queue
+   * browser in ActiveMQ), so the messages stay on the queue; otherwise every message is accepted, so removed.
+   */
+  private async collect(
+    from: Destination,
+    browse: boolean,
+    { selector, idleMs = 1000 }: { selector?: string; idleMs?: number },
+  ): Promise<ReceivedMessage[]> {
+    const receiver = await this.openReceiver(from, selector, browse);
+    const messages: ReceivedMessage[] = [];
+    try {
+      await new Promise<void>((resolve) => {
+        let timer = setTimeout(resolve, idleMs);
+        receiver.on('message', (c: EventContext) => {
+          messages.push(fromAmqp(c.message!));
+          if (!browse) c.delivery?.accept();
+          clearTimeout(timer);
+          timer = setTimeout(resolve, idleMs);
+        });
+        receiver.add_credit(1000);
+      });
+    } finally {
+      receiver.close();
+    }
+    log.info('{} {} message(s) from {}', browse ? 'Browsed' : 'Read', messages.length, describe(from));
+    return messages;
   }
 
   async subscribe(to: Destination, options: Pick<ReceiveOptions, 'selector'> = {}): Promise<Subscription> {
@@ -155,10 +199,11 @@ export class AmqpMessageClient implements MessageClient {
   }
 
   /** Opens a receiver without credit; callers add credit once their message handler is attached. */
-  private async openReceiver(from: Destination, selector?: string): Promise<Receiver> {
+  private async openReceiver(from: Destination, selector?: string, browse = false): Promise<Receiver> {
     const connection = await this.connect();
     const source: ReceiverOptions['source'] = { address: this.address(from), capabilities: [from.type] };
     if (selector) source.filter = filter.selector(selector);
+    if (browse) source.distribution_mode = 'copy';
     const receiver = connection.open_receiver({ source, credit_window: 0, autoaccept: false });
     await new Promise<void>((resolve, reject) => {
       receiver.once('receiver_open', () => resolve());

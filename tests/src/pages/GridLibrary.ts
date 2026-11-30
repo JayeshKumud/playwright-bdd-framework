@@ -29,7 +29,7 @@ export type GridPick = string | GridContainer | undefined;
  * named by their header text, so tests never deal with column ids. Rows are found by a {@link RowMatch}, and every
  * function returns all the rows that show all its values:
  *
- *   const grid = await customersPage.grid().waitUntilLoaded();
+ *   const grid = await pages.customers().grid().waitUntilLoaded();
  *   await grid.cells('Name', 'Ada Lovelace');                           // the Name cells showing "Ada Lovelace"
  *   await grid.rows({ Name: 'COE', Role: 'Admin' });                    // every row matching both columns
  *   await grid.cells({ Name: 'COE' }, 'Status');                        // the Status cells of those rows

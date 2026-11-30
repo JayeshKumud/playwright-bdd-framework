@@ -6,10 +6,10 @@ step, and clean up after the scenario. All of them are defined in one file,
 [src/fixtures/test.ts](../src/fixtures/test.ts).
 
 ```ts
-When('I search the customers page for that customer', async ({ customersPage, data }) => {
+When('I search the customers page for that customer', async ({ pages, data }) => {
   //                                                         ^ fixtures this step needs
-  await customersPage.open();
-  await customersPage.search(data.get(Keys.CUSTOMER).name);
+  await pages.customers().open();
+  await pages.customers().search(data.get(Keys.CUSTOMER).name);
 });
 ```
 
@@ -60,8 +60,7 @@ this `test`, so every step can use these fixtures with full type checking. Steps
 | `ui` | [`UiState`](../src/pages/WindowNavigator.ts) | — | `{ current: undefined }` | — |
 | `page` | Playwright `Page` (overridden) | Playwright's `page`, `ui` | registers the page as `ui.current` | Playwright closes it |
 | `windows` | [`WindowNavigator`](../src/pages/WindowNavigator.ts) | `page`, `ui` | first window = `page` | on failure: full-page screenshot of the **current** window, as `failure screenshot` |
-| `customersPage` | [`CustomersPage`](../src/pages/CustomersPage.ts) | `windows` | page object on the first window | — |
-| `customersAppPage` | [`CustomersAppPage`](../src/pages/CustomersAppPage.ts) | `windows` | page object on the first window | — |
+| `pages` | [`Pages`](../src/pages/Pages.ts) | `windows` | no page object yet: each is created on first use (`pages.customers()`, `await pages.price()`) | — |
 | `apiLog` | [`ApiLog`](../src/api/ApiLog.ts) | — | empty log | on failure: attaches every API call as `api calls` |
 | `customersApi` | [`CustomersApi`](../src/api/CustomersApi.ts) | `context`, `apiLog` | client on `context.request` | deletes every tracked customer, newest first; attaches failures |
 | `backendMock` | [`BackendMock`](../src/mock/BackendMock.ts) | `context` | no routes yet | — (routes end with the context) |
@@ -105,13 +104,13 @@ For `features/e2e/customer_journey.feature` ("A customer created through the API
 
 ```
 Given a customer named "Ada Lovelace" exists        → sets up context, apiLog, customersApi, then data
-When I search the customers page for that customer → sets up ui, page, windows, customersPage
+When I search the customers page for that customer → sets up ui, page, windows, pages
 Then the results show only that customer ...       → (all already there)
 
 After hooks have run
 
 Tear-down, newest first, and never before the fixtures that depend on it:
-  customersPage                                       (nothing)
+  pages                                               (nothing)
   windows       → failure screenshot of the current window, if failed
   page          → closed
   data          (nothing)
@@ -130,12 +129,10 @@ it was built from is still open.
 2. Add the fixture function to `bddTest.extend({...})`: set-up, `await use(value)`, tear-down.
 3. Ask for it by name in a step: `async ({ ordersApi, data }) => { ... }`.
 
-```ts
-// a page object
-ordersPage: async ({ windows }, use) => {
-  await use(new OrdersPage(windows.first));
-},
+A page object is not a fixture of its own: add a method to [`Pages`](../src/pages/Pages.ts) (see
+[page-objects.md](page-objects.md#adding-a-page)).
 
+```ts
 // an API client that deletes what it created
 ordersApi: async ({ context, apiLog }, use, testInfo) => {
   const api = new OrdersApi(context.request, apiLog);
