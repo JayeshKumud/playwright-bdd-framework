@@ -11,6 +11,9 @@ BDD test framework in TypeScript: Cucumber features run by **Playwright Test** t
 - **Reports**: Allure, the Playwright HTML report, and Cucumber HTML/JSON. Every report gets a screenshot after
   each GUI step; failed scenarios also get a full-page screenshot, the trace and the video.
 
+**New to the framework?** Start with [docs/getting-started.md](docs/getting-started.md): where to start, and how to
+write a feature, steps, a page object, test data and an API client, step by step.
+
 **Documentation** is in [docs/](docs/README.md): architecture, fixtures, hooks, shared data, and a page mapping
 every part of the Java framework to its equivalent here ([docs/java-equivalents.md](docs/java-equivalents.md)).
 
