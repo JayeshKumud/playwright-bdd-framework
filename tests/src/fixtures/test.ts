@@ -5,19 +5,23 @@ import { CustomersApi } from '../api/CustomersApi';
 import { env } from '../config/env';
 import { endScenarioLog, Logger, startScenarioLog } from '../core/log';
 import { Cleanup } from '../core/Cleanup';
-import { ScenarioData } from '../core/ScenarioData';
+import { ScenarioState } from '../core/ScenarioState';
 import { BackendMock } from '../mock/BackendMock';
 import { AmqpMessageClient } from '../mq/AmqpMessageClient';
 import { MessageClient } from '../mq/MessageClient';
 import { Pages } from '../pages/Pages';
 import { UiState, WindowNavigator } from '../pages/WindowNavigator';
 
-/** What a scenario's steps can ask for, besides Playwright's own fixtures (page, context, ...). */
-type ScenarioFixtures = {
+/**
+ * What a scenario's steps can ask for, besides Playwright's own fixtures (page, context, ...): the test-scoped
+ * fixtures, created new for every test (with playwright-bdd, every scenario). The worker-scoped ones are in
+ * WorkerFixtures. The names follow Playwright's convention: test.extend<TestFixtures, WorkerFixtures>.
+ */
+type TestFixtures = {
   /** Collects the scenario's log lines (core/log.ts) and attaches them to its report as "log". Automatic. */
   scenarioLog: void;
   /** Data the steps of the scenario share, under typed keys (core/keys.ts). */
-  data: ScenarioData;
+  data: ScenarioState;
   /** Clean-up actions for resources outside the browser (messages, files ...), run after the scenario. */
   cleanup: Cleanup;
   /** Which window the scenario is on; no browser of its own, so hooks can read it in API/MQ-only scenarios. */
@@ -50,7 +54,7 @@ const failed = (info: { status?: string; expectedStatus: string }) => info.statu
  * scenario gets new instances, so parallel scenarios share nothing. A fixture is only created when a step or hook
  * asks for it: an API-only scenario never starts a browser page, an MQ-only one never opens a browser at all.
  */
-export const test = bddTest.extend<ScenarioFixtures, WorkerFixtures>({
+export const test = bddTest.extend<TestFixtures, WorkerFixtures>({
   scenarioLog: [
     async ({}, use, testInfo) => {
       startScenarioLog(testInfo.title);
@@ -63,7 +67,7 @@ export const test = bddTest.extend<ScenarioFixtures, WorkerFixtures>({
   ],
 
   data: async ({}, use) => {
-    await use(new ScenarioData());
+    await use(new ScenarioState());
   },
 
   cleanup: async ({}, use, testInfo) => {

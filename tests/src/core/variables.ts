@@ -1,5 +1,5 @@
 import { Keys } from './keys';
-import { ScenarioData } from './ScenarioData';
+import { ScenarioState } from './ScenarioState';
 
 /**
  * Values a feature file reads as `${name}`, the same as agentic-qa-java's Variables. A step saves one, a later step
@@ -10,12 +10,12 @@ import { ScenarioData } from './ScenarioData';
  */
 
 /** Saves a variable for the rest of the scenario. */
-export function putVariable(data: ScenarioData, name: string, value: string): void {
+export function putVariable(data: ScenarioState, name: string, value: string): void {
   (data.find(Keys.VARIABLES) ?? data.put(Keys.VARIABLES, new Map())).set(name, value);
 }
 
 /** A variable saved earlier in the scenario, or undefined. */
-export function variable(data: ScenarioData, name: string): string | undefined {
+export function variable(data: ScenarioState, name: string): string | undefined {
   return data.find(Keys.VARIABLES)?.get(name);
 }
 
@@ -25,7 +25,7 @@ export function variable(data: ScenarioData, name: string): string | undefined {
  *
  * @throws Error if a `${name}` was never saved in this scenario, or a `${env:NAME}` is not set
  */
-export function resolve(data: ScenarioData, text: string): string {
+export function resolve(data: ScenarioState, text: string): string {
   return text.replace(/\$\{([^}]+)\}/g, (_, name: string) => {
     if (name.startsWith('env:')) {
       const value = process.env[name.slice(4)];

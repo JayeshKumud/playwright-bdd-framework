@@ -1,5 +1,5 @@
 import { Keys } from '../../core/keys';
-import { ScenarioData } from '../../core/ScenarioData';
+import { ScenarioState } from '../../core/ScenarioState';
 import { uniqueNumber } from '../../core/unique';
 import { putVariable, resolve, variable } from '../../core/variables';
 import { expect, Given, Then, When } from '../../fixtures/test';
@@ -14,14 +14,14 @@ import { expect, Given, Then, When } from '../../fixtures/test';
 const VARIABLE = 'zoneId';
 
 /** The zone id the last "I read the zone id" read, per scenario. */
-const READ = new WeakMap<ScenarioData, number>();
+const READ = new WeakMap<ScenarioState, number>();
 
-function setZoneId(data: ScenarioData, zoneId: number): void {
+function setZoneId(data: ScenarioState, zoneId: number): void {
   data.put(Keys.ZONE_ID, zoneId);
   putVariable(data, VARIABLE, String(zoneId));
 }
 
-function number(data: ScenarioData, text: string): number {
+function number(data: ScenarioState, text: string): number {
   const value = Number(resolve(data, text).trim());
   expect(Number.isFinite(value), `"${text}" is a number`).toBe(true);
   return value;

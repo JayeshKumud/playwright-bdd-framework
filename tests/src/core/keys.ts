@@ -3,7 +3,7 @@ import { Customer } from '../api/model/Customer';
 import type { Unique } from '../helpers/BackUniqueTransit';
 import type { RequestTemplate } from './RequestTemplate';
 import { ReceivedMessage, Subscription } from '../mq/MessageClient';
-import { DataKey, ScenarioData } from './ScenarioData';
+import { DataKey, ScenarioState } from './ScenarioState';
 import { uniqueSuffix } from './unique';
 
 /** The keys of the data steps share within a scenario. Add new ones here, so every key is typed and named once. */
@@ -41,11 +41,11 @@ export const Keys = {
 } as const;
 
 /** The scenario's unique suffix, created on first use. */
-export function suffixOf(data: ScenarioData): string {
+export function suffixOf(data: ScenarioState): string {
   return data.find(Keys.SUFFIX) ?? data.put(Keys.SUFFIX, uniqueSuffix());
 }
 
 /** A name made unique for this scenario: "Ada Lovelace" -> "Ada Lovelace 3f9c2a1b" (same suffix all scenario). */
-export function scenarioName(data: ScenarioData, name: string): string {
+export function scenarioName(data: ScenarioState, name: string): string {
   return `${name} ${suffixOf(data)}`;
 }

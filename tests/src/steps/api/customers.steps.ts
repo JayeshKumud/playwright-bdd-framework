@@ -1,7 +1,7 @@
 import { DataTable } from 'playwright-bdd';
 import { CustomersApi } from '../../api/CustomersApi';
 import { Customer, customerStatus } from '../../api/model/Customer';
-import { ScenarioData } from '../../core/ScenarioData';
+import { ScenarioState } from '../../core/ScenarioState';
 import { Keys, scenarioName } from '../../core/keys';
 import { uniqueEmail } from '../../core/unique';
 import { expect, Given, Then, When } from '../../fixtures/test';
@@ -94,7 +94,7 @@ Then('that customer no longer exists', async ({ customersApi, data }) => {
 });
 
 /** POST /customers with a name made unique for the scenario; keeps the response and, if created, the customer. */
-async function createCustomer(customersApi: CustomersApi, data: ScenarioData, name: string): Promise<void> {
+async function createCustomer(customersApi: CustomersApi, data: ScenarioState, name: string): Promise<void> {
   const response = await customersApi.createResponse({ name: scenarioName(data, name), email: uniqueEmail() });
   data.put(Keys.RESPONSE, response);
   if (response.ok()) {

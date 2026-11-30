@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { env } from '../config/env';
 import { suffixOf } from './keys';
-import { ScenarioData } from './ScenarioData';
+import { ScenarioState } from './ScenarioState';
 import { resolve } from './variables';
 
 /**
@@ -23,7 +23,7 @@ export class RequestTemplate {
   private constructor(
     readonly name: string,
     readonly body: Record<string, unknown>,
-    private readonly data: ScenarioData,
+    private readonly data: ScenarioState,
   ) {}
 
   /** The folder of the templates. */
@@ -34,7 +34,7 @@ export class RequestTemplate {
    *
    * @throws Error if the file is missing (the message lists the templates there) or is not a JSON object
    */
-  static load(data: ScenarioData, name: string): RequestTemplate {
+  static load(data: ScenarioState, name: string): RequestTemplate {
     const file = path.join(RequestTemplate.DIR, `${name}.json`);
     if (!fs.existsSync(file)) {
       const known = fs.existsSync(RequestTemplate.DIR)
@@ -110,7 +110,7 @@ function parse(fieldPath: string): (string | number)[] {
 }
 
 /** Fills `{unique}` and `${name}` in every text of a JSON value. */
-function fill(data: ScenarioData, value: unknown): unknown {
+function fill(data: ScenarioState, value: unknown): unknown {
   if (typeof value === 'string') return resolve(data, value.replace(/\{unique\}/g, () => suffixOf(data)));
   if (Array.isArray(value)) return value.map((v) => fill(data, v));
   if (value && typeof value === 'object') {
