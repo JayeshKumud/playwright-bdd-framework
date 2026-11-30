@@ -104,7 +104,8 @@ In a pipeline, set `SUITES` in the job's environment, for example in GitHub Acti
 
 ## With other filters
 
-`--grep` and `--grep-invert` work in both modes, and the `npm run test:<tag>` scripts use them:
+`TAGS` (a Cucumber tag expression), `--grep` and `--grep-invert` work in both modes; the `npm run test:<tag>`
+scripts use `--grep`:
 
 ```bash
 npm run test:api                                  # @api scenarios: @Parallel ones first, then @Sequential ones

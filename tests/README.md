@@ -40,7 +40,8 @@ any ActiveMQ with AMQP switched on (see [ActiveMQ](#activemq)).
 | `npm test` | everything (cleans the last results, generates the tests, runs them) |
 | `npm run test:ui` / `test:api` / `test:mq` / `test:e2e` / `test:mock` / `test:smoke` | one tag |
 | `npm run test:windows` | the real application's scenarios (needs `REAL_APP=true`, see [running-tests.md](docs/running-tests.md#real-application-scenarios)) |
-| `npm test -- --grep "@api and not @smoke"` | any tag expression or test name |
+| `npm test -- --grep @api --grep-invert @smoke` | by tag or scenario name (`--grep` is a regular expression, not a tag expression) |
+| `TAGS="@api and not @smoke" npm test` (PowerShell: `$env:TAGS='@api and not @smoke'; npm test`) | a Cucumber tag expression (`and`, `or`, `not`, brackets), like `-Dcucumber.filter.tags` |
 | `npm run test:headed` | with a visible browser, one worker |
 | `SUITES=@CustomerSuite,@PriceSuite npm test` | suites at the same time, for pipelines ([execution-modes.md](docs/execution-modes.md)) |
 | `npm run typecheck` | TypeScript check of the whole framework |

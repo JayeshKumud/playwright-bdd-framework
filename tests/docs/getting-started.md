@@ -455,7 +455,8 @@ should normally be `@Parallel`. Details: [execution-modes.md](execution-modes.md
 | Want | Command |
 |---|---|
 | one scenario | `npm test -- --grep "An order is created"` |
-| one tag | `npm run test:api`, or `npm test -- --grep "@api and not @smoke"` |
+| one tag | `npm run test:api`, or `npm test -- --grep @api --grep-invert @smoke` |
+| a tag expression | `TAGS="@api and not @smoke" npm test` (PowerShell: `$env:TAGS='@api and not @smoke'; npm test`) |
 | see the browser | `npm run test:headed -- --grep "An order is created"` |
 | step through with the Playwright Inspector | PowerShell: `$env:PWDEBUG='1'; npm test -- --grep "An order"` |
 | breakpoints in your steps | a Node.js debug configuration ([intellij-setup.md](intellij-setup.md#debugging-a-scenario)) |
