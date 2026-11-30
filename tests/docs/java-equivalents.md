@@ -35,7 +35,7 @@ This page lists every Java piece and what replaces it. The other pages explain e
 | Surefire `-Dthreads` | `WORKERS` (env file) or `--workers=N` | [running-tests.md](running-tests.md) |
 | `@Parallel` / `@Sequential`, `execution.defaultMode` | the same tags, `EXECUTION_MODE` (sequential by default); plus `SUITES` for suites side by side | [execution-modes.md](execution-modes.md) |
 | `ScenarioRetry`, `retry.count`, `retry.tags` | `RETRIES` (env file), `--retries=N`, `@retries:N` tag | [running-tests.md](running-tests.md#retries) |
-| `-Dcucumber.filter.tags="@api and not @slow"` | `--grep @api` / `--grep-invert @slow`, or the `test:*` scripts | [running-tests.md](running-tests.md) |
+| `-Dcucumber.filter.tags="@api and not @slow"` | `TAGS="@api and not @slow" npm test`, or `--grep @api` / `--grep-invert @slow`, or the `test:*` scripts | [running-tests.md](running-tests.md#tags) |
 | `failed-scenarios.txt` rerun | `npx playwright test --last-failed` | [running-tests.md](running-tests.md#re-running-only-what-failed) |
 | `EnvConfig` + `Settings` + `config/common.properties` + `config/env/<env>.properties` | `env` in `config/env.ts` + `env/<TEST_ENV>.env` (+ `env/local.env`) | [src/config/env.ts](../src/config/env.ts), [running-tests.md](running-tests.md#configuration) |
 | `-Denv=uat`, `-Dui.baseUrl=...` | `TEST_ENV=ci`, `BASE_URL=...` (environment variables) | [running-tests.md](running-tests.md) |

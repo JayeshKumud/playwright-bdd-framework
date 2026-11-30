@@ -14,6 +14,8 @@ const testDir = defineBddConfig({
   steps: ['src/fixtures/test.ts', 'src/steps/**/*.ts'],
   outputDir: '.features-gen',
   missingSteps: 'fail-on-gen',
+  // TAGS="@api and not @smoke": only the matching scenarios are generated (-Dcucumber.filter.tags in Java)
+  tags: env.tags || undefined,
 });
 
 /** @Parallel / @Sequential per feature, or suites side by side (SUITES): see src/config/execution.ts. */

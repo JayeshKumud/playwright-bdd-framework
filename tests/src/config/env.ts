@@ -60,6 +60,12 @@ export const env = {
   expectTimeoutMs: int('EXPECT_TIMEOUT_MS', 10_000),
   testTimeoutMs: int('TEST_TIMEOUT_MS', 120_000),
   workers: int('WORKERS', 4),
+  /**
+   * A Cucumber tag expression: only the matching scenarios are generated, so only they run, the same as
+   * agentic-qa-java's -Dcucumber.filter.tags. For example "@api and not @smoke", "(@ui or @api) and @CustomerSuite".
+   * Empty: every scenario.
+   */
+  tags: (process.env.TAGS ?? '').trim(),
   /** Mode of scenarios tagged neither @Parallel nor @Sequential (src/config/execution.ts). */
   executionMode: oneOf('EXECUTION_MODE', ['sequential', 'parallel'] as const, 'sequential'),
   /** Suites that run at the same time, for pipelines: "@CustomerSuite,@PriceSuite". Empty: feature mode. */

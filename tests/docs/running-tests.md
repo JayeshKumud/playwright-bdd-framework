@@ -8,7 +8,8 @@ All commands run in the `tests/` folder.
 npm install && npm run browsers:install        # once per machine
 npm test                                       # every scenario, dev environment
 npm run test:api                               # one tag: test:ui, test:api, test:mq, test:e2e, test:mock, test:smoke
-npm test -- --grep "@api" --grep-invert "@smoke"   # any tag combination
+TAGS="@api and not @smoke" npm test             # a Cucumber tag expression (PowerShell: $env:TAGS='...')
+npm test -- --grep "@api" --grep-invert "@smoke"   # the same with Playwright's --grep
 npm test -- --grep "Create a customer"         # by scenario name
 npm run test:headed                            # visible browser, one worker
 npm test -- --workers=8                        # 8 scenarios at a time
@@ -123,14 +124,33 @@ What is shared between scenarios:
 
 ## Tags
 
-Tags are written as in Cucumber (`@api`, `@smoke`). `--grep` matches them as text in the test title, so:
+Tags are written as in Cucumber (`@api`, `@smoke`). Two ways to run by tag:
 
-| Cucumber expression (Java `-Dcucumber.filter.tags`) | Here |
-|---|---|
-| `@api` | `--grep @api` |
-| `@api and @smoke` | `--grep "(?=.*@api)(?=.*@smoke)"` |
-| `@api or @mq` | `--grep "@api\|@mq"` |
-| `not @slow` | `--grep-invert @slow` |
+**`TAGS`: a Cucumber tag expression**, the same as Java's `-Dcucumber.filter.tags`. Only the matching scenarios are
+generated (`bddgen`), so only they run:
+
+```bash
+TAGS="@api and not @smoke" npm test                      # bash
+$env:TAGS='@api and not @smoke'; npm test                 # PowerShell
+TAGS="(@ui or @api) and @CustomerSuite" npm test
+```
+
+`and`, `or`, `not` and brackets work. `TAGS` can also go in `env/<env>.env` (for example a pipeline env file);
+an environment variable wins. `npm test` must be the command: it regenerates the tests with the filter. With
+`npx playwright test` alone, the last generated tests run.
+
+**`--grep`: a regular expression** over the scenario's name and tags, Playwright's own filter. Handy for one tag or
+a scenario name; for combinations, prefer `TAGS`:
+
+| Cucumber expression | `TAGS` | `--grep` |
+|---|---|---|
+| `@api` | `TAGS=@api` | `--grep @api` |
+| `@api and @smoke` | `TAGS="@api and @smoke"` | `--grep "(?=.*@api)(?=.*@smoke)"` |
+| `@api or @mq` | `TAGS="@api or @mq"` | `--grep "@api\|@mq"` |
+| `not @slow` | `TAGS="not @slow"` | `--grep-invert @slow` |
+
+`--grep "@api and not @smoke"` matches nothing: `--grep` looks for that text as it is. `TAGS` and `--grep` can be
+combined; a scenario runs when it matches both.
 
 playwright-bdd also reads special tags:
 
