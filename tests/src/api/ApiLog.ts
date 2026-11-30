@@ -17,7 +17,7 @@ export class ApiLog {
 
   /** Records a response and returns it unchanged. */
   async record(method: string, response: APIResponse): Promise<APIResponse> {
-    let body = await response.text().catch(() => '<body not readable>');
+    let body = await response.text().catch(() => '(the response body could not be read)');
     if (body.length > MAX_BODY) body = `${body.slice(0, MAX_BODY)}... (cut)`;
     this.calls.push({ method, url: response.url(), status: response.status(), body });
     if (response.status() >= 500) log.error('{} {} -> {}', method, response.url(), response.status());
