@@ -1,6 +1,6 @@
 import { DataTable } from 'playwright-bdd';
 import { scenarioName } from '../../core/keys';
-import { ScenarioData } from '../../core/ScenarioData';
+import { ScenarioState } from '../../core/ScenarioState';
 import { GridLibrary, RowMatch, sameValue, useGrid, useGridIn } from '../../pages/GridLibrary';
 import { gridsByTitle } from '../../pages/grids';
 import { PageElements } from '../../pages/PageElements';
@@ -196,7 +196,7 @@ type CurrentGrid = { grid: GridLibrary; shown: (header: string, value: string) =
  * values are used as written. A grid picked with "I use the grid with column ..." / "I use the grid in ..." is used
  * on that window.
  */
-async function currentGrid(windows: WindowNavigator, data: ScenarioData): Promise<CurrentGrid> {
+async function currentGrid(windows: WindowNavigator, data: ScenarioState): Promise<CurrentGrid> {
   const window = windows.current;
   const known = gridsByTitle[await window.title()];
   const unique = new Set(known?.uniqueColumns ?? []);

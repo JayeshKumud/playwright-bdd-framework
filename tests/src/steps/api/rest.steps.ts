@@ -1,7 +1,7 @@
 import { DataTable } from 'playwright-bdd';
 import { HttpMethod, jsonPath } from '../../api/ApiClient';
 import { Keys, suffixOf } from '../../core/keys';
-import { ScenarioData } from '../../core/ScenarioData';
+import { ScenarioState } from '../../core/ScenarioState';
 import { putVariable, resolve } from '../../core/variables';
 import { expect, Then, When } from '../../fixtures/test';
 
@@ -21,10 +21,10 @@ import { expect, Then, When } from '../../fixtures/test';
 // A new API: a request template in testdata/requests/ and a feature; a typed client only if many steps use it.
 
 /** The path of a step: ${variables} and ${env:...} filled in. */
-const pathOf = (data: ScenarioData, path: string) => resolve(data, path);
+const pathOf = (data: ScenarioState, path: string) => resolve(data, path);
 
 /** A value from a feature: {unique} and ${variables} filled in. */
-const valueOf = (data: ScenarioData, value: string) => resolve(data, value.replace(/\{unique\}/g, () => suffixOf(data)));
+const valueOf = (data: ScenarioState, value: string) => resolve(data, value.replace(/\{unique\}/g, () => suffixOf(data)));
 
 const METHODS: readonly HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD'];
 
@@ -34,7 +34,7 @@ function method(text: string): HttpMethod {
   return m;
 }
 
-async function responseJson(data: ScenarioData): Promise<unknown> {
+async function responseJson(data: ScenarioState): Promise<unknown> {
   const response = data.get(Keys.RESPONSE);
   const text = await response.text();
   try {
@@ -44,7 +44,7 @@ async function responseJson(data: ScenarioData): Promise<unknown> {
   }
 }
 
-async function field(data: ScenarioData, path: string): Promise<string> {
+async function field(data: ScenarioState, path: string): Promise<string> {
   const value = jsonPath(await responseJson(data), path);
   return typeof value === 'string' ? value : JSON.stringify(value);
 }

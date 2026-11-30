@@ -1,5 +1,5 @@
 import { Keys, suffixOf } from '../core/keys';
-import { ScenarioData } from '../core/ScenarioData';
+import { ScenarioState } from '../core/ScenarioState';
 import { Destination, queue, topic } from './MessageClient';
 
 /**
@@ -9,13 +9,13 @@ import { Destination, queue, topic } from './MessageClient';
  */
 
 /** The destination a feature's queue or topic name stands for in this scenario. */
-export function destination(data: ScenarioData, type: 'queue' | 'topic', name: string): Destination {
+export function destination(data: ScenarioState, type: 'queue' | 'topic', name: string): Destination {
   const real = data.find(Keys.DESTINATIONS)?.get(`${type}:${name}`) ?? name;
   return type === 'queue' ? queue(real) : topic(real);
 }
 
 /** Gives the name a new unique destination for the rest of the scenario. */
-export function newDestination(data: ScenarioData, type: 'queue' | 'topic', name: string): Destination {
+export function newDestination(data: ScenarioState, type: 'queue' | 'topic', name: string): Destination {
   const names = data.find(Keys.DESTINATIONS) ?? data.put(Keys.DESTINATIONS, new Map());
   names.set(`${type}:${name}`, `qa.${name}.${suffixOf(data)}`);
   return destination(data, type, name);

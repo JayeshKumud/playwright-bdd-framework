@@ -165,7 +165,7 @@ Write a typed client (below) when many steps call the API: it gives names and ty
      if (failures.length) await testInfo.attach('clean-up failures', { body: failures.join('\n'), contentType: 'text/plain' });
    },
    ```
-   and its type in `ScenarioFixtures`.
+   and its type in `TestFixtures`.
 3. Steps in `src/steps/api/orders.steps.ts` that ask for `ordersApi` and store results in `data`.
 
 A service on **another host** passes full URLs (`request.get('https://orders.example.com/orders')`), or gets its

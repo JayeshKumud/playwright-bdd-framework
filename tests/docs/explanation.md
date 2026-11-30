@@ -11,7 +11,7 @@ Not as one class. `TestSession` did several jobs; here each job is its own fixtu
 
 | `TestSession` job | Here |
 |---|---|
-| the data store (`put` / `get` with `DataKey<T>`) | `data` (`ScenarioData`) |
+| the data store (`put` / `get` with `DataKey<T>`) | `data` (`ScenarioState`) |
 | the browser context and page, opened lazily | Playwright's `context` and `page` fixtures, created on first use |
 | the page objects of the scenario (`pageComponent`) | the `pages` fixture ([`Pages`](../src/pages/Pages.ts)), which keeps one page object per window |
 | the current window | `ui` and `windows` |
@@ -59,7 +59,7 @@ Scenario starts
 │    │    ├─ context  → browser (worker, already running) → new context      ← created
 │    │    ├─ apiLog   → new ApiLog()                                          ← created
 │    │    └─ new CustomersApi(context.request, apiLog)                        ← created
-│    └─ data → new ScenarioData()                                             ← created
+│    └─ data → new ScenarioState()                                             ← created
 │
 ├─ step "I search the customers page for that customer" asks for { pages, data }
 │    ├─ pages needs { windows } → needs { page, ui }
@@ -105,7 +105,7 @@ depend on. Details and examples are in [hooks.md](hooks.md).
 ## Q4. How do we share data across steps in different files?
 
 Through the `data` fixture, with keys from `core/keys.ts`. Every step of the scenario that asks for `data` gets
-the same `ScenarioData`:
+the same `ScenarioState`:
 
 ```gherkin
 Given a customer named "Ada Lovelace" exists                       # steps/api/customers.steps.ts
@@ -138,14 +138,14 @@ Here every step receives its fixtures as arguments, so it passes what a helper n
 
 ```ts
 // helper
-export function scenarioName(data: ScenarioData, name: string): string { ... }
+export function scenarioName(data: ScenarioState, name: string): string { ... }
 
 // step
 await customersApi.create({ name: scenarioName(data, name), email: uniqueEmail() });
 ```
 
 This also avoids the trouble `current()` has: it can't be called outside a scenario or on another thread by
-mistake, and helpers are easy to unit-test (pass a `new ScenarioData()`).
+mistake, and helpers are easy to unit-test (pass a `new ScenarioState()`).
 
 If you really need ambient access (for example from deep inside a library you don't control), Node's
 `AsyncLocalStorage` can play the part of the ThreadLocal, set in an auto fixture. Prefer passing the fixture.
@@ -198,7 +198,7 @@ step functions, so:
 ## Q10. Can I rename `data` (to `session`, `world`, `context` ...)?
 
 Yes, but pick a name Playwright does not already use: `context`, `page`, `request` and `browser` are taken.
-Rename the key in `ScenarioFixtures` and in `bddTest.extend({...})`, and every step's destructuring. Because
+Rename the key in `TestFixtures` and in `bddTest.extend({...})`, and every step's destructuring. Because
 fixtures are injected by name, a step that still writes `{ data }` would then fail to compile: TypeScript checks
 the names against the fixture types.
 

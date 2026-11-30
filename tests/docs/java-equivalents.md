@@ -13,7 +13,7 @@ This page lists every Java piece and what replaces it. The other pages explain e
 |---|---|---|
 | PicoContainer (creates glue classes, injects constructors) | **Playwright fixtures**: steps ask for objects by name in their first argument | [src/fixtures/test.ts](../src/fixtures/test.ts), [fixtures.md](fixtures.md) |
 | `TestSession` (per-scenario state) | **no single class**: one fixture per thing (`data`, `cleanup`, `page`, `windows`, `customersApi`, ...) | [fixtures.md](fixtures.md) |
-| `TestSession.data()` store, `DataKey<T>` | **`data` fixture**: `ScenarioData` with `DataKey<T>` | [src/core/ScenarioData.ts](../src/core/ScenarioData.ts), [keys.md](keys.md) |
+| `TestSession.data()` store, `DataKey<T>` | **`data` fixture**: `ScenarioState` with `DataKey<T>` | [src/core/ScenarioState.ts](../src/core/ScenarioState.ts), [keys.md](keys.md) |
 | `Keys.java` | **`Keys`** in `core/keys.ts` | [src/core/keys.ts](../src/core/keys.ts) |
 | `TestSession.current()` (session from static code) | **not needed**: pass the fixture in (see [explanation.md](explanation.md#q5-is-there-an-equivalent-of-testsessioncurrent)) | |
 | `TestInitializeHooks` (`@Before` / `@After`) | **fixture teardown** (after `await use(...)`) and **`Before` / `After` / `AfterStep`** hooks | [hooks.md](hooks.md) |
@@ -28,7 +28,7 @@ This page lists every Java piece and what replaces it. The other pages explain e
 | `Pages` + `PageComponentsFactory` + `TestSession.pageComponent` | **`Pages`**, as the `pages` fixture: `pages.customers()`, `pages.customersApp()`, `await pages.price()`, `await pages.unique()`, `pages.get(Type)`; one per scenario, each page object created on first use | [page-objects.md](page-objects.md) |
 | `PageElements` + `LocatorRepository` + `locators/*.json` | `PageElements` + `src/pages/locators/*.json` (imported, so typos in file names fail at compile time) | [locators.md](locators.md) |
 | `SmartLocator`, `Healer`, fingerprints (self-healing) | **not in this framework** | |
-| `Variables` (`${name}` in features) | [`core/variables.ts`](../src/core/variables.ts): `putVariable`, `resolve`; kept per scenario in `ScenarioData` | [unique-data.md](unique-data.md) |
+| `Variables` (`${name}` in features) | [`core/variables.ts`](../src/core/variables.ts): `putVariable`, `resolve`; kept per scenario in `ScenarioState` | [unique-data.md](unique-data.md) |
 | `{unique}` in features | names are made unique per scenario by `scenarioName(...)` | [unique-data.md](unique-data.md) |
 | `UniqueData`, `BASE_UNIQUE` | `unique()`, `uniqueEmail()`, `uniqueSuffix()`, `Keys.SUFFIX` | [src/core/unique.ts](../src/core/unique.ts) |
 | `TestRunner` (`@CucumberOptions`, TestNG `DataProvider(parallel = true)`) | `playwright.config.ts` + `defineBddConfig(...)`; `bddgen` turns features into Playwright tests | [playwright.config.ts](../playwright.config.ts) |

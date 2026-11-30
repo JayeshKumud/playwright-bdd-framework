@@ -2,7 +2,7 @@
 
 Steps of one scenario often live in different files: the API step that creates a customer is in
 `steps/api/customers.steps.ts`, the GUI step that searches for it is in `steps/ui/customers.steps.ts`. They
-share values through the **`data` fixture**, a [`ScenarioData`](../src/core/ScenarioData.ts), and every value
+share values through the **`data` fixture**, a [`ScenarioState`](../src/core/ScenarioState.ts), and every value
 is stored under a **key** declared once in [src/core/keys.ts](../src/core/keys.ts).
 
 This is the Java framework's `TestSession.data()` store with `Keys.java`, under another name.
@@ -98,29 +98,29 @@ what later steps see, which is what the MQ steps rely on.
 ## Why there is no `clear()`
 
 The Java framework's old style kept scenario data in static `ThreadLocal`s and needed a `clear()` after every
-scenario. Here `data` is a fixture: Playwright creates a **new** `ScenarioData` for each scenario and drops it
+scenario. Here `data` is a fixture: Playwright creates a **new** `ScenarioState` for each scenario and drops it
 when the scenario ends, pass or fail, retry or not. There is nothing to clear, for any key added later either.
 
 | Moment | What happens to the data |
 |---|---|
-| a step first asks for `data` | Playwright creates a new, empty `ScenarioData` |
+| a step first asks for `data` | Playwright creates a new, empty `ScenarioState` |
 | steps run | every step of this scenario gets the same object |
 | scenario ends | the object is dropped |
-| next scenario on the same worker | a new, empty `ScenarioData` |
+| next scenario on the same worker | a new, empty `ScenarioState` |
 | a retry | runs in a new worker process: new objects for everything |
 
 ## Why the `Keys` object can be a module-level constant
 
 A module-level `const` is shared by every scenario the worker runs. That is wrong for **data**, and right for
 a **key**: a key only holds a name and a type, never changes, and is the same for every scenario. Think of it
-as a label on a drawer; every scenario's `ScenarioData` has its own drawers.
+as a label on a drawer; every scenario's `ScenarioState` has its own drawers.
 
 ## Using data outside a step
 
 A helper that needs scenario data takes `data` as a parameter, like `suffixOf` and `scenarioName`:
 
 ```ts
-export function scenarioName(data: ScenarioData, name: string): string {
+export function scenarioName(data: ScenarioState, name: string): string {
   return `${name} ${suffixOf(data)}`;
 }
 ```
@@ -141,7 +141,7 @@ The step passes its `data` in. There is no `TestSession.current()` equivalent, a
 ## What not to do
 
 - **No module-level `let` for scenario data.** The value leaks into the next scenario on that worker.
-- **No `new ScenarioData()` in a step.** It is a second, empty store that no other step sees.
+- **No `new ScenarioState()` in a step.** It is a second, empty store that no other step sees.
 - **No keys declared in step files.** Two files could declare `'customer'` with different types. Declare each
   key once, in `Keys`.
 

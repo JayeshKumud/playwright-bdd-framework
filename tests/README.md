@@ -68,7 +68,7 @@ tests/
 │   ├── mq/                       MessageClient interface and AmqpMessageClient (rhea)
 │   ├── mock/BackendMock.ts       mocked backend for frontend tests
 │   ├── reporting/                Extent-style report and run summary (Playwright reporters)
-│   ├── core/                     ScenarioData + typed keys, Cleanup, unique names, ${variables}
+│   ├── core/                     ScenarioState + typed keys, Cleanup, unique names, ${variables}
 │   ├── helpers/                  domain helpers (BackUniqueTransit)
 │   └── config/env.ts             typed settings from env/*.env
 ├── testdata/requests/*.json      JSON request templates (docs/request-templates.md)

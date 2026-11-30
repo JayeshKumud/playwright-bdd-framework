@@ -16,7 +16,7 @@ When('I search the customers page for that customer', async ({ pages, data }) =>
 ## How a fixture is written
 
 ```ts
-export const test = bddTest.extend<ScenarioFixtures, WorkerFixtures>({
+export const test = bddTest.extend<TestFixtures, WorkerFixtures>({
   cleanup: async ({}, use, testInfo) => {
     const cleanup = new Cleanup();          // 1. set-up: runs the first time a step or hook asks for `cleanup`
     await use(cleanup);                     // 2. hands it out; the rest of the scenario runs here
@@ -41,7 +41,7 @@ this `test`, so every step can use these fixtures with full type checking. Steps
 
 - **Created on first use.** A fixture is set up only when a step, a hook or another fixture asks for it. That
   is why an API-only scenario never opens a page: no step asks for `page`.
-- **One instance per scenario.** Every step of the scenario that asks for `data` gets the same `ScenarioData`.
+- **One instance per scenario.** Every step of the scenario that asks for `data` gets the same `ScenarioState`.
   The next scenario gets a new one. (Worker-scoped fixtures, below, are the exception.)
 - **Dependencies first.** If `customersApi` needs `context`, `context` is created first.
 - **Torn down in reverse.** A fixture is torn down **before** the fixtures it depends on. `customersApi` deletes
@@ -55,7 +55,7 @@ this `test`, so every step can use these fixtures with full type checking. Steps
 
 | Fixture | Type | Needs | Set-up | Tear-down |
 |---|---|---|---|---|
-| `data` | [`ScenarioData`](../src/core/ScenarioData.ts) | — | new empty store | — (thrown away) |
+| `data` | [`ScenarioState`](../src/core/ScenarioState.ts) | — | new empty store | — (thrown away) |
 | `cleanup` | [`Cleanup`](../src/core/Cleanup.ts) | — | empty list of actions | runs the actions newest first; attaches failures as `clean-up failures` |
 | `ui` | [`UiState`](../src/pages/WindowNavigator.ts) | — | `{ current: undefined }` | — |
 | `page` | Playwright `Page` (overridden) | Playwright's `page`, `ui` | registers the page as `ui.current` | Playwright closes it |
@@ -125,7 +125,7 @@ it was built from is still open.
 
 ## Adding a fixture
 
-1. Add its type to `ScenarioFixtures` (or `WorkerFixtures`) with a one-line comment saying what it is.
+1. Add its type to `TestFixtures` (or `WorkerFixtures`) with a one-line comment saying what it is.
 2. Add the fixture function to `bddTest.extend({...})`: set-up, `await use(value)`, tear-down.
 3. Ask for it by name in a step: `async ({ ordersApi, data }) => { ... }`.
 
@@ -146,7 +146,7 @@ ordersApi: async ({ context, apiLog }, use, testInfo) => {
 
 - **No module-level variables for scenario data** (`let lastCustomer;` at the top of a steps file). A worker
   runs many scenarios one after another, so the value leaks into the next scenario. Use `data`.
-- **No `new ScenarioData()` or `new Cleanup()` in steps.** You get a private, empty object that no other step
+- **No `new ScenarioState()` or `new Cleanup()` in steps.** You get a private, empty object that no other step
   sees and nobody cleans up. Ask for the fixture.
 - **No `test.extend` in another file.** Steps bound to a different `test` would not see these fixtures. Add new
   fixtures to `src/fixtures/test.ts`.

@@ -1,5 +1,5 @@
 /**
- * A typed key for {@link ScenarioData}: the type of the value travels with the key, so reads need no casts.
+ * A typed key for {@link ScenarioState}: the type of the value travels with the key, so reads need no casts.
  *
  *   export const CUSTOMER = DataKey.of<Customer>('customer');
  *   data.put(CUSTOMER, customer);       // in one step
@@ -18,10 +18,12 @@ export class DataKey<T> {
 }
 
 /**
- * The data the steps of one scenario share (GUI, API and MQ steps alike). One instance per scenario, created by
- * the `data` fixture, so parallel scenarios never see each other's data.
+ * The state one scenario builds up step by step and its steps share (GUI, API and MQ steps alike): the customer it
+ * created, the last response, the message it read. Steps get it as the `data` fixture. One instance per scenario,
+ * thrown away when it ends, so parallel scenarios never see each other's state. (Not the test data files in
+ * testdata/: those are read by RequestTemplate.)
  */
-export class ScenarioData {
+export class ScenarioState {
   private readonly values = new Map<DataKey<unknown>, unknown>();
 
   put<T>(key: DataKey<T>, value: T): T {

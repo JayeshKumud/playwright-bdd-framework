@@ -1,5 +1,5 @@
 import { Keys } from '../core/keys';
-import { ScenarioData } from '../core/ScenarioData';
+import { ScenarioState } from '../core/ScenarioState';
 
 /** A unique as the services know it, the same as agentic-qa-java's model.Unique. */
 export interface Unique {
@@ -24,7 +24,7 @@ export class BackUniqueTransit {
    * @param uniqueIds base names or registration ids, separated by commas
    */
   constructor(
-    data: ScenarioData,
+    data: ScenarioState,
     readonly time: string,
     uniqueIds: string,
   ) {

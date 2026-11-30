@@ -386,7 +386,7 @@ Feature: Orders API
    }
    ```
 
-3. A fixture in `src/fixtures/test.ts`: its type in `ScenarioFixtures`, and the function next to `customersApi`:
+3. A fixture in `src/fixtures/test.ts`: its type in `TestFixtures`, and the function next to `customersApi`:
 
    ```ts
    /** The orders API, on the scenario's browser context. */
@@ -499,6 +499,7 @@ When a scenario fails, look in this order:
 
 | Page | When |
 |---|---|
+| [execution-flow.md](execution-flow.md) | what runs when: fixtures, hooks, steps, clean-up, reports |
 | [page-objects.md](page-objects.md) | windows (popups), grids, the `pages` fixture |
 | [fixtures.md](fixtures.md) | what each fixture is and when it is created |
 | [api.md](api.md) | API clients, the generic steps, clean-up |

@@ -38,7 +38,7 @@ flowchart TB
     end
 
     subgraph Fw["Framework (src/)"]
-        CORE["core/<br/>ScenarioData · Keys · Cleanup · unique"]
+        CORE["core/<br/>ScenarioState · Keys · Cleanup · unique"]
         PG["pages/<br/>CustomersPage · CustomersAppPage<br/>PageElements · GridLibrary · WindowNavigator"]
         LOC["pages/locators/*.json"]
         API["api/<br/>CustomersApi · ApiLog"]
@@ -79,7 +79,7 @@ flowchart TB
 | Generation | `bddgen` → `.features-gen/` | one Playwright test file per feature; fails on a step with no definition |
 | Fixtures and hooks | `src/fixtures/test.ts` | every fixture (set-up, tear-down), the step functions, the `AfterStep` screenshot |
 | Steps | `src/steps/` | turn Gherkin into calls on page objects, API clients and the message client; no selectors, no URLs |
-| Scenario data | `src/core/` | `ScenarioData` + `Keys` (typed shared data), `Cleanup`, unique names |
+| Scenario data | `src/core/` | `ScenarioState` + `Keys` (typed shared data), `Cleanup`, unique names |
 | GUI | `src/pages/` | page objects, locator files, grids, windows |
 | API | `src/api/` | API clients on `context.request`, the API call log |
 | Messaging | `src/mq/` | the `MessageClient` interface and its AMQP 1.0 implementation |
@@ -90,7 +90,7 @@ flowchart TB
 
 ```mermaid
 classDiagram
-    class ScenarioData {
+    class ScenarioState {
         +put(key, value) T
         +get(key) T
         +find(key) T?
@@ -144,7 +144,7 @@ classDiagram
         +subscribe(to)
     }
     class AmqpMessageClient
-    ScenarioData --> DataKey : keyed by
+    ScenarioState --> DataKey : keyed by
     CustomersApi --> ApiLog : records calls
     CustomersPage --> PageElements
     CustomersPage --> GridLibrary

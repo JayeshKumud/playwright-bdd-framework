@@ -1,6 +1,6 @@
 import { DataTable } from 'playwright-bdd';
 import { Keys } from '../../core/keys';
-import { ScenarioData } from '../../core/ScenarioData';
+import { ScenarioState } from '../../core/ScenarioState';
 import { resolve } from '../../core/variables';
 import { expect, Given, Then, When } from '../../fixtures/test';
 import { destination, newDestination } from '../../mq/destinations';
@@ -22,9 +22,9 @@ import { ReceivedMessage } from '../../mq/MessageClient';
 //   Then 1 MQ message was returned
 //   And the MQ queue "out" has 1 message
 
-const queueOf = (data: ScenarioData, name: string) => destination(data, 'queue', resolve(data, name));
+const queueOf = (data: ScenarioState, name: string) => destination(data, 'queue', resolve(data, name));
 
-function found(data: ScenarioData, message: ReceivedMessage): void {
+function found(data: ScenarioState, message: ReceivedMessage): void {
   data.put(Keys.MESSAGE, message);
 }
 
