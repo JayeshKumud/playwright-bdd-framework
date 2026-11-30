@@ -10,7 +10,7 @@ share cookies and session: log in through the GUI and call the API as that user,
 | Piece | Where | What it does |
 |---|---|---|
 | `CustomersApi` | `src/api/CustomersApi.ts` | One method per call. Typed body methods check the status; `...Response` methods return the raw response |
-| `Customer`, `CustomerInput` | `src/api/CustomersApi.ts` | The response body and the request body, as TypeScript types |
+| `Customer`, `CustomerInput`, `CustomerStatus` | `src/api/model/Customer.ts` | The response body and the request body, as TypeScript types; `customerStatus(text)` turns a status from a feature into a `CustomerStatus` and fails on a typo |
 | `ApiLog` | `src/api/ApiLog.ts` | Records every call of the scenario; attached to the report when the scenario fails |
 | `customersApi` fixture | `src/fixtures/test.ts` | Creates the client on `context.request`; deletes tracked customers after the scenario |
 | Steps | `src/steps/api/customers.steps.ts` | Call the client and store results in `data` |
@@ -26,7 +26,7 @@ share cookies and session: log in through the GUI and call the API as that user,
 | no per-scenario state allowed | can keep per-scenario state (the tracked ids) |
 | `Assert.fail` on an unexpected status | `expect(response.status(), ...).toBe(201)` with the body in the message |
 | `Response` + `.as(Customer.class)` (Jackson) | `APIResponse` + `response.json()` typed as `Customer` |
-| model classes with getters and setters | `type Customer = { id: number; name: string; ... }` |
+| model classes with getters and setters (`apis/model/Customer.java`) | types in `src/api/model/`: `type Customer = { id: number; name: string; ... }`, fields read directly; they exist only while compiling, so a response is not checked against them at run time (the steps' `expect` checks do that) |
 | `baseUrl + customersPath` from `Settings.getBaseUrl()` | a relative path; Playwright adds `baseURL` |
 | `ServiceCleanup.add(...)` for each created customer | `create()` tracks the id; the fixture deletes it |
 
@@ -154,7 +154,7 @@ Write a typed client (below) when many steps call the API: it gives names and ty
 
 ## Adding a service
 
-1. `src/api/OrdersApi.ts`: a class with `(request: APIRequestContext, log: ApiLog)`, its types, and the methods.
+1. `src/api/model/Order.ts` with its types, then `src/api/OrdersApi.ts`: a class with `(request: APIRequestContext, log: ApiLog)` and the methods.
    Copy `track` / `deleteTracked` if it creates data.
 2. A fixture in `src/fixtures/test.ts`:
    ```ts

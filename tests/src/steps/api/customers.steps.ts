@@ -1,5 +1,6 @@
 import { DataTable } from 'playwright-bdd';
-import { Customer, CustomersApi } from '../../api/CustomersApi';
+import { CustomersApi } from '../../api/CustomersApi';
+import { Customer, customerStatus } from '../../api/model/Customer';
 import { ScenarioData } from '../../core/ScenarioData';
 import { Keys, scenarioName } from '../../core/keys';
 import { uniqueEmail } from '../../core/unique';
@@ -14,7 +15,7 @@ Given('a customer named {string} exists', async ({ customersApi, data }, name: s
 
 Given('these customers exist:', async ({ customersApi, data }, table: DataTable) => {
   for (const row of table.hashes()) {
-    await customersApi.create({ name: scenarioName(data, row.name), email: row.email || uniqueEmail(), status: row.status || 'active' });
+    await customersApi.create({ name: scenarioName(data, row.name), email: row.email || uniqueEmail(), status: customerStatus(row.status || 'active') });
   }
 });
 
@@ -30,7 +31,11 @@ When('I create a customer named {string}', async ({ customersApi, data }, name: 
 // Keeps the response (for "the API responds with status ...") and the changed customer.
 When('I change the customer status to {string}', async ({ customersApi, data }, status: string) => {
   const customer = data.get(Keys.CUSTOMER);
-  const response = await customersApi.updateResponse(customer.id, { name: customer.name, email: customer.email, status });
+  const response = await customersApi.updateResponse(customer.id, {
+    name: customer.name,
+    email: customer.email,
+    status: customerStatus(status),
+  });
   data.put(Keys.RESPONSE, response);
   if (response.ok()) data.put(Keys.CUSTOMER, (await response.json()) as Customer);
 });
@@ -54,7 +59,10 @@ When('I get the customer with id {int} through the API', async ({ customersApi, 
 
 When('I change the status of that customer to {string}', async ({ customersApi, data }, status: string) => {
   const customer = data.get(Keys.CUSTOMER);
-  data.put(Keys.CUSTOMER, await customersApi.update(customer.id, { name: customer.name, email: customer.email, status }));
+  data.put(
+    Keys.CUSTOMER,
+    await customersApi.update(customer.id, { name: customer.name, email: customer.email, status: customerStatus(status) }),
+  );
 });
 
 When('I delete that customer through the API', async ({ customersApi, data }) => {

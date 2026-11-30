@@ -1,5 +1,5 @@
 import { DataTable } from 'playwright-bdd';
-import { Customer, CustomerInput } from '../../api/CustomersApi';
+import { Customer, CustomerInput, customerStatus } from '../../api/model/Customer';
 import { Keys, suffixOf } from '../../core/keys';
 import { Logger } from '../../core/log';
 import { RequestTemplate } from '../../core/RequestTemplate';
@@ -19,7 +19,7 @@ import { expect, Given, Then, When } from '../../fixtures/test';
 //   And I search the customers page for the request's name
 //   Then the page shows the customer as in the request
 
-const log = Logger.of('RequestSteps');
+const log = Logger.of(__filename);
 
 // ------------------------------------------------------------------ load and change
 
@@ -155,5 +155,5 @@ Then('the page shows what the request expects', async ({ pages, data }) => {
 
 /** The customer fields of a request: name, email and status. */
 function customerInput(body: Record<string, unknown>): CustomerInput {
-  return { name: String(body.name), email: String(body.email), status: (body.status as CustomerInput['status']) ?? 'active' };
+  return { name: String(body.name), email: String(body.email), status: customerStatus(String(body.status ?? 'active')) };
 }

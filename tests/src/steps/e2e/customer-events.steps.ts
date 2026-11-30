@@ -1,4 +1,4 @@
-import { Customer } from '../../api/CustomersApi';
+import { Customer, customerStatus } from '../../api/model/Customer';
 import { Keys } from '../../core/keys';
 import { expect, Then, When } from '../../fixtures/test';
 import { destination } from '../../mq/destinations';
@@ -57,7 +57,7 @@ When(
     const customer: Customer = await customersApi.get(command!.customerId);
     data.put(
       Keys.CUSTOMER,
-      await customersApi.update(customer.id, { name: customer.name, email: customer.email, status: command!.status }),
+      await customersApi.update(customer.id, { name: customer.name, email: customer.email, status: customerStatus(command!.status) }),
     );
   },
 );

@@ -1,7 +1,7 @@
 import { APIResponse } from '@playwright/test';
 import { Logger } from '../core/log';
 
-const log = Logger.of('Api');
+const log = Logger.of(__filename);
 
 /** One API call of the scenario, as attached to the report when the scenario fails. */
 export type ApiCall = { method: string; url: string; status: number; body: string };

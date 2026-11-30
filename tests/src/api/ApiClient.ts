@@ -2,7 +2,7 @@ import { APIRequestContext, APIResponse } from '@playwright/test';
 import { Logger } from '../core/log';
 import { ApiLog } from './ApiLog';
 
-const log = Logger.of('ApiClient');
+const log = Logger.of(__filename);
 
 /** The HTTP methods the generic steps send. */
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD';

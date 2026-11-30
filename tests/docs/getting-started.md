@@ -204,7 +204,7 @@ Then('the page says no customers were found', async ({ pages }) => {
 - **Checks** use `expect` with a message, so a failure says what was expected:
   `expect(status, 'status of the customer in the API').toBe('active')`.
 - **Never wait a fixed time** (`waitForTimeout`). Playwright's actions and `expect` wait by themselves.
-- **Log** what helps when it fails: `const log = Logger.of('OrderSteps'); log.info('Created order {}', id);`
+- **Log** what helps when it fails: `const log = Logger.of(__filename); log.info('Created order {}', id);`
   ([reporting.md](reporting.md#logs)).
 
 ## 8. A new page
@@ -344,13 +344,22 @@ Feature: Orders API
 
 **A typed client** when many steps call the API (it gives names and types, and the steps read better):
 
-1. `src/api/OrdersApi.ts`, the same shape as `CustomersApi`:
+1. The model, `src/api/model/Order.ts`: the shape of the JSON, like a Java model class but a TypeScript type (no
+   constructor, no getters: read `order.item` directly). See `model/Customer.ts`:
 
    ```ts
-   import { APIRequestContext, APIResponse, expect } from '@playwright/test';
-   import { ApiLog } from './ApiLog';
-
    export type Order = { id: number; item: string; quantity: number };
+   ```
+
+   A field with a fixed set of values gets its own type, so the editor suggests them and a typo is caught:
+   `status: 'new' | 'shipped'`.
+
+2. The client, `src/api/OrdersApi.ts`, the same shape as `CustomersApi`:
+
+   ```ts
+   import { APIRequestContext, expect } from '@playwright/test';
+   import { ApiLog } from './ApiLog';
+   import { Order } from './model/Order';
 
    export class OrdersApi {
      static readonly PATH = '/orders';
@@ -377,7 +386,7 @@ Feature: Orders API
    }
    ```
 
-2. A fixture in `src/fixtures/test.ts`: its type in `ScenarioFixtures`, and the function next to `customersApi`:
+3. A fixture in `src/fixtures/test.ts`: its type in `ScenarioFixtures`, and the function next to `customersApi`:
 
    ```ts
    /** The orders API, on the scenario's browser context. */
@@ -393,7 +402,7 @@ Feature: Orders API
    },
    ```
 
-3. Steps ask for it: `async ({ ordersApi, data }) => data.put(Keys.ORDER, await ordersApi.create({ ... }))`.
+4. Steps ask for it: `async ({ ordersApi, data }) => data.put(Keys.ORDER, await ordersApi.create({ ... }))`.
 
 More in [api.md](api.md).
 
