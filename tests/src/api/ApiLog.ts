@@ -1,4 +1,7 @@
 import { APIResponse } from '@playwright/test';
+import { Logger } from '../core/log';
+
+const log = Logger.of('Api');
 
 /** One API call of the scenario, as attached to the report when the scenario fails. */
 export type ApiCall = { method: string; url: string; status: number; body: string };
@@ -17,6 +20,9 @@ export class ApiLog {
     let body = await response.text().catch(() => '<body not readable>');
     if (body.length > MAX_BODY) body = `${body.slice(0, MAX_BODY)}... (cut)`;
     this.calls.push({ method, url: response.url(), status: response.status(), body });
+    if (response.status() >= 500) log.error('{} {} -> {}', method, response.url(), response.status());
+    else log.info('{} {} -> {}', method, response.url(), response.status());
+    log.debug('response body: {}', body);
     return response;
   }
 

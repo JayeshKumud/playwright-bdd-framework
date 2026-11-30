@@ -4,8 +4,8 @@ import { expect, Given, Then, When } from '../../fixtures/test';
 // Steps for testing a frontend against a mocked backend (BackendMock): no backend has to exist. The example uses
 // the demo frontend in mocks/demo-frontend; for your own frontend, keep the mock steps and use its page object.
 
-Given('the demo frontend is served', async ({ customersAppPage }) => {
-  await customersAppPage.serveDemo();
+Given('the demo frontend is served', async ({ pages }) => {
+  await pages.customersApp().serveDemo();
 });
 
 Given('the backend is mocked with {string}', async ({ backendMock }, mockFile: string) => {
@@ -20,16 +20,16 @@ Given(
   },
 );
 
-When('I open the customers app', async ({ customersAppPage }) => {
-  await customersAppPage.open();
+When('I open the customers app', async ({ pages }) => {
+  await pages.customersApp().open();
 });
 
-When('I add the customer {string} with email {string} in the app', async ({ customersAppPage }, name: string, email: string) => {
-  await customersAppPage.addCustomer(name, email);
+When('I add the customer {string} with email {string} in the app', async ({ pages }, name: string, email: string) => {
+  await pages.customersApp().addCustomer(name, email);
 });
 
-Then('the app shows the customers', async ({ customersAppPage }, table: DataTable) => {
-  const grid = await customersAppPage.grid().waitUntilLoaded();
+Then('the app shows the customers', async ({ pages }, table: DataTable) => {
+  const grid = await pages.customersApp().grid().waitUntilLoaded();
   const expected = table.hashes();
   expect(await grid.columnValues('Name')).toEqual(expected.map((r) => r.Name));
   for (const row of expected) {
@@ -37,8 +37,8 @@ Then('the app shows the customers', async ({ customersAppPage }, table: DataTabl
   }
 });
 
-Then('the app status says {string}', async ({ customersAppPage }, text: string) => {
-  await expect(customersAppPage.status()).toHaveText(text);
+Then('the app status says {string}', async ({ pages }, text: string) => {
+  await expect(pages.customersApp().status()).toHaveText(text);
 });
 
 Then(

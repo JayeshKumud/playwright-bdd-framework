@@ -38,9 +38,9 @@ Then the grid column "Name" shows
 ```
 
 ```ts
-When("I search the customers page for this scenario's customers", async ({ customersPage, data }) => {
-  await customersPage.open();
-  await customersPage.search(suffixOf(data));
+When("I search the customers page for this scenario's customers", async ({ pages, data }) => {
+  await pages.customers().open();
+  await pages.customers().search(suffixOf(data));
 });
 ```
 
@@ -69,8 +69,23 @@ application's real queues. See [messaging.md](messaging.md#isolation).
 | `UniqueData` | `unique()`, `uniqueEmail()` |
 | static `ThreadLocal` + `clear()` (old style) | the `data` fixture, new for each scenario: nothing to clear |
 
-If you need `${name}`-style values in features, add a step that stores a value under a `Map<string, string>`
-key and a helper that replaces `${name}` in step arguments. Keep it in `core/`, next to `keys.ts`.
+`${name}` values in features, the same as agentic-qa-java's `Variables`, are in
+[`core/variables.ts`](../src/core/variables.ts): a step saves one with `putVariable(data, name, value)`, a later
+step replaces every `${name}` in its argument with `resolve(data, text)`. They are kept per scenario, and an unknown
+name fails with the names saved so far. The zone id and MQ queue steps use them:
+
+```gherkin
+Given a unique number is saved as "orderNumber"
+When I send to the MQ queue "out" with correlation id "order-${orderNumber}":
+  """
+  {"orderId": "${orderNumber}"}
+  """
+Given I save the zone id as "firstZone"
+Then the zone id is not "${firstZone}"
+```
+
+`uniqueNumber()` ([`core/unique.ts`](../src/core/unique.ts)) gives numbers no other scenario gets, also across
+parallel workers.
 
 ## Rules
 

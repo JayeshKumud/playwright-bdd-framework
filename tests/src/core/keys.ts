@@ -1,5 +1,7 @@
 import { APIResponse } from '@playwright/test';
 import { Customer } from '../api/CustomersApi';
+import type { Unique } from '../helpers/BackUniqueTransit';
+import type { RequestTemplate } from './RequestTemplate';
 import { ReceivedMessage, Subscription } from '../mq/MessageClient';
 import { DataKey, ScenarioData } from './ScenarioData';
 import { uniqueSuffix } from './unique';
@@ -18,6 +20,24 @@ export const Keys = {
   MESSAGE: DataKey.of<ReceivedMessage>('last message'),
   /** Open topic subscriptions, by the name used in the feature. */
   SUBSCRIPTIONS: DataKey.of<Map<string, Subscription>>('topic subscriptions'),
+  /** The messages the last browse or read-all step returned, oldest first. */
+  MESSAGES: DataKey.of<ReceivedMessage[]>('last messages'),
+  /** The name tag shared by the customers of "{int} customers share a unique name tag". */
+  NAME_TAG: DataKey.of<string>('customer name tag'),
+  /** The scenario's zone id ("a unique zone id is set"). */
+  ZONE_ID: DataKey.of<number>('zone id'),
+  /** Uniques stored by their base name ("the unique "U1" has registration id ..."), read by BackUniqueTransit. */
+  BASE_UNIQUES: DataKey.of<Map<string, Unique>>('base uniques'),
+  /** The JSON request the scenario loaded from a template and is changing (core/RequestTemplate.ts). */
+  REQUEST: DataKey.of<RequestTemplate>('request'),
+  /** The customers the scenario created from a request (a batch). */
+  CUSTOMERS: DataKey.of<Customer[]>('customers'),
+  /** Values a feature reads as ${name} (core/variables.ts). */
+  VARIABLES: DataKey.of<Map<string, string>>('variables'),
+  /** Folder of the scenario's base test data ("the test data is" | BaseData | xyz |). */
+  BASE_DATA_PATH: DataKey.of<string>('base test data path'),
+  /** Folder of the scenario's own test data ("the test data is" | Scenario | scenario001 |). */
+  SCENARIO_PATH: DataKey.of<string>('scenario test data path'),
 } as const;
 
 /** The scenario's unique suffix, created on first use. */

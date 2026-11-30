@@ -7,5 +7,21 @@
   "dropdownOption": {
     "selector": "ul[aria-label='Dropdown Menu'] li:has(span:text-is('OPTION'))",
     "description": "option OPTION of the open dropdown: the li whose span shows OPTION"
+  },
+  "helpButton": {
+    "selector": "button[aria-label='Help']",
+    "description": "help button (on every window, CommonActions.openHelp)"
+  },
+  "keyboardShortcutsButton": {
+    "selector": "button[aria-label='Keyboard shortcuts']",
+    "description": "keyboard shortcuts button (on every window, CommonActions.openKeyboardShortcuts)"
+  },
+  "textButton": {
+    "selector": "button[type='button'][data-testid='button']:has(div:text-is('TEXT'))",
+    "description": "button whose div shows TEXT: 'Log Out' (CommonActions.logout, home page only), or the selected role (HomePage.selectRole)"
+  },
+  "filterDropdownInput": {
+    "selector": ".main-heading_filter_item .dropdownV2-container:has(p.dropdownV2-label:text-is('LABEL')) input[data-testid='dropdown-v2-input']",
+    "description": "input of the filter dropdown labelled LABEL"
   }
 }

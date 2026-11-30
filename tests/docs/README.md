@@ -30,13 +30,16 @@ How the framework works, and what each part of the Java framework (agentic-qa-ja
 | [locator-guide.md](locator-guide.md) | finding an element and choosing a selector that keeps working |
 | [messaging.md](messaging.md) | ActiveMQ over AMQP 1.0: queues, topics, selectors, isolation |
 | [backend-mock.md](backend-mock.md) | testing a frontend against a mocked backend |
+| [request-templates.md](request-templates.md) | JSON request templates changed at run time, checked, sent, and used on the page |
 
 ## Running and results
 
 | Page | Covers |
 |---|---|
 | [running-tests.md](running-tests.md) | commands, environments and settings, tags, parallel runs, retries, debugging, CI |
-| [reporting.md](reporting.md) | the reports, what each failed scenario gets attached, traces |
+| [execution-modes.md](execution-modes.md) | `@Parallel` / `@Sequential` per feature, `EXECUTION_MODE`, suites side by side (`SUITES`) |
+| [intellij-setup.md](intellij-setup.md) | plugins for IntelliJ IDEA, run and debug configurations |
+| [reporting.md](reporting.md) | Allure, Extent-style, run summary, Cucumber and Playwright reports; step screenshots; logs (`Logger`) |
 
 ## Not here
 

@@ -1,7 +1,5 @@
 import { DataTable } from 'playwright-bdd';
-import { PricePage } from '../../pages/PricePage';
 import { Window, windowOf } from '../../pages/Window';
-import { WindowNavigator } from '../../pages/WindowNavigator';
 import { When, Then } from '../../fixtures/test';
 
 // Steps that move between the app's windows (WindowNavigator.switchToWindow), the same as agentic-qa-java's
@@ -42,21 +40,16 @@ When('I open the Unique window', async ({ windows }) => {
 });
 
 // Opening the window already checks this; use it after going back to a Price window that may have changed.
-Then('the Price window is displayed', async ({ windows }) => {
-  await (await price(windows)).verifyDisplayed();
+Then('the Price window is displayed', async ({ pages }) => {
+  await (await pages.price()).verifyDisplayed();
 });
 
-When('I open the filter on the Price window', async ({ windows }) => {
-  await (await price(windows)).openFilter();
+When('I open the filter on the Price window', async ({ pages }) => {
+  await (await pages.price()).openFilter();
 });
 
 // One row per field with its values across; empty cells are skipped and a missing row selects nothing.
-When('I apply the search on the Price window', async ({ windows }, table: DataTable) => {
+When('I apply the search on the Price window', async ({ pages }, table: DataTable) => {
   const rows = new Map(table.raw().map(([field, ...values]) => [field, values.filter((v) => v.trim() !== '')]));
-  await (await price(windows)).applySearchs(rows.get('bookings') ?? [], rows.get('days') ?? []);
+  await (await pages.price()).applySearchs(rows.get('bookings') ?? [], rows.get('days') ?? []);
 });
-
-/** The Price window's page object: the open Price window, without switching to it. */
-async function price(windows: WindowNavigator): Promise<PricePage> {
-  return new PricePage(await windows.window(PricePage.TITLE));
-}

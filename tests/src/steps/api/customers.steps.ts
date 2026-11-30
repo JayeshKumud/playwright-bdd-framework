@@ -1,5 +1,6 @@
 import { DataTable } from 'playwright-bdd';
-import { Customer } from '../../api/CustomersApi';
+import { Customer, CustomersApi } from '../../api/CustomersApi';
+import { ScenarioData } from '../../core/ScenarioData';
 import { Keys, scenarioName } from '../../core/keys';
 import { uniqueEmail } from '../../core/unique';
 import { expect, Given, Then, When } from '../../fixtures/test';
@@ -18,13 +19,24 @@ Given('these customers exist:', async ({ customersApi, data }, table: DataTable)
 });
 
 When('I create a customer named {string} through the API', async ({ customersApi, data }, name: string) => {
-  const response = await customersApi.createResponse({ name: scenarioName(data, name), email: uniqueEmail() });
+  await createCustomer(customersApi, data, name);
+});
+
+// The same step as "I create a customer named ... through the API", worded as agentic-qa-java's CustomerApiSteps.
+When('I create a customer named {string}', async ({ customersApi, data }, name: string) => {
+  await createCustomer(customersApi, data, name);
+});
+
+// Keeps the response (for "the API responds with status ...") and the changed customer.
+When('I change the customer status to {string}', async ({ customersApi, data }, status: string) => {
+  const customer = data.get(Keys.CUSTOMER);
+  const response = await customersApi.updateResponse(customer.id, { name: customer.name, email: customer.email, status });
   data.put(Keys.RESPONSE, response);
-  if (response.ok()) {
-    const customer = (await response.json()) as Customer;
-    customersApi.track(customer.id);
-    data.put(Keys.CUSTOMER, customer);
-  }
+  if (response.ok()) data.put(Keys.CUSTOMER, (await response.json()) as Customer);
+});
+
+When('I delete the customer', async ({ customersApi, data }) => {
+  data.put(Keys.RESPONSE, await customersApi.deleteResponse(data.get(Keys.CUSTOMER).id));
 });
 
 When('I create a customer without an email through the API', async ({ customersApi, data }) => {
@@ -72,3 +84,14 @@ Then('the customer can be found by id with status {string}', async ({ customersA
 Then('that customer no longer exists', async ({ customersApi, data }) => {
   expect((await customersApi.getResponse(data.get(Keys.CUSTOMER).id)).status()).toBe(404);
 });
+
+/** POST /customers with a name made unique for the scenario; keeps the response and, if created, the customer. */
+async function createCustomer(customersApi: CustomersApi, data: ScenarioData, name: string): Promise<void> {
+  const response = await customersApi.createResponse({ name: scenarioName(data, name), email: uniqueEmail() });
+  data.put(Keys.RESPONSE, response);
+  if (response.ok()) {
+    const customer = (await response.json()) as Customer;
+    customersApi.track(customer.id);
+    data.put(Keys.CUSTOMER, customer);
+  }
+}

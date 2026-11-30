@@ -1,0 +1,63 @@
+{
+  "_comment": "Locators of the home page of the real application (HomePage), the first window after sign in. Name -> selector, or { selector, description }. Keys starting with _ are ignored. The same as agentic-qa-java's locators/homepage.json: check them against the real page.",
+  "addToolButton": {
+    "selector": ".add-tool-button-wrapper",
+    "description": "add tool button"
+  },
+  "saveLayoutButton": {
+    "selector": "text=Save Layout",
+    "description": "save layout button"
+  },
+  "loadLayoutButton": {
+    "selector": "text=Load Layout",
+    "description": "load layout button"
+  },
+  "layoutSavedBanner": {
+    "selector": "text=Layout saved",
+    "description": "layout saved confirmation banner"
+  },
+  "roleTitle": {
+    "selector": "[data-testid='change-role']",
+    "description": "change role title"
+  },
+  "notificationTableFirstRow": {
+    "selector": "[row-index='0']",
+    "description": "first row in notifications table"
+  },
+  "modalBox": {
+    "selector": "[data-testid='modal-box']",
+    "description": "modal dialog box"
+  },
+  "trBody": {
+    "selector": "tbody tr",
+    "description": "table body row"
+  },
+  "roleLogin": {
+    "selector": "button.button.button-large.button-ghost.role_login_ROLE",
+    "description": "Select button of the ROLE role"
+  },
+  "selectButtonByName": {
+    "selector": "button.button-small.button-kkk.role_login_MYNAME",
+    "description": "Select button in the row whose Name column is MYNAME"
+  },
+  "btnLogOut": {
+    "selector": "//*[contains(text(),'Log out')]",
+    "description": "log out button"
+  },
+  "notiTableRowSeverity": {
+    "selector": "[row-index='MYROW'] div[col-id='severity']",
+    "description": "severity cell in the notification table row"
+  },
+  "notiTableRowTime": {
+    "selector": "[row-index='MYROW'] div[col-id='time']",
+    "description": "time cell in the notification table row"
+  },
+  "notiTableRowTitle": {
+    "selector": "[row-index='MYROW'] div[col-id='title']",
+    "description": "title cell in the notification table row"
+  },
+  "notiTableRowDesc": {
+    "selector": "[row-index='MYROW'] div[col-id='description']",
+    "description": "description cell in the notification table row"
+  }
+}

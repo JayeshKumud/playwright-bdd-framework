@@ -1,24 +1,14 @@
 import { DataTable } from 'playwright-bdd';
-import { Keys, suffixOf } from '../../core/keys';
-import { ScenarioData } from '../../core/ScenarioData';
+import { Keys } from '../../core/keys';
 import { expect, Given, Then, When } from '../../fixtures/test';
-import { Destination, OutgoingMessage, queue, ReceivedMessage, topic } from '../../mq/MessageClient';
+import { destination, newDestination } from '../../mq/destinations';
+import { OutgoingMessage, ReceivedMessage } from '../../mq/MessageClient';
 
 // Steps for ActiveMQ (AMQP 1.0). A queue or topic named in a feature is the real destination, unless the scenario
 // created it with "a new queue/topic": then it gets a unique name, so parallel scenarios never read each other's
 // messages. Read messages are consumed (removed from the queue).
 
 /** The real destination name for a name used in the feature. */
-function destination(data: ScenarioData, type: 'queue' | 'topic', name: string): Destination {
-  const real = data.find(Keys.DESTINATIONS)?.get(`${type}:${name}`) ?? name;
-  return type === 'queue' ? queue(real) : topic(real);
-}
-
-function remember(data: ScenarioData, type: 'queue' | 'topic', name: string): void {
-  const names = data.find(Keys.DESTINATIONS) ?? data.put(Keys.DESTINATIONS, new Map());
-  names.set(`${type}:${name}`, `qa.${name}.${suffixOf(data)}`);
-}
-
 function properties(table?: DataTable): OutgoingMessage['properties'] {
   if (!table) return undefined;
   return Object.fromEntries(table.raw().map(([key, value]) => [key, /^-?\d+$/.test(value) ? Number(value) : value]));
@@ -31,11 +21,11 @@ function jsonField(message: ReceivedMessage, path: string): unknown {
 }
 
 Given('a new queue {string}', async ({ data }, name: string) => {
-  remember(data, 'queue', name);
+  newDestination(data, 'queue', name);
 });
 
 Given('a new topic {string}', async ({ data }, name: string) => {
-  remember(data, 'topic', name);
+  newDestination(data, 'topic', name);
 });
 
 When('I send the JSON message to queue {string}:', async ({ mq, data }, name: string, json: string) => {

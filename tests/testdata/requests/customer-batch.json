@@ -1,0 +1,7 @@
+{
+  "customers": [
+    { "name": "Batch Ada {unique}", "email": "batch.ada.{unique}@example.com", "status": "active" },
+    { "name": "Batch Alan {unique}", "email": "batch.alan.{unique}@example.com", "status": "active" },
+    { "name": "Batch Grace {unique}", "email": "batch.grace.{unique}@example.com", "status": "active" }
+  ]
+}

@@ -52,6 +52,28 @@ export class CustomersPage {
   }
 
   /** The "No customers found." message. */
+  /** Goes to the next page of results (five per page) and waits until it is shown. */
+  async nextPage(): Promise<this> {
+    return this.goToPage('nextPage');
+  }
+
+  /** Goes to the previous page of results and waits until it is shown. */
+  async previousPage(): Promise<this> {
+    return this.goToPage('previousPage');
+  }
+
+  /** The customer rows of the results table (not the "No customers found." row). */
+  rows(): Locator {
+    return this.el.get('rows');
+  }
+
+  private async goToPage(link: 'nextPage' | 'previousPage'): Promise<this> {
+    const before = await this.pageIndicator().textContent();
+    await this.el.get(link).click();
+    await expect(this.pageIndicator(), `the page after "${before}"`).not.toHaveText(before ?? '');
+    return this;
+  }
+
   noResultsMessage(): Locator {
     return this.el.get('noResults');
   }

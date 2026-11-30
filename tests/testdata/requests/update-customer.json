@@ -1,0 +1,5 @@
+{
+  "name": "${customerName}",
+  "email": "${customerEmail}",
+  "status": "inactive"
+}

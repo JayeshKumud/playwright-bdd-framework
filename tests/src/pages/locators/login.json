@@ -1,0 +1,23 @@
+{
+  "_comment": "Locators of the login page of the real application (LoginPage), shown after log out and before sign in. Name -> selector, or { selector, description }. Keys starting with _ are ignored. The form selectors are Keycloak's defaults, the same as agentic-qa-java's locators/loginpage.json.",
+  "loginForm": {
+    "selector": "#kc-form-login",
+    "description": "login form"
+  },
+  "usernameInput": {
+    "selector": "#username",
+    "description": "username or email field"
+  },
+  "passwordInput": {
+    "selector": "#password",
+    "description": "password field"
+  },
+  "signInButton": {
+    "selector": "#kc-login",
+    "description": "sign in button"
+  },
+  "invalidLoginError": {
+    "selector": "//*[contains(text(),'Invalid username or password')]",
+    "description": "invalid username or password error message"
+  }
+}

@@ -61,6 +61,16 @@ export interface MessageClient {
    */
   receiveMatching(from: Destination, match: (m: ReceivedMessage) => boolean, options?: ReceiveOptions): Promise<ReceivedMessage>;
   /** Starts collecting the messages of a topic (or queue). */
+  /**
+   * The messages on a queue, oldest first, without taking them: they stay on the queue. Collects until no message
+   * came for `idleMs` (default 1000 ms).
+   */
+  browse(from: Destination, options?: { selector?: string; idleMs?: number }): Promise<ReceivedMessage[]>;
+  /**
+   * Takes every message on a queue, oldest first: they are removed. Collects until no message came for `idleMs`
+   * (default 1000 ms), so an empty queue returns an empty list after that time.
+   */
+  receiveAll(from: Destination, options?: { selector?: string; idleMs?: number }): Promise<ReceivedMessage[]>;
   subscribe(to: Destination, options?: Pick<ReceiveOptions, 'selector'>): Promise<Subscription>;
   close(): Promise<void>;
 }
