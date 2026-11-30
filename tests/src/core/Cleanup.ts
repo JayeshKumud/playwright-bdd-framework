@@ -1,6 +1,6 @@
 import { Logger } from './log';
 
-const log = Logger.of('Cleanup');
+const log = Logger.of(__filename);
 
 /**
  * Clean-up actions a scenario registers while it creates data (a customer, a queue message, ...). They run after

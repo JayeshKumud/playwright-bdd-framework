@@ -17,7 +17,7 @@ import {
 } from './MessageClient';
 import { Logger } from '../core/log';
 
-const log = Logger.of('AmqpMessageClient');
+const log = Logger.of(__filename);
 
 /** Where and how to connect. Address prefixes differ between brokers, see {@link AmqpMessageClient}. */
 export type AmqpSettings = {

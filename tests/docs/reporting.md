@@ -91,7 +91,7 @@ Classes and steps log with [`Logger`](../src/core/log.ts), the same as agentic-q
 
 ```ts
 import { Logger } from '../core/log';
-const log = Logger.of('CustomersApi');            // or Logger.of(CustomersApi)
+const log = Logger.of(__filename);                // in CustomersApi.ts: the logger "CustomersApi"
 
 log.info('Created customer {} ({})', customer.id, customer.name);
 log.warn('Customer {} has no email', id);
@@ -99,14 +99,18 @@ log.error('Could not delete customer {}', id, error);   // an Error last: its st
 log.debug('Response body: {}', body);                   // only with LOG_LEVEL=debug
 ```
 
-A line: `17:32:42.287 [worker-3] INFO  Api - POST http://127.0.0.1:8000/customers -> 201`. The worker tells
+`Logger.of(__filename)` is the line Lombok's `@Slf4j` writes for you in Java: one line per file, named after the
+file, so the name is never mistyped and follows a rename. TypeScript has no annotation that adds a variable, so this
+line stays. A name of your own still works: `Logger.of('Scenario')`.
+
+A line: `17:32:42.287 [worker-3] INFO  ApiLog - POST http://127.0.0.1:8000/customers -> 201`. The worker tells
 parallel scenarios apart. Every line goes to `reports/logs/run.log`, to the report of the scenario that wrote it
 (the `log` attachment in Allure, Playwright HTML, Extent and Cucumber), and to the console unless
 `LOG_TO_CONSOLE=false`. `LOG_LEVEL` (`debug`, `info`, `warn`, `error`) drops lines below it.
 
-The framework already logs every API call (`Api`), every MQ send and read (`AmqpMessageClient`), every window
-switch (`WindowNavigator`), clean-up failures (`Cleanup`), the request templates (`RequestSteps`), and the start
-and result of each scenario with its error (`Scenario`).
+The framework already logs every API call (`ApiLog`), every MQ send and read (`AmqpMessageClient`), every window
+switch (`WindowNavigator`), clean-up failures (`Cleanup`, `ApiClient`), the request templates (`request.steps`), and
+the start and result of each scenario with its error (`Scenario`).
 
 ## Per scenario: what gets attached
 
@@ -143,7 +147,7 @@ the network calls, console messages and the source line. Open it from the HTML r
 | `JsonReporter` → `test-execution-summary.json` | `SummaryReporter` → the same file and shape |
 | Allure (`allure-cucumber`) | Allure (`allure-playwright`) |
 | Extent Spark (`extentreports-cucumber7-adapter`) | `ExtentReporter`: an Extent-style page (ExtentReports has no Node.js version) |
-| SLF4J `log.info(...)`, `target/logs/run.log` | `Logger.of(...)`, `reports/logs/run.log` |
+| `@Slf4j` + `log.info(...)`, `target/logs/run.log` | `const log = Logger.of(__filename)` + `log.info(...)`, `reports/logs/run.log` |
 | Cucumber `html` / `json` plugins | `cucumberReporter('html' / 'json')` from playwright-bdd |
 | `failed-scenarios.txt` | `reports/failed-scenarios.txt`; to run them again: `npx playwright test --last-failed` |
 | `job_summary.py` (GitHub summary) | not built |

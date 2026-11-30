@@ -1,11 +1,6 @@
 import { APIRequestContext, APIResponse, expect } from '@playwright/test';
 import { ApiLog } from './ApiLog';
-
-/** A customer as the API returns it. */
-export type Customer = { id: number; name: string; email: string; status: 'active' | 'inactive' | string };
-
-/** What the API needs to create or update a customer. */
-export type CustomerInput = { name: string; email: string; status?: string };
+import { Customer, CustomerInput } from './model/Customer';
 
 /**
  * The customers API. It uses the scenario's browser context's request object (`context.request`), so API calls

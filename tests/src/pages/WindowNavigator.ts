@@ -5,7 +5,7 @@ import { useGrid } from './GridLibrary';
 import { SharedElements } from './SharedElements';
 import { allWindows, AppWindow, Window } from './Window';
 
-const log = Logger.of('WindowNavigator');
+const log = Logger.of(__filename);
 
 /**
  * Which window a scenario is on. It has no browser of its own, so hooks can ask for it without starting one:

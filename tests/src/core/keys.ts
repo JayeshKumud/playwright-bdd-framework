@@ -1,5 +1,5 @@
 import { APIResponse } from '@playwright/test';
-import { Customer } from '../api/CustomersApi';
+import { Customer } from '../api/model/Customer';
 import type { Unique } from '../helpers/BackUniqueTransit';
 import type { RequestTemplate } from './RequestTemplate';
 import { ReceivedMessage, Subscription } from '../mq/MessageClient';

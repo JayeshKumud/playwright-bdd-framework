@@ -6,9 +6,12 @@ import { env } from '../config/env';
  * Log lines, the same as agentic-qa-java's SLF4J (`@Slf4j`, `log.info(...)`): one logger per class or file, `{}`
  * placeholders filled in order, an Error as the last argument printed with its stack.
  *
- *   const log = Logger.of('CustomersApi');
+ *   const log = Logger.of(__filename);          // in CustomersApi.ts: the logger "CustomersApi"
  *   log.info('Created customer {} ({})', customer.id, customer.name);
  *   log.error('Could not delete customer {}', id, error);
+ *
+ * `Logger.of(__filename)` is the line Lombok's `@Slf4j` writes for a Java class: the logger is named after the file,
+ * so the name is never mistyped and follows a rename. A name of your own still works (`Logger.of('Scenario')`).
  *
  * A line looks like `19:42:07.318 [worker-2] INFO  CustomersApi - Created customer 17 (Ada Lovelace 3f9c2a1b)`;
  * the worker tells parallel scenarios apart. Every line goes to
@@ -20,9 +23,16 @@ import { env } from '../config/env';
 export class Logger {
   private constructor(private readonly name: string) {}
 
-  /** The logger of a class or file: `Logger.of('CustomersApi')` or `Logger.of(CustomersApi)`. */
+  /**
+   * The logger of a file, a class or a name:
+   * - `Logger.of(__filename)`: named after the file, without folder and extension (`.../api/ApiLog.ts` -> `ApiLog`,
+   *   `request.steps.ts` -> `request.steps`); the usual way,
+   * - `Logger.of(CustomersApi)`: named after the class,
+   * - `Logger.of('Scenario')`: a name of your own, for a logger that is not about one file.
+   */
   static of(owner: string | { name: string }): Logger {
-    return new Logger(typeof owner === 'string' ? owner : owner.name);
+    if (typeof owner !== 'string') return new Logger(owner.name);
+    return new Logger(/[\\/]/.test(owner) ? path.basename(owner).replace(/\.[cm]?[jt]sx?$/, '') : owner);
   }
 
   debug(message: string, ...args: unknown[]): void {
