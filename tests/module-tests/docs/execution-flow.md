@@ -1,6 +1,6 @@
 # Execution flow: what runs, in which order, and why
 
-What happens from `npm test` to the published reports: which process does what, when fixtures are created, when
+What happens from `npm run bdd:test` to the published reports: which process does what, when fixtures are created, when
 hooks and steps run, how a step reaches the page, the API and the test data, what is cleaned up, and when each
 report is written. One real scenario is followed all the way through.
 
@@ -8,7 +8,7 @@ For every item, **Why** says what makes it run: nothing here runs "by magic", an
 where to look or what to change.
 
 If you know agentic-qa-java: there is no `TestRunner` class. Playwright is the runner, configured by
-[`playwright.config.ts`](../playwright.config.ts); `npm test` is `mvn test` ([running-tests.md](running-tests.md)).
+[`playwright.config.ts`](../playwright.config.ts); `npm run bdd:test` is `mvn test` ([running-tests.md](running-tests.md)).
 
 ## Why things run: the triggers
 
@@ -16,7 +16,7 @@ Every item in this page has one of these as its **Why**:
 
 | Trigger | Means | Where it is set up | To change it |
 |---|---|---|---|
-| **npm script** | a command in `package.json` runs it | [`package.json`](../package.json) `scripts` | edit the script |
+| **npm script** | a command in `package.json` runs it | [`package.json`](../../../package.json) `scripts` | edit the script |
 | **Playwright** | Playwright Test's own runner does it, out of the box: start workers, run tests in order, retry, tear down fixtures, call reporters, keep traces | Playwright itself; you only configure it | `playwright.config.ts` options |
 | **playwright-bdd** | the BDD layer does it: `bddgen` turns features into tests, the generated test calls each step, `Before` / `AfterStep` hooks run around steps | the library; configured by `defineBddConfig` in `playwright.config.ts` | `defineBddConfig({...})`, the hooks |
 | **config** | a setting in `playwright.config.ts` (or `src/config/execution.ts`, `env/*.env`) tells Playwright to do it | [`playwright.config.ts`](../playwright.config.ts) | the setting |
@@ -30,13 +30,13 @@ Every item in this page has one of these as its **Why**:
 ```mermaid
 sequenceDiagram
     autonumber
-    participant N as npm test
+    participant N as npm run bdd:test
     participant G as bddgen
     participant M as Playwright main process
     participant W as Worker process (one per WORKERS)
     participant R as Reporters
 
-    N->>N: scripts/clean.js deletes reports/ and .features-gen/  (npm script)
+    N->>N: scripts/clean.cjs deletes reports/ and .features-gen/  (npm script)
     N->>G: bddgen  (npm script)
     G->>G: load playwright.config.ts → env.ts reads env/*.env  (playwright-bdd, import)
     G->>G: read features/**/*.feature (only TAGS matches), match every line to a step  (playwright-bdd)
@@ -55,18 +55,18 @@ sequenceDiagram
     R-->>N: [REPORT] lines in the console  (SummaryReporter)
 ```
 
-## Phase 1: `npm test` prepares
+## Phase 1: `npm run bdd:test` prepares
 
-`npm test` is three commands, chained in the `test` script of [package.json](../package.json):
+`npm run bdd:test` is three commands, chained in the `bdd:test` script of the root [package.json](../../../package.json):
 
 ```
-npm run clean   →   bddgen   →   playwright test
+npm run bdd:clean   →   bddgen   →   playwright test
 ```
 
 | # | What | Where | Why it runs | Notes |
 |---|---|---|---|---|
-| 1 | Deletes `reports/` and `.features-gen/` | `scripts/clean.js` | **npm script**: `test` runs `npm run clean`, which is `node scripts/clean.js` | so the reports show only this run |
-| 2 | Starts the generator | playwright-bdd's `bddgen` command | **npm script**: the second command of `test` | |
+| 1 | Deletes `reports/` and `.features-gen/` | `scripts/clean.cjs` | **npm script**: `bdd:test` runs `npm run bdd:clean`, which is `node tests/module-tests/scripts/clean.cjs` | so the reports show only this run |
+| 2 | Starts the generator | playwright-bdd's `bddgen` command | **npm script**: the second command of `bdd:test` | |
 | 3 | Reads the settings | `src/config/env.ts` | **import**: `bddgen` loads `playwright.config.ts` (that's where `defineBddConfig` is), which imports `env.ts`; its top-level code reads the env files | the real environment first, then `env/local.env`, then `env/<TEST_ENV>.env` (`dev` by default) |
 | 4 | Reads the features | `features/**/*.feature` | **playwright-bdd**, **config**: `defineBddConfig({ features, tags })` | only scenarios matching `TAGS` (a tag expression), if set |
 | 5 | Matches every line to a step | `src/fixtures/test.ts`, `src/steps/**/*.ts` | **playwright-bdd**, **config**: `defineBddConfig({ steps, missingSteps: 'fail-on-gen' })` | a line with no step **stops the run here**, with a snippet to paste; two matching steps also stop it |
@@ -284,8 +284,8 @@ Nothing is uploaded automatically: the reports stay in `tests/module-tests/repor
 
 | Where | How | Why it runs |
 |---|---|---|
-| on your machine | `npm run report:html` | **npm script**: `playwright show-report reports/html` |
-| | `npm run allure:serve` (or `allure:generate` then `allure:open`) | **npm script**: the Allure command line, reading `reports/allure-results/` |
+| on your machine | `npm run bdd:report:html` | **npm script**: `playwright show-report reports/html` |
+| | `npm run bdd:allure:serve` (or `bdd:allure:generate` then `bdd:allure:open`) | **npm script**: the Allure command line, reading `reports/allure-results/` |
 | | open `reports/extent/index.html` or `reports/run-summary.html` in a browser | by hand: they are plain HTML files |
 | in a pipeline | publish the whole `tests/module-tests/reports/` folder as the job's artifact; keep `reports/extent/` together (it may link to its screenshots folder). Use `test-execution-summary.json` or `failed-scenarios.txt` for a job summary, and `cucumber/report.json` for tools that read Cucumber JSON (Jira / Xray) | the pipeline's own steps (the repository's only workflow so far checks formatting; [running-tests.md](running-tests.md#ci) lists the commands a test workflow needs) |
 
@@ -293,7 +293,7 @@ Nothing is uploaded automatically: the reports stay in `tests/module-tests/repor
 
 | Fails in | What happens | Why | Where to look |
 |---|---|---|---|
-| `bddgen` (a missing or ambiguous step) | nothing runs | **config** `missingSteps: 'fail-on-gen'`; `npm test` stops at its first failing command | the console: a snippet for the missing step |
+| `bddgen` (a missing or ambiguous step) | nothing runs | **config** `missingSteps: 'fail-on-gen'`; `npm run bdd:test` stops at its first failing command | the console: a snippet for the missing step |
 | loading the config (a bad setting) | nothing runs | **import**: `env.ts` throws while it is loaded | the console: the setting and the file to fix |
 | a `Before` hook | the scenario's steps are skipped; tear-downs still run | **Playwright**: a failing `beforeEach` stops the test | the report: the hook's error |
 | a step | the remaining steps are skipped; tear-downs still run, with the failure screenshot, API calls and log attached | **Playwright**: the test function throws; the **fixture** tear-downs still run | the report (steps, screenshots, log), then the trace |

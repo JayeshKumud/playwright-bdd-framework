@@ -18,17 +18,22 @@ write a feature, steps, a page object, test data and an API client, step by step
 **Documentation** is in [docs/](docs/README.md): architecture, fixtures, hooks, shared data, and a page mapping
 every part of the Java framework to its equivalent here ([docs/java-equivalents.md](docs/java-equivalents.md)).
 
-**Everything lives in this `tests/module-tests/` folder** (package.json, config, code), so the folder can be dropped into an
-application repository without touching anything outside it.
+**The code lives in this `tests/module-tests/` folder** (config, features, steps, pages, env files). **Its libraries
+and commands are in the repository's root `package.json`**, the same one the application's developers use: the
+framework's devDependencies are added to it, and its scripts all start with `bdd:` so they do not clash with the
+application's own `test`, `format`, ... scripts.
+
+- `npm install` and `npm run bdd:...` run in the repository root, where `package.json` (and `.npmrc`, for example
+  JFrog) is. `npm run` also works from any folder below it.
+- `npx bddgen` and `npx playwright ...` (without `-c`) run in `tests/module-tests/`, where `playwright.config.ts` is.
 
 ## Quick start
 
 ```bash
-cd tests/module-tests
-npm install                     # or `npm run install:app` inside an application repository (its .npmrc, e.g. JFrog)
-npm run browsers:install        # Chromium for Playwright, once per machine
-npm test                        # all scenarios
-npm run allure:serve            # open the Allure report of the last run
+npm install                         # in the repository root, once (uses the root .npmrc, for example JFrog)
+npm run bdd:browsers:install        # Chromium for Playwright, once per machine
+npm run bdd:test                    # all scenarios
+npm run bdd:allure:serve            # open the Allure report of the last run
 ```
 
 The examples test the sample app (`sample-target-app`, FastAPI) on `http://127.0.0.1:8000`:
@@ -36,25 +41,26 @@ The examples test the sample app (`sample-target-app`, FastAPI) on `http://127.0
 
 | Command | What it runs |
 |---|---|
-| `npm test` | everything (cleans the last results, generates the tests, runs them) |
-| `npm run test:ui` / `test:api` / `test:e2e` / `test:smoke` | one tag |
-| `npm run test:windows` | the real application's scenarios (needs `REAL_APP=true`, see [running-tests.md](docs/running-tests.md#real-application-scenarios)) |
-| `npm test -- --grep @api --grep-invert @smoke` | by tag or scenario name (`--grep` is a regular expression, not a tag expression) |
-| `TAGS="@api and not @smoke" npm test` (PowerShell: `$env:TAGS='@api and not @smoke'; npm test`) | a Cucumber tag expression (`and`, `or`, `not`, brackets), like `-Dcucumber.filter.tags` |
-| `npm run test:headed` | with a visible browser, one worker |
-| `npm run test:healing` | the self-healing scenarios |
-| `npm run test:unit` | unit tests of the framework (healing engine), no app needed |
-| `SUITES=@CustomerSuite,@PriceSuite npm test` | suites at the same time, for pipelines ([execution-modes.md](docs/execution-modes.md)) |
-| `npm run typecheck` | TypeScript check of the whole framework |
-| `npm run format` / `format:check` | format the code with Prettier (4 spaces, 120 columns, like the Java framework), or check it; IDEs format on save ([code-formatting.md](docs/code-formatting.md)) |
-| `npm run allure:generate` then `allure:open` | static Allure report in `reports/allure` |
-| `npm run report:html` | Playwright's HTML report (traces open in it) |
+| `npm run bdd:test` | everything (cleans the last results, generates the tests, runs them) |
+| `npm run bdd:test:ui` / `bdd:test:api` / `bdd:test:e2e` / `bdd:test:smoke` | one tag |
+| `npm run bdd:test:windows` | the real application's scenarios (needs `REAL_APP=true`, see [running-tests.md](docs/running-tests.md#real-application-scenarios)) |
+| `npm run bdd:test -- --grep @api --grep-invert @smoke` | by tag or scenario name (`--grep` is a regular expression, not a tag expression) |
+| `TAGS="@api and not @smoke" npm run bdd:test` (PowerShell: `$env:TAGS='@api and not @smoke'; npm run bdd:test`) | a Cucumber tag expression (`and`, `or`, `not`, brackets), like `-Dcucumber.filter.tags` |
+| `npm run bdd:test:headed` | with a visible browser, one worker |
+| `npm run bdd:open` | Playwright UI mode (`playwright test --ui`): pick, run and watch scenarios; run it again after changing a `.feature` file |
+| `npm run bdd:test:healing` | the self-healing scenarios |
+| `npm run bdd:test:unit` | unit tests of the framework (healing engine), no app needed |
+| `SUITES=@CustomerSuite,@PriceSuite npm run bdd:test` | suites at the same time, for pipelines ([execution-modes.md](docs/execution-modes.md)) |
+| `npm run bdd:typecheck` | TypeScript check of the whole framework |
+| `npm run bdd:format` / `bdd:format:check` | format the code with Prettier (4 spaces, 120 columns, like the Java framework), or check it; IDEs format on save ([code-formatting.md](docs/code-formatting.md)) |
+| `npm run bdd:allure:generate` then `bdd:allure:open` | static Allure report in `reports/allure` |
+| `npm run bdd:report:html` | Playwright's HTML report (traces open in it) |
 | `reports/extent/index.html`, `reports/run-summary.html` | the Extent-style report and the run summary ([reporting.md](docs/reporting.md)) |
 | `reports/healing/healing-report.html` | the self-healing report: which locators healed and what to change ([healing.md](docs/healing.md)) |
-| `npm run steps:list` | every step definition, to find an existing step |
+| `npm run bdd:steps:list` | every step definition, to find an existing step |
 
 Settings come from `env/dev.env`, or from another file with `TEST_ENV=ci`
-(PowerShell: `$env:TEST_ENV='ci'; npm test`). A real environment variable wins, then `env/local.env`
+(PowerShell: `$env:TEST_ENV='ci'; npm run bdd:test`). A real environment variable wins, then `env/local.env`
 (your own overrides, not committed), then the env file.
 
 ## Layout
@@ -139,8 +145,23 @@ Every function returns all matching rows; add `.first()` or `.nth(i)` for one of
 
 ## Moving into the application repository
 
-Copy this `module-tests/` folder into the application repository's `tests/` folder, beside the existing tests, so it
-ends up at `tests/module-tests/`. It has its own `package.json`, so the application's `package.json` and its existing
-Playwright tests are not touched. Then run `cd tests/module-tests && npm install`. In CI, run from
-`tests/module-tests/`: `npm ci && npx playwright install --with-deps chromium && TEST_ENV=ci npm test`, then publish
-`tests/module-tests/reports`.
+1. Copy this `module-tests/` folder into the application repository's `tests/` folder, beside the existing tests,
+   so it ends up at `tests/module-tests/`. There is no `package.json` in it: the framework uses the application's.
+2. In the application's root `package.json`, add the `devDependencies` of this repository's
+   [package.json](../../package.json) that it does not have yet (`playwright-bdd`, `allure-playwright`,
+   `allure-commandline`, `dotenv`, ...), and all its `bdd:*` scripts. The scripts start with `bdd:`, so they do not
+   replace the application's own.
+3. Run `npm install` in the application's root. It uses the root `.npmrc`, so the libraries come from the same
+   registry (for example JFrog) as the application's.
+
+Things to check when merging:
+
+- **Versions.** If the application already has `@playwright/test`, `typescript` or `prettier`, keep its version and
+  do not add a second one. `playwright-bdd` needs a recent `@playwright/test`: if `npm install` reports a peer
+  dependency conflict, choose the `playwright-bdd` version that matches the application's Playwright.
+- **`"type"`.** The framework is CommonJS. If the application's `package.json` has `"type": "module"`, add a
+  `tests/module-tests/package.json` with only `{ "type": "commonjs" }` in it, or the code fails to load (then run
+  `npm run bdd:...` from the root, as npm would stop at that file).
+
+In CI, in the repository root: `npm ci && npx playwright install --with-deps chromium && TEST_ENV=ci npm run bdd:test`,
+then publish `tests/module-tests/reports`.

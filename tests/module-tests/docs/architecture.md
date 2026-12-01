@@ -1,6 +1,6 @@
 # Architecture and workflow
 
-How the framework is built, how its parts fit together, and what happens from `npm test` to the reports. For the
+How the framework is built, how its parts fit together, and what happens from `npm run bdd:test` to the reports. For the
 Java framework's names for each part, see [java-equivalents.md](java-equivalents.md).
 
 ## Design principles
@@ -135,12 +135,12 @@ classDiagram
     GridLibrary --> PageElements
 ```
 
-## Workflow: what happens on `npm test`
+## Workflow: what happens on `npm run bdd:test`
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant N as npm test
+    participant N as npm run bdd:test
     participant G as bddgen
     participant P as Playwright (main)
     participant W as Worker process
@@ -149,7 +149,7 @@ sequenceDiagram
     participant A as App
     participant R as Reporters
 
-    N->>N: scripts/clean.js (delete last results)
+    N->>N: scripts/clean.cjs (delete last results)
     N->>G: features + steps
     G->>G: .features-gen/*.spec.js (fail if a step is missing)
     N->>P: playwright test

@@ -1,3 +1,5 @@
 # IDE settings (personal: layout, run configurations, history)
 .idea/
 *.iml
+# Libraries of the root package.json (the application and the BDD tests in tests/module-tests)
+node_modules/

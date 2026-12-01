@@ -75,7 +75,7 @@ export default class HealingReporter implements Reporter {
     onTestBegin(): void {
         if (this.ran) return;
         this.ran = true;
-        // the files of an earlier run (npm test cleans reports/ anyway; a plain `playwright test` does not). Workers have
+        // the files of an earlier run (npm run bdd:test cleans reports/ anyway; a plain `playwright test` does not). Workers have
         // only just started: a worker rewrites its whole captures file on every change, so nothing it captured is lost.
         for (const name of [
             'captures',

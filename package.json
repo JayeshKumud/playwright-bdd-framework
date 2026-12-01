@@ -1,0 +1,40 @@
+{
+  "name": "playwright-bdd-framework",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Application repository root: its package.json also holds the BDD test framework (tests/module-tests), whose scripts start with bdd:",
+  "type": "commonjs",
+  "scripts": {
+    "bdd:clean": "node tests/module-tests/scripts/clean.cjs",
+    "bdd:gen": "bddgen -c tests/module-tests/playwright.config.ts",
+    "bdd:test": "npm run bdd:clean && bddgen -c tests/module-tests/playwright.config.ts && playwright test -c tests/module-tests/playwright.config.ts",
+    "bdd:test:ui": "npm run bdd:test -- --grep @ui",
+    "bdd:test:api": "npm run bdd:test -- --grep @api",
+    "bdd:test:e2e": "npm run bdd:test -- --grep @e2e",
+    "bdd:test:smoke": "npm run bdd:test -- --grep @smoke",
+    "bdd:test:windows": "npm run bdd:test -- --grep @windows",
+    "bdd:test:headed": "npm run bdd:test -- --headed --workers=1",
+    "bdd:test:healing": "npm run bdd:test -- --grep @healing",
+    "bdd:test:unit": "playwright test -c tests/module-tests/playwright.unit.config.ts",
+    "bdd:open": "npm run bdd:clean && bddgen -c tests/module-tests/playwright.config.ts && playwright test -c tests/module-tests/playwright.config.ts --ui",
+    "bdd:steps:list": "bddgen export -c tests/module-tests/playwright.config.ts",
+    "bdd:typecheck": "tsc --noEmit -p tests/module-tests",
+    "bdd:allure:generate": "allure generate tests/module-tests/reports/allure-results -o tests/module-tests/reports/allure --clean",
+    "bdd:allure:open": "allure open tests/module-tests/reports/allure",
+    "bdd:allure:serve": "allure serve tests/module-tests/reports/allure-results",
+    "bdd:report:html": "playwright show-report tests/module-tests/reports/html",
+    "bdd:browsers:install": "playwright install chromium",
+    "bdd:format": "prettier --write tests/module-tests --ignore-path tests/module-tests/.prettierignore --ignore-path .gitignore",
+    "bdd:format:check": "prettier --check tests/module-tests --ignore-path tests/module-tests/.prettierignore --ignore-path .gitignore"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/node": "^26.6.6",
+    "allure-commandline": "^2.46.1",
+    "allure-playwright": "^3.15.0",
+    "dotenv": "^18.0.10",
+    "playwright-bdd": "^9.2.1",
+    "prettier": "^3.10.1",
+    "typescript": "^7.0.2"
+  }
+}

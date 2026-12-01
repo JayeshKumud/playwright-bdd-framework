@@ -91,4 +91,4 @@ selector (`NAME`, not `a`).
 2. Add it to the page's file with a description.
 3. Use it in the page object: `this.el.get('name')`.
 
-`npm run typecheck` does not check element names (they are strings); a wrong name fails when the step runs.
+`npm run bdd:typecheck` does not check element names (they are strings); a wrong name fails when the step runs.

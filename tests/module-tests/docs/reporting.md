@@ -10,9 +10,9 @@ collect anything.
 | Output | Where | Made by | Open with |
 |---|---|---|---|
 | console | — | `list` reporter | — |
-| Playwright HTML report | `reports/html/` | `html` reporter | `npm run report:html` |
-| Allure results | `reports/allure-results/` | `allure-playwright` | `npm run allure:serve` |
-| Allure static report | `reports/allure/` | `npm run allure:generate` | `npm run allure:open` |
+| Playwright HTML report | `reports/html/` | `html` reporter | `npm run bdd:report:html` |
+| Allure results | `reports/allure-results/` | `allure-playwright` | `npm run bdd:allure:serve` |
+| Allure static report | `reports/allure/` | `npm run bdd:allure:generate` | `npm run bdd:allure:open` |
 | Cucumber HTML | `reports/cucumber/report.html` | `cucumberReporter('html')` | a browser |
 | Cucumber JSON | `reports/cucumber/report.json` | `cucumberReporter('json')` | tools that read Cucumber JSON (Jira/Xray, ...) |
 | Extent-style report | `reports/extent/index.html` | [`ExtentReporter`](../src/reporting/ExtentReporter.ts) | a browser (one file, screenshots inside) |
@@ -24,7 +24,7 @@ collect anything.
 | run log | `reports/logs/run.log` | [`Logger`](../src/core/log.ts) | every log line of the run, all workers |
 | traces, videos, screenshots of failed scenarios | `reports/test-results/<test>/` | Playwright | the HTML report, or `npx playwright show-trace <zip>` |
 
-All of these are deleted at the start of `npm test` (see [running-tests.md](running-tests.md#clean-results-before-each-run)),
+All of these are deleted at the start of `npm run bdd:test` (see [running-tests.md](running-tests.md#clean-results-before-each-run)),
 and none is committed.
 
 ## Complete flow
@@ -134,7 +134,7 @@ API scenarios get no screenshots: the hook asks for `ui`, which stays empty with
 
 The trace is the most useful piece for a failed GUI scenario: every action with a before/after DOM snapshot,
 the network calls, console messages and the source line. Open it from the HTML report, or with
-`npx playwright show-trace reports/test-results/<test>/trace.zip`.
+`npx playwright show-trace reports/test-results/<test>/trace.zip` (in `tests/module-tests/`).
 
 ## Compared with the Java framework
 
@@ -165,7 +165,7 @@ the network calls, console messages and the source line. Open it from the HTML r
 - Every Gherkin step is an Allure step; attachments show under the step or the test.
 - `environmentInfo` puts the environment name and base URL on the overview page.
 - Retries are shown as retries of one test, not as separate tests.
-- `allure:serve` builds a temporary report and opens it; `allure:generate` + `allure:open` makes a static one
+- `bdd:allure:serve` builds a temporary report and opens it; `bdd:allure:generate` + `bdd:allure:open` makes a static one
   in `reports/allure` (needs Java, which `allure-commandline` uses).
 
 ## Retries in the reports

@@ -2,14 +2,18 @@
 
 How the framework works, and what each part of the Java framework (agentic-qa-java) became here.
 
+**Where to run the commands in these pages:** `npm install` and `npm run bdd:...` in the repository root (the shared
+`package.json`); `npx bddgen` and `npx playwright test ...` in `tests/module-tests/` (where `playwright.config.ts`
+is). Paths such as `reports/` and `features/` are inside `tests/module-tests/`.
+
 ## Start here
 
 | Page | Read it for |
 |---|---|
 | [getting-started.md](getting-started.md) | **new here? start with this**: where to start, design a test, write the feature, steps, page objects, test data, API clients, tags, run and debug, a checklist |
 | [java-equivalents.md](java-equivalents.md) | **every Java piece and what replaces it**: `TestSession`, PicoContainer, hooks, `ApiFactory`, `Settings`, ... |
-| [execution-flow.md](execution-flow.md) | **what runs, in which order**: `npm test`, bddgen, workers, fixtures, hooks, steps, page objects, API, test data, clean-up, reports, publishing |
-| [architecture.md](architecture.md) | layers, components, what happens on `npm test`, a scenario's lifecycle, extension points |
+| [execution-flow.md](execution-flow.md) | **what runs, in which order**: `npm run bdd:test`, bddgen, workers, fixtures, hooks, steps, page objects, API, test data, clean-up, reports, publishing |
+| [architecture.md](architecture.md) | layers, components, what happens on `npm run bdd:test`, a scenario's lifecycle, extension points |
 | [explanation.md](explanation.md) | questions and answers: how a step gets its objects, `TestSession.current()`, breakpoints, ... |
 
 ## How it works

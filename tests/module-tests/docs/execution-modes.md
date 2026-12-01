@@ -39,7 +39,7 @@ EXECUTION_MODE=parallel     # untagged features run side by side
 ```
 
 The console and the reports show the project of every scenario (`[parallel]` / `[sequential]`). To see where each
-one will run without running it: `npx bddgen && npx playwright test --list`.
+one will run without running it: `npx bddgen && npx playwright test --list` in `tests/module-tests/`.
 
 **Which tags the features have now:** the sample-app, API and in-memory features are `@Parallel` (they make their
 own data); the real-application features (`features/windows/`) have no tag, so they run sequentially by
@@ -75,8 +75,8 @@ clash with each other @Sequential:<group> instead, so they run beside the rest (
 Set `SUITES` to the suites that should run, all at the same time:
 
 ```bash
-SUITES=@CustomerSuite,@PriceSuite npm test                 # bash
-$env:SUITES='@CustomerSuite,@PriceSuite'; npm test          # PowerShell
+SUITES=@CustomerSuite,@PriceSuite npm run bdd:test                 # bash
+$env:SUITES='@CustomerSuite,@PriceSuite'; npm run bdd:test         # PowerShell
 ```
 
 | Setting | Effect |
@@ -94,7 +94,7 @@ changing its tag; a new suite is just a new tag in `SUITES`.
 In a pipeline, set `SUITES` in the job's environment, for example in GitHub Actions:
 
 ```yaml
-- run: npm test
+- run: npm run bdd:test
   working-directory: tests
   env:
     TEST_ENV: ci
@@ -104,13 +104,13 @@ In a pipeline, set `SUITES` in the job's environment, for example in GitHub Acti
 
 ## With other filters
 
-`TAGS` (a Cucumber tag expression), `--grep` and `--grep-invert` work in both modes; the `npm run test:<tag>`
+`TAGS` (a Cucumber tag expression), `--grep` and `--grep-invert` work in both modes; the `npm run bdd:test:<tag>`
 scripts use `--grep`:
 
 ```bash
-npm run test:api                                  # @api scenarios: @Parallel ones first, then @Sequential ones
-npm test -- --grep "zone"                         # by name
-SUITES=@CustomerSuite npm test -- --grep @smoke   # the smoke scenarios of one suite
+npm run bdd:test:api                                      # @api scenarios: @Parallel ones first, then @Sequential ones
+npm run bdd:test -- --grep "zone"                         # by name
+SUITES=@CustomerSuite npm run bdd:test -- --grep @smoke   # the smoke scenarios of one suite
 ```
 
 Two things to know:

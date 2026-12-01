@@ -8,12 +8,12 @@ the same layout whatever IDE they use, because the settings are files in `tests/
 
 | Where you work | Install | Notes |
 |---|---|---|
-| **Command line** | nothing extra: `npm install` in `tests/module-tests/` | Prettier is a dev dependency in `package.json` |
+| **Command line** | nothing extra: `npm install` in the repository root | Prettier is a dev dependency of the root `package.json` |
 | **IntelliJ IDEA Ultimate / WebStorm** | nothing extra: the **Prettier** and **EditorConfig** plugins are bundled | check that both are enabled in *Settings → Plugins*; switch on "Run on save" once (below) |
-| **IntelliJ IDEA Community** | — | no JavaScript/TypeScript support, so no Prettier integration; use `npm run format` (see [intellij-setup.md](intellij-setup.md#the-ide-edition)) |
+| **IntelliJ IDEA Community** | — | no JavaScript/TypeScript support, so no Prettier integration; use `npm run bdd:format` (see [intellij-setup.md](intellij-setup.md#the-ide-edition)) |
 | **VS Code** | the **Prettier - Code formatter** (`esbenp.prettier-vscode`) and **EditorConfig for VS Code** (`EditorConfig.EditorConfig`) extensions | VS Code offers both when you open `tests/module-tests/` (`.vscode/extensions.json`); format on save is already switched on |
 
-Prettier itself always comes from `tests/module-tests/node_modules`, so the IDE and the command line use the same version.
+Prettier itself always comes from the root `node_modules`, so the IDE and the command line use the same version.
 
 ## The layout
 
@@ -31,7 +31,8 @@ where TypeScript allows them, brackets on the same line, and `(x) => ...` with b
 
 ## The settings, file by file
 
-All in `tests/module-tests/`, so they travel with the folder when it is copied into an application repository.
+All in `tests/module-tests/`, so they travel with the folder when it is copied into an application repository, and
+they only apply to the framework's files, not to the application's.
 
 ### `.prettierrc.json`: how Prettier formats
 
@@ -87,12 +88,12 @@ Prettier also reads `.editorconfig`, but `.prettierrc.json` wins where both set 
 These apply when `tests/module-tests/` is opened as the VS Code folder. If you open the repository root instead, copy the
 settings into the root's `.vscode/settings.json`, or open `tests/module-tests/`.
 
-### `package.json`: the commands
+### The root `package.json`: the commands
 
 | Command | What it does |
 |---|---|
-| `npm run format` | formats every file (`prettier --write .`) |
-| `npm run format:check` | lists the files that are not formatted and fails if there are any (`prettier --check .`), for a pipeline or before a pull request |
+| `npm run bdd:format` | formats every file of `tests/module-tests/` (`prettier --write tests/module-tests`, with its `.prettierignore`) |
+| `npm run bdd:format:check` | lists the files that are not formatted and fails if there are any (`prettier --check tests/module-tests`), for a pipeline or before a pull request |
 
 ### `.gitignore`: IDE settings stay out of git
 
@@ -102,9 +103,9 @@ while the formatting rules themselves are shared through the files above.
 
 ## Setting up IntelliJ (once per machine)
 
-1. Run `npm install` in `tests/module-tests/`.
+1. Run `npm install` in the repository root.
 2. **Settings → Languages & Frameworks → JavaScript → Prettier**: choose **Automatic Prettier configuration** and
-   tick **Run on save**. IntelliJ finds `tests/module-tests/node_modules/prettier` and `tests/module-tests/.prettierrc.json` by itself.
+   tick **Run on save**. IntelliJ finds `node_modules/prettier` (repository root) and `tests/module-tests/.prettierrc.json` by itself.
    Check that the **Run for files** pattern includes `ts`, `js` and `json`, for example
    `**/*.{js,ts,mjs,cjs,json}`.
 3. **Settings → Editor → Code Style**: keep **Enable EditorConfig support** ticked (the default).
@@ -122,8 +123,8 @@ Extensions view: `@recommended`). Nothing else: format on save is already on.
 
 ## Before a pull request
 
-Run `npm run format:check`. If it lists files, run `npm run format` and commit the result. GitHub Actions runs the
-same check on every push to `main` and every pull request ([`.github/workflows/checks.yml`](../../.github/workflows/checks.yml)),
+Run `npm run bdd:format:check`. If it lists files, run `npm run bdd:format` and commit the result. GitHub Actions runs the
+same check on every push to `main` and every pull request ([`.github/workflows/checks.yml`](../../../.github/workflows/checks.yml)),
 so unformatted code shows as a failed **Format check**.
 
 ## If something does not work
@@ -133,5 +134,5 @@ so unformatted code shows as a failed **Format check**.
 | Saving does not format in IntelliJ | "Run on save" is off, or the file type is not in "Run for files" (step 2). Or `npm install` was not run, so there is no `node_modules/prettier`. |
 | IntelliJ formats with 2 spaces, then Prettier with 4 (or back and forth) | **Reformat code** is on in *Actions on Save*: switch it off (step 4). |
 | VS Code does not format on save | The Prettier extension is missing or disabled, or the open folder is the repository root, not `tests/module-tests/`. |
-| A file is never formatted | It is in `.prettierignore`. `npx prettier --file-info <file>` shows whether it is ignored. |
-| `format:check` fails in a pipeline but not locally | Someone saved without format on save; run `npm run format` and commit. |
+| A file is never formatted | It is in `.prettierignore`. `npx prettier --file-info <file>`, run in `tests/module-tests/`, shows whether it is ignored. |
+| `bdd:format:check` fails in a pipeline but not locally | Someone saved without format on save; run `npm run bdd:format` and commit. |

@@ -301,9 +301,9 @@ In CI, publish `reports/` (it holds `reports/healing/` with the report, `heals.j
 ## Running
 
 ```bash
-npm run test:healing       # the self-healing scenarios (need the sample app)
-npm run test:unit          # scorer, healer, baseline merge: no app needed, a few seconds
-HEALING_ENABLED=false npm test     # everything with plain locators
+npm run bdd:test:healing                # the self-healing scenarios (need the sample app)
+npm run bdd:test:unit                   # scorer, healer, baseline merge: no app needed, a few seconds
+HEALING_ENABLED=false npm run bdd:test  # everything with plain locators
 ```
 
 ## Limits and things to know
