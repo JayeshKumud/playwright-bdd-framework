@@ -258,7 +258,8 @@ cd ..\..
 If `npm run bdd:browsers:install` cannot download (blocked network), ask your JFrog admin for a remote repository
 for the Playwright browsers and set `$env:PLAYWRIGHT_DOWNLOAD_HOST='<its URL>'` before the command. If the
 application already installs Playwright's Chromium, this step may not be needed at all. Or skip the download and
-run the tests in the Microsoft Edge installed on the machine: `BROWSER_CHANNEL=msedge` in `env/local.env`.
+run the tests in the Microsoft Edge installed on the machine: `BROWSER_CHANNEL=msedge`, the default in
+`env/dev.env`.
 
 ## 9. The example scenarios
 
