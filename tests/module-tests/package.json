@@ -6,6 +6,7 @@
   "type": "commonjs",
   "scripts": {
     "clean": "node scripts/clean.js",
+    "install:app": "node scripts/install-app.js",
     "bddgen": "bddgen",
     "test": "npm run clean && bddgen && playwright test",
     "test:ui": "npm run test -- --grep @ui",

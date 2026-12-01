@@ -2,6 +2,20 @@
 
 All commands run in the `tests/module-tests/` folder.
 
+## Installing from a private registry (JFrog)
+
+npm only reads the `.npmrc` next to `package.json`, not the one in the application repository's root. Inside an
+application repository, install with:
+
+```bash
+npm login                # once per machine, if the registry needs it (saves the token in your user .npmrc)
+npm run install:app      # npm install with the nearest .npmrc above this folder; `npm run install:app -- ci` for npm ci
+```
+
+`scripts/install-app.js` finds the nearest `.npmrc` in a parent folder and passes it to npm as the global config, so
+nothing is copied here and your user `.npmrc` (the login token) is still read. With no `.npmrc` above, it is a plain
+`npm install`. A `registry=` line in your user `.npmrc` wins over the root file's one.
+
 ## Quick reference
 
 ```bash
