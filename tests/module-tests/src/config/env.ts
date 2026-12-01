@@ -69,6 +69,12 @@ export const env = {
      * download, for machines that can't reach Playwright's download server.
      */
     browserChannel: oneOf('BROWSER_CHANNEL', ['', 'msedge', 'chrome'] as const, ''),
+    /**
+     * Video of the scenario: `retain-on-failure` keeps it for failed scenarios, `on` for all, `off` records none.
+     * Recording needs Playwright's ffmpeg, downloaded by `npm run bdd:browsers:install`: use `off` where that
+     * download is blocked. The trace of a failed scenario is kept either way.
+     */
+    video: oneOf('VIDEO', ['retain-on-failure', 'on', 'off'] as const, 'retain-on-failure'),
     viewport: { width: int('VIEWPORT_WIDTH', 1440), height: int('VIEWPORT_HEIGHT', 900) },
     actionTimeoutMs: int('ACTION_TIMEOUT_MS', 10_000),
     navigationTimeoutMs: int('NAVIGATION_TIMEOUT_MS', 30_000),

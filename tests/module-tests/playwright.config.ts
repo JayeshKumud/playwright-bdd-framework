@@ -99,7 +99,8 @@ export default defineConfig({
         // window the scenario is on, not only the first page.
         screenshot: 'off',
         trace: 'retain-on-failure',
-        video: 'retain-on-failure',
+        // VIDEO setting: off where Playwright's ffmpeg can't be downloaded (env/dev.env)
+        video: env.video,
     },
     projects: execution.projects,
 });
