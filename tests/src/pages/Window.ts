@@ -11,14 +11,14 @@ import uniqueLocators from './locators/unique.json';
  * text is also the window's title.
  */
 export interface AppWindow {
-  /** The dropdown option's text, exactly as shown, which is also the window's title ("Home" for HOME). */
-  readonly text: string;
-  /** Checks the window is shown and ready (its page object's verifyDisplayed); none = nothing to check. */
-  readonly verify?: (page: Page) => Promise<unknown>;
-  /** Its page object's locator file, for steps that name an element of the window ("I use the grid in ..."). */
-  readonly locators?: LocatorFile;
-  /** The locator file's path, for messages. */
-  readonly locatorsFile?: string;
+    /** The dropdown option's text, exactly as shown, which is also the window's title ("Home" for HOME). */
+    readonly text: string;
+    /** Checks the window is shown and ready (its page object's verifyDisplayed); none = nothing to check. */
+    readonly verify?: (page: Page) => Promise<unknown>;
+    /** Its page object's locator file, for steps that name an element of the window ("I use the grid in ..."). */
+    readonly locators?: LocatorFile;
+    /** The locator file's path, for messages. */
+    readonly locatorsFile?: string;
 }
 
 /**
@@ -33,27 +33,27 @@ export interface AppWindow {
  * file.
  */
 export const Window = {
-  /** The scenario's first window. Not a dropdown option; it is never opened, only switched to. */
-  HOME: { text: 'Home', verify: (page: Page) => new HomePage(page).verifyDisplayed() },
-  /** The Price Booking window: option "Price Booking" of the home page's dropdown. */
-  PRICE_BOOKING: {
-    text: PricePage.TITLE,
-    verify: (page: Page) => new PricePage(page).verifyDisplayed(),
-    locators: priceLocators,
-    locatorsFile: 'locators/price.json',
-  },
-  /** The Customer window: option "Customer Window" of the Price Booking window's dropdown. */
-  CUSTOMER_WINDOW: { text: 'Customer Window' },
-  /**
-   * The Unique window: option "Unique Window" of the Price Booking window's dropdown. The app loads it into the
-   * Price Booking window itself, so that window shows Unique afterwards.
-   */
-  UNIQUE_WINDOW: {
-    text: UniquePage.TITLE,
-    verify: (page: Page) => new UniquePage(page).verifyDisplayed(),
-    locators: uniqueLocators,
-    locatorsFile: 'locators/unique.json',
-  },
+    /** The scenario's first window. Not a dropdown option; it is never opened, only switched to. */
+    HOME: { text: 'Home', verify: (page: Page) => new HomePage(page).verifyDisplayed() },
+    /** The Price Booking window: option "Price Booking" of the home page's dropdown. */
+    PRICE_BOOKING: {
+        text: PricePage.TITLE,
+        verify: (page: Page) => new PricePage(page).verifyDisplayed(),
+        locators: priceLocators,
+        locatorsFile: 'locators/price.json',
+    },
+    /** The Customer window: option "Customer Window" of the Price Booking window's dropdown. */
+    CUSTOMER_WINDOW: { text: 'Customer Window' },
+    /**
+     * The Unique window: option "Unique Window" of the Price Booking window's dropdown. The app loads it into the
+     * Price Booking window itself, so that window shows Unique afterwards.
+     */
+    UNIQUE_WINDOW: {
+        text: UniquePage.TITLE,
+        verify: (page: Page) => new UniquePage(page).verifyDisplayed(),
+        locators: uniqueLocators,
+        locatorsFile: 'locators/unique.json',
+    },
 } as const satisfies Record<string, AppWindow>;
 
 /** All windows, in the order above. */
@@ -65,10 +65,10 @@ export const allWindows: readonly AppWindow[] = Object.values(Window);
  * @throws Error if no window has that text (the message lists the known ones)
  */
 export function windowOf(text: string): AppWindow {
-  const found = allWindows.find((w) => w.text === text);
-  if (!found) {
-    const known = JSON.stringify(allWindows.map((w) => w.text));
-    throw new Error(`No window "${text}". Known: ${known}. Add it to Window in src/pages/Window.ts.`);
-  }
-  return found;
+    const found = allWindows.find((w) => w.text === text);
+    if (!found) {
+        const known = JSON.stringify(allWindows.map((w) => w.text));
+        throw new Error(`No window "${text}". Known: ${known}. Add it to Window in src/pages/Window.ts.`);
+    }
+    return found;
 }

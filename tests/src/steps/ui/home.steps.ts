@@ -10,25 +10,25 @@ import { When, Then } from '../../fixtures/test';
 //   Then I am logged in to the KLM GUI
 
 When('I select the {string} role', async ({ pages }, role: string) => {
-  await pages.home().selectRole(role);
+    await pages.home().selectRole(role);
 });
 
 When('I select {string} on the home page', async ({ pages }, name: string) => {
-  await pages.home().selectByName(name);
+    await pages.home().selectByName(name);
 });
 
 When('I open the KLM GUI and log in', async ({ pages }) => {
-  await (await pages.klm().open()).login(env.appUsername, env.appPassword);
+    await (await pages.klm().open()).login(env.appUsername, env.appPassword);
 });
 
 Then('I am logged in to the KLM GUI', async ({ pages }) => {
-  await pages.klm().verifyLoggedIn();
+    await pages.klm().verifyLoggedIn();
 });
 
 When('I open the GSN GUI and log in', async ({ pages }) => {
-  await (await pages.gsn().open()).login(env.appUsername, env.appPassword);
+    await (await pages.gsn().open()).login(env.appUsername, env.appPassword);
 });
 
 Then('I am logged in to the GSN GUI', async ({ pages }) => {
-  await pages.gsn().verifyLoggedIn();
+    await pages.gsn().verifyLoggedIn();
 });

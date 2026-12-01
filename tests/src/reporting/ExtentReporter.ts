@@ -21,56 +21,56 @@ import { allImages, duration, html, ImageStore, ResultCollector, RunResult, Scen
  * its screenshots folder next to it: archive the reports/extent folder.
  */
 export default class ExtentReporter implements Reporter {
-  private readonly results: ResultCollector;
-  private readonly store: ImageStore;
-  private ran = false;
-  private readonly file: string;
-  private readonly title: string;
-  private readonly embedBytes: number;
+    private readonly results: ResultCollector;
+    private readonly store: ImageStore;
+    private ran = false;
+    private readonly file: string;
+    private readonly title: string;
+    private readonly embedBytes: number;
 
-  constructor(options: { outputFile?: string; title?: string; embedScreenshotsUpToMb?: number } = {}) {
-    this.file = path.resolve(options.outputFile ?? 'reports/extent/index.html');
-    this.title = options.title ?? 'Test report';
-    this.embedBytes = (options.embedScreenshotsUpToMb ?? 5) * 1024 * 1024;
-    this.store = new ImageStore(path.dirname(this.file), 'screenshots');
-    this.results = new ResultCollector(this.store);
-  }
+    constructor(options: { outputFile?: string; title?: string; embedScreenshotsUpToMb?: number } = {}) {
+        this.file = path.resolve(options.outputFile ?? 'reports/extent/index.html');
+        this.title = options.title ?? 'Test report';
+        this.embedBytes = (options.embedScreenshotsUpToMb ?? 5) * 1024 * 1024;
+        this.store = new ImageStore(path.dirname(this.file), 'screenshots');
+        this.results = new ResultCollector(this.store);
+    }
 
-  onBegin(config: FullConfig, suite: Suite): void {
-    this.results.begin(config, suite);
-  }
+    onBegin(config: FullConfig, suite: Suite): void {
+        this.results.begin(config, suite);
+    }
 
-  onTestEnd(test: TestCase, result: TestResult): void {
-    if (!this.ran) this.store.clear(); // the first scenario of this run: drop the last run's screenshots
-    this.ran = true;
-    this.results.testEnd(test, result);
-  }
+    onTestEnd(test: TestCase, result: TestResult): void {
+        if (!this.ran) this.store.clear(); // the first scenario of this run: drop the last run's screenshots
+        this.ran = true;
+        this.results.testEnd(test, result);
+    }
 
-  onEnd(result: FullResult): void {
-    if (!this.ran) return; // --list, or no scenario selected: keep the reports of the last run
-    fs.mkdirSync(path.dirname(this.file), { recursive: true });
-    const run = this.results.end(result.status);
-    this.store.inline(allImages(run), this.embedBytes);
-    fs.writeFileSync(this.file, page(this.title, run));
-  }
+    onEnd(result: FullResult): void {
+        if (!this.ran) return; // --list, or no scenario selected: keep the reports of the last run
+        fs.mkdirSync(path.dirname(this.file), { recursive: true });
+        const run = this.results.end(result.status);
+        this.store.inline(allImages(run), this.embedBytes);
+        fs.writeFileSync(this.file, page(this.title, run));
+    }
 
-  printsToStdio(): boolean {
-    return false;
-  }
+    printsToStdio(): boolean {
+        return false;
+    }
 }
 
 const COLORS: Record<Status, string> = { passed: '#2e9e5b', failed: '#d64545', skipped: '#8a94a6', flaky: '#d9a400' };
 const ICONS: Record<string, string> = { passed: '✔', failed: '✘', skipped: '–', flaky: '!' };
 
 function page(title: string, run: RunResult): string {
-  const { totals } = run;
-  const ran = totals.total - totals.skipped;
-  const rate = ran ? Math.round(((totals.passed + totals.flaky) / ran) * 100) : 0;
-  const end = new Date(run.startTime.getTime() + run.durationMs);
-  const steps = run.scenarios.flatMap((s) => s.steps);
-  const stepTotals = { passed: 0, failed: 0, skipped: 0 };
-  for (const st of steps) stepTotals[st.status]++;
-  return `<!doctype html>
+    const { totals } = run;
+    const ran = totals.total - totals.skipped;
+    const rate = ran ? Math.round(((totals.passed + totals.flaky) / ran) * 100) : 0;
+    const end = new Date(run.startTime.getTime() + run.durationMs);
+    const steps = run.scenarios.flatMap((s) => s.steps);
+    const stepTotals = { passed: 0, failed: 0, skipped: 0 };
+    for (const st of steps) stepTotals[st.status]++;
+    return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${html(title)}</title>
 <style>${STYLE}</style></head>
@@ -116,7 +116,9 @@ function page(title: string, run: RunResult): string {
 </section>
 <section id="environment" class="view hidden">
   <h1>Environment</h1>
-  <table class="grid">${Object.entries(run.environment).map(([k, v]) => `<tr><th>${html(k)}</th><td>${html(v)}</td></tr>`).join('')}</table>
+  <table class="grid">${Object.entries(run.environment)
+      .map(([k, v]) => `<tr><th>${html(k)}</th><td>${html(v)}</td></tr>`)
+      .join('')}</table>
 </section>
 </main>
 <div id="zoom" class="hidden"><img alt=""></div>
@@ -125,13 +127,15 @@ function page(title: string, run: RunResult): string {
 }
 
 function scenario(s: ScenarioResult): string {
-  const steps = s.steps
-    .map(
-      (st) => `<li class="step ${st.status}"><span class="icon">${ICONS[st.status]}</span><span class="st-title">${html(st.title)}</span><span class="time">${duration(st.durationMs)}</span>
+    const steps = s.steps
+        .map(
+            (
+                st,
+            ) => `<li class="step ${st.status}"><span class="icon">${ICONS[st.status]}</span><span class="st-title">${html(st.title)}</span><span class="time">${duration(st.durationMs)}</span>
 ${st.error ? `<pre class="error">${html(st.error)}</pre>` : ''}${st.images.map((i) => `<img class="shot" src="${i.src}" alt="${html(i.name)}">`).join('')}</li>`,
-    )
-    .join('');
-  return `<details class="test ${s.status}" data-status="${s.status}" data-name="${html(`${s.title} ${s.feature} ${s.tags.join(' ')}`.toLowerCase())}">
+        )
+        .join('');
+    return `<details class="test ${s.status}" data-status="${s.status}" data-name="${html(`${s.title} ${s.feature} ${s.tags.join(' ')}`.toLowerCase())}">
 <summary><span class="badge ${s.status}">${s.status}</span><span class="t-title">${html(s.title)}</span>${s.heals.length ? `<span class="healed">healed ${s.heals.length}</span>` : ''}<span class="time">${duration(s.durationMs)}</span></summary>
 <div class="body">
   <div class="muted">${html(s.feature)} · ${html(s.file)}:${s.line} · ${html(s.project)} · started ${html(new Date(s.startTime).toLocaleTimeString())}${s.retries ? ` · retry ${s.retries}` : ''}</div>
@@ -145,61 +149,69 @@ ${st.error ? `<pre class="error">${html(st.error)}</pre>` : ''}${st.images.map((
 }
 
 function groupTable(scenarios: ScenarioResult[], keys: (s: ScenarioResult) => string[]): string {
-  const groups = new Map<string, Record<Status, number>>();
-  for (const s of scenarios) {
-    for (const key of keys(s)) {
-      const g = groups.get(key) ?? { passed: 0, failed: 0, skipped: 0, flaky: 0 };
-      g[s.status]++;
-      groups.set(key, g);
+    const groups = new Map<string, Record<Status, number>>();
+    for (const s of scenarios) {
+        for (const key of keys(s)) {
+            const g = groups.get(key) ?? { passed: 0, failed: 0, skipped: 0, flaky: 0 };
+            g[s.status]++;
+            groups.set(key, g);
+        }
     }
-  }
-  const rows = [...groups.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([name, g]) => {
-      const total = g.passed + g.failed + g.skipped + g.flaky;
-      const bar = (['passed', 'flaky', 'failed', 'skipped'] as const)
-        .map((st) => (g[st] ? `<span style="width:${(g[st] / total) * 100}%;background:${COLORS[st]}" title="${g[st]} ${st}"></span>` : ''))
+    const rows = [...groups.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([name, g]) => {
+            const total = g.passed + g.failed + g.skipped + g.flaky;
+            const bar = (['passed', 'flaky', 'failed', 'skipped'] as const)
+                .map((st) =>
+                    g[st]
+                        ? `<span style="width:${(g[st] / total) * 100}%;background:${COLORS[st]}" title="${g[st]} ${st}"></span>`
+                        : '',
+                )
+                .join('');
+            return `<tr><td>${html(name)}</td><td class="n">${g.passed}</td><td class="n">${g.failed}</td><td class="n">${g.skipped}</td><td class="n">${g.flaky}</td><td class="bar">${bar}</td></tr>`;
+        })
         .join('');
-      return `<tr><td>${html(name)}</td><td class="n">${g.passed}</td><td class="n">${g.failed}</td><td class="n">${g.skipped}</td><td class="n">${g.flaky}</td><td class="bar">${bar}</td></tr>`;
-    })
-    .join('');
-  return `<table class="grid"><thead><tr><th>Name</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Flaky</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
+    return `<table class="grid"><thead><tr><th>Name</th><th>Passed</th><th>Failed</th><th>Skipped</th><th>Flaky</th><th></th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 function tagSections(scenarios: ScenarioResult[]): string {
-  const byTag = new Map<string, ScenarioResult[]>();
-  for (const s of scenarios) for (const t of s.tags) byTag.set(t, [...(byTag.get(t) ?? []), s]);
-  return [...byTag.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(
-      ([tag, list]) => `<details class="tag-group"><summary><span class="tag">${html(tag)}</span> ${list.length} scenario(s)</summary><ul>${list
-        .map((s) => `<li><span class="badge ${s.status}">${s.status}</span> ${html(s.title)} <span class="muted">${html(s.feature)}</span></li>`)
-        .join('')}</ul></details>`,
-    )
-    .join('');
+    const byTag = new Map<string, ScenarioResult[]>();
+    for (const s of scenarios) for (const t of s.tags) byTag.set(t, [...(byTag.get(t) ?? []), s]);
+    return [...byTag.entries()]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(
+            ([tag, list]) =>
+                `<details class="tag-group"><summary><span class="tag">${html(tag)}</span> ${list.length} scenario(s)</summary><ul>${list
+                    .map(
+                        (s) =>
+                            `<li><span class="badge ${s.status}">${s.status}</span> ${html(s.title)} <span class="muted">${html(s.feature)}</span></li>`,
+                    )
+                    .join('')}</ul></details>`,
+        )
+        .join('');
 }
 
 /** An SVG donut chart of the statuses. */
 function donut(counts: Record<Status, number>): string {
-  const total = counts.passed + counts.failed + counts.skipped + counts.flaky;
-  const r = 40;
-  const c = 2 * Math.PI * r;
-  let offset = 0;
-  const arcs = (['passed', 'flaky', 'failed', 'skipped'] as const)
-    .filter((st) => counts[st])
-    .map((st) => {
-      const len = (counts[st] / total) * c;
-      const arc = `<circle r="${r}" cx="50" cy="50" fill="none" stroke="${COLORS[st]}" stroke-width="14" stroke-dasharray="${len} ${c - len}" stroke-dashoffset="${-offset}"><title>${counts[st]} ${st}</title></circle>`;
-      offset += len;
-      return arc;
-    })
-    .join('');
-  const legend = (['passed', 'failed', 'skipped', 'flaky'] as const)
-    .map((st) => `<li><i style="background:${COLORS[st]}"></i>${st} ${counts[st]}</li>`)
-    .join('');
-  return `<div class="donut"><svg viewBox="0 0 100 100" width="140" height="140"><g transform="rotate(-90 50 50)">${
-    total ? arcs : `<circle r="${r}" cx="50" cy="50" fill="none" stroke="#e3e7ee" stroke-width="14"/>`
-  }</g><text x="50" y="55" text-anchor="middle" font-size="16" font-weight="600">${total}</text></svg><ul class="legend">${legend}</ul></div>`;
+    const total = counts.passed + counts.failed + counts.skipped + counts.flaky;
+    const r = 40;
+    const c = 2 * Math.PI * r;
+    let offset = 0;
+    const arcs = (['passed', 'flaky', 'failed', 'skipped'] as const)
+        .filter((st) => counts[st])
+        .map((st) => {
+            const len = (counts[st] / total) * c;
+            const arc = `<circle r="${r}" cx="50" cy="50" fill="none" stroke="${COLORS[st]}" stroke-width="14" stroke-dasharray="${len} ${c - len}" stroke-dashoffset="${-offset}"><title>${counts[st]} ${st}</title></circle>`;
+            offset += len;
+            return arc;
+        })
+        .join('');
+    const legend = (['passed', 'failed', 'skipped', 'flaky'] as const)
+        .map((st) => `<li><i style="background:${COLORS[st]}"></i>${st} ${counts[st]}</li>`)
+        .join('');
+    return `<div class="donut"><svg viewBox="0 0 100 100" width="140" height="140"><g transform="rotate(-90 50 50)">${
+        total ? arcs : `<circle r="${r}" cx="50" cy="50" fill="none" stroke="#e3e7ee" stroke-width="14"/>`
+    }</g><text x="50" y="55" text-anchor="middle" font-size="16" font-weight="600">${total}</text></svg><ul class="legend">${legend}</ul></div>`;
 }
 
 const STYLE = `

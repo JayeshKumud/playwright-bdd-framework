@@ -13,26 +13,26 @@ import locators from './locators/unique.json';
  * opened again. Selectors live in locators/unique.json.
  */
 export class UniquePage {
-  /** The browser page title (the tab) of the Unique window: the text of the option that opens it. */
-  static readonly TITLE = 'Unique Window';
+    /** The browser page title (the tab) of the Unique window: the text of the option that opens it. */
+    static readonly TITLE = 'Unique Window';
 
-  private readonly el: PageElements;
+    private readonly el: PageElements;
 
-  constructor(readonly page: Page) {
-    this.el = new PageElements(page, locators, 'locators/unique.json');
-  }
+    constructor(readonly page: Page) {
+        this.el = new PageElements(page, locators, 'locators/unique.json');
+    }
 
-  /** The page's elements by their name in locators/unique.json. */
-  elements(): PageElements {
-    return this.el;
-  }
+    /** The page's elements by their name in locators/unique.json. */
+    elements(): PageElements {
+        return this.el;
+    }
 
-  /**
-   * Checks that the Unique window is shown: its title. Add a check of an element only this window has once it is
-   * in unique.json.
-   */
-  async verifyDisplayed(): Promise<this> {
-    await expect(this.page).toHaveTitle(UniquePage.TITLE);
-    return this;
-  }
+    /**
+     * Checks that the Unique window is shown: its title. Add a check of an element only this window has once it is
+     * in unique.json.
+     */
+    async verifyDisplayed(): Promise<this> {
+        await expect(this.page).toHaveTitle(UniquePage.TITLE);
+        return this;
+    }
 }

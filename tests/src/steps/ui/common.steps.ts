@@ -20,65 +20,66 @@ import { Before, expect, Given, Then, When } from '../../fixtures/test';
 // The real application is not the sample app, so its scenarios only run where it is: the same as agentic-qa-java,
 // where they are not part of the CI suites. Skipped (not failed) elsewhere, with the reason in the report.
 Before({ tags: '@windows' }, async ({ $test }) => {
-  $test.skip(!env.realApp, '@windows needs the real application: set REAL_APP=true and BASE_URL (env/local.env)');
+    $test.skip(!env.realApp, '@windows needs the real application: set REAL_APP=true and BASE_URL (env/local.env)');
 });
 
 // Then every @windows scenario starts on the home page, signed in (APP_USERNAME / APP_PASSWORD) if the app asks.
 // A separate hook, so a skipped scenario never opens a browser.
 Before({ tags: '@windows' }, async ({ page, pages }) => {
-  await openHomePage(page, pages);
+    await openHomePage(page, pages);
 });
 
 Before({ tags: '@klm' }, async ({ $test }) => {
-  $test.skip(!env.klmUrl, '@klm needs the KLM GUI: set KLM_URL (env/local.env)');
+    $test.skip(!env.klmUrl, '@klm needs the KLM GUI: set KLM_URL (env/local.env)');
 });
 
 Before({ tags: '@gsn' }, async ({ $test }) => {
-  $test.skip(!env.gsnUrl, '@gsn needs the GSN GUI: set GSN_URL (env/local.env)');
+    $test.skip(!env.gsnUrl, '@gsn needs the GSN GUI: set GSN_URL (env/local.env)');
 });
 
 When('I open help', async ({ windows }) => {
-  await CommonActions.openHelp(windows.current);
+    await CommonActions.openHelp(windows.current);
 });
 
 When('I open the keyboard shortcuts', async ({ windows }) => {
-  await CommonActions.openKeyboardShortcuts(windows.current);
+    await CommonActions.openKeyboardShortcuts(windows.current);
 });
 
 // Logging out is on the home page, so this goes back to the first window first.
 When('I log out', async ({ windows, pages }) => {
-  await windows.switchToWindow(Window.HOME);
-  await CommonActions.logout(pages.home());
+    await windows.switchToWindow(Window.HOME);
+    await CommonActions.logout(pages.home());
 });
 
 // APP_USERNAME / APP_PASSWORD (env/local.env).
 When('I sign in', async ({ pages }) => {
-  if (!env.appUsername) throw new Error('APP_USERNAME is not set: add it and APP_PASSWORD to env/local.env');
-  await pages.login().signIn(env.appUsername, env.appPassword);
+    if (!env.appUsername) throw new Error('APP_USERNAME is not set: add it and APP_PASSWORD to env/local.env');
+    await pages.login().signIn(env.appUsername, env.appPassword);
 });
 
 Given('I am on the home page', async ({ page, pages }) => {
-  await openHomePage(page, pages);
+    await openHomePage(page, pages);
 });
 
 Then('the home page is displayed', async ({ pages }) => {
-  await pages.home().verifyDisplayed();
+    await pages.home().verifyDisplayed();
 });
 
 Then('the login page is displayed', async ({ pages }) => {
-  await pages.login().verifyDisplayed();
+    await pages.login().verifyDisplayed();
 });
 
 /** Opens the application (BASE_URL), signs in if it shows the login page, and checks the home page is shown. */
 async function openHomePage(page: Page, pages: Pages): Promise<void> {
-  await page.goto('/');
-  const titles = [HomePage.TITLE, LoginPage.TITLE];
-  await expect.poll(() => page.title(), { message: `the page title is one of ${JSON.stringify(titles)}` }).toMatch(
-    new RegExp(`^(${titles.map((t) => t.replace(/[^\w\s]/g, '\\$&')).join('|')})$`),
-  );
-  if ((await page.title()) === LoginPage.TITLE) {
-    if (!env.appUsername) throw new Error('The app asks to sign in: add APP_USERNAME and APP_PASSWORD to env/local.env');
-    await pages.login().signIn(env.appUsername, env.appPassword);
-  }
-  await pages.home().verifyDisplayed();
+    await page.goto('/');
+    const titles = [HomePage.TITLE, LoginPage.TITLE];
+    await expect
+        .poll(() => page.title(), { message: `the page title is one of ${JSON.stringify(titles)}` })
+        .toMatch(new RegExp(`^(${titles.map((t) => t.replace(/[^\w\s]/g, '\\$&')).join('|')})$`));
+    if ((await page.title()) === LoginPage.TITLE) {
+        if (!env.appUsername)
+            throw new Error('The app asks to sign in: add APP_USERNAME and APP_PASSWORD to env/local.env');
+        await pages.login().signIn(env.appUsername, env.appPassword);
+    }
+    await pages.home().verifyDisplayed();
 }

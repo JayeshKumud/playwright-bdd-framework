@@ -17,29 +17,29 @@ import { UiState, WindowNavigator } from '../pages/WindowNavigator';
  * WorkerFixtures. The names follow Playwright's convention: test.extend<TestFixtures, WorkerFixtures>.
  */
 type TestFixtures = {
-  /** Collects the scenario's log lines (core/log.ts) and attaches them to its report as "log". Automatic. */
-  scenarioLog: void;
-  /** Data the steps of the scenario share, under typed keys (core/keys.ts). */
-  data: ScenarioState;
-  /** Clean-up actions for resources outside the browser (messages, files ...), run after the scenario. */
-  cleanup: Cleanup;
-  /** Which window the scenario is on; no browser of its own, so hooks can read it in API-only scenarios. */
-  ui: UiState;
-  /**
-   * Self-healing of the scenario's locators (src/healing/, docs/healing.md): every page object's elements on any
-   * window of the scenario heal through it. Attaches the heals to the scenario's reports.
-   */
-  healer: Healer;
-  /** Moves between the app's windows (popups). */
-  windows: WindowNavigator;
-  /** The scenario's page objects, the same as agentic-qa-java's Pages: `pages.customers()`, `await pages.price()`. */
-  pages: Pages;
-  /** The API calls of the scenario, attached to the report when it fails. */
-  apiLog: ApiLog;
-  /** Any REST API, without a class of its own (api/ApiClient.ts); deletes what it registered after the scenario. */
-  api: ApiClient;
-  /** The customers API, on the scenario's browser context: same cookies and session as the GUI steps. */
-  customersApi: CustomersApi;
+    /** Collects the scenario's log lines (core/log.ts) and attaches them to its report as "log". Automatic. */
+    scenarioLog: void;
+    /** Data the steps of the scenario share, under typed keys (core/keys.ts). */
+    data: ScenarioState;
+    /** Clean-up actions for resources outside the browser (messages, files ...), run after the scenario. */
+    cleanup: Cleanup;
+    /** Which window the scenario is on; no browser of its own, so hooks can read it in API-only scenarios. */
+    ui: UiState;
+    /**
+     * Self-healing of the scenario's locators (src/healing/, docs/healing.md): every page object's elements on any
+     * window of the scenario heal through it. Attaches the heals to the scenario's reports.
+     */
+    healer: Healer;
+    /** Moves between the app's windows (popups). */
+    windows: WindowNavigator;
+    /** The scenario's page objects, the same as agentic-qa-java's Pages: `pages.customers()`, `await pages.price()`. */
+    pages: Pages;
+    /** The API calls of the scenario, attached to the report when it fails. */
+    apiLog: ApiLog;
+    /** Any REST API, without a class of its own (api/ApiClient.ts); deletes what it registered after the scenario. */
+    api: ApiClient;
+    /** The customers API, on the scenario's browser context: same cookies and session as the GUI steps. */
+    customersApi: CustomersApi;
 };
 
 /** Fixtures shared by all the scenarios of one worker process (`{ scope: 'worker' }`): none of the framework's own yet. */
@@ -56,96 +56,103 @@ const failed = (info: { status?: string; expectedStatus: string }) => info.statu
  * asks for it: an API-only scenario never starts a browser page.
  */
 export const test = bddTest.extend<TestFixtures, WorkerFixtures>({
-  scenarioLog: [
-    async ({}, use, testInfo) => {
-      startScenarioLog(testInfo.title);
-      await use();
-      for (const error of testInfo.errors) scenarioLogger.error('{}', (error.message ?? String(error.value)).split('\n')[0]);
-      const lines = endScenarioLog(testInfo.title, testInfo.status ?? 'unknown');
-      if (lines.length) await testInfo.attach('log', { body: lines.join('\n'), contentType: 'text/plain' });
+    scenarioLog: [
+        async ({}, use, testInfo) => {
+            startScenarioLog(testInfo.title);
+            await use();
+            for (const error of testInfo.errors)
+                scenarioLogger.error('{}', (error.message ?? String(error.value)).split('\n')[0]);
+            const lines = endScenarioLog(testInfo.title, testInfo.status ?? 'unknown');
+            if (lines.length) await testInfo.attach('log', { body: lines.join('\n'), contentType: 'text/plain' });
+        },
+        { auto: true },
+    ],
+
+    data: async ({}, use) => {
+        await use(new ScenarioState());
     },
-    { auto: true },
-  ],
 
-  data: async ({}, use) => {
-    await use(new ScenarioState());
-  },
+    cleanup: async ({}, use, testInfo) => {
+        const cleanup = new Cleanup();
+        await use(cleanup);
+        const failures = await cleanup.runAll();
+        if (failures.length)
+            await testInfo.attach('clean-up failures', { body: failures.join('\n'), contentType: 'text/plain' });
+    },
 
-  cleanup: async ({}, use, testInfo) => {
-    const cleanup = new Cleanup();
-    await use(cleanup);
-    const failures = await cleanup.runAll();
-    if (failures.length) await testInfo.attach('clean-up failures', { body: failures.join('\n'), contentType: 'text/plain' });
-  },
+    ui: async ({}, use) => {
+        await use(new UiState());
+    },
 
-  ui: async ({}, use) => {
-    await use(new UiState());
-  },
+    // Playwright's page, registered as the scenario's first window as soon as anything uses it.
+    page: async ({ page, ui }, use) => {
+        ui.current ??= page;
+        await use(page);
+    },
 
-  // Playwright's page, registered as the scenario's first window as soon as anything uses it.
-  page: async ({ page, ui }, use) => {
-    ui.current ??= page;
-    await use(page);
-  },
+    healer: async ({ page }, use, testInfo) => {
+        const healer = new Healer().attachTo(page.context());
+        healer.scenario = testInfo.title;
+        await use(healer);
+        // Torn down before the page closes, so a failed scenario's lookups can be counted again on the page.
+        const heals = healer.events();
+        if (heals.length) {
+            const text = heals.map(summary).join('\n');
+            await testInfo.attach('self-healing', {
+                body: `Locators healed - update the locator file (src/pages/locators):\n${text}`,
+                contentType: 'text/plain',
+            });
+            await testInfo.attach(HEALS_ATTACHMENT, {
+                body: JSON.stringify(heals, null, 2),
+                contentType: 'application/json',
+            });
+        }
+        if (failed(testInfo) && healer.lookups().length) {
+            const lookups = await healer.describeLookups();
+            healingLogger.info('Elements looked up last (newest first):\n{}', lookups);
+            await testInfo.attach('element lookups', { body: lookups, contentType: 'text/plain' });
+        }
+    },
 
-  healer: async ({ page }, use, testInfo) => {
-    const healer = new Healer().attachTo(page.context());
-    healer.scenario = testInfo.title;
-    await use(healer);
-    // Torn down before the page closes, so a failed scenario's lookups can be counted again on the page.
-    const heals = healer.events();
-    if (heals.length) {
-      const text = heals.map(summary).join('\n');
-      await testInfo.attach('self-healing', {
-        body: `Locators healed - update the locator file (src/pages/locators):\n${text}`,
-        contentType: 'text/plain',
-      });
-      await testInfo.attach(HEALS_ATTACHMENT, { body: JSON.stringify(heals, null, 2), contentType: 'application/json' });
-    }
-    if (failed(testInfo) && healer.lookups().length) {
-      const lookups = await healer.describeLookups();
-      healingLogger.info('Elements looked up last (newest first):\n{}', lookups);
-      await testInfo.attach('element lookups', { body: lookups, contentType: 'text/plain' });
-    }
-  },
+    windows: async ({ page, ui, healer: _healer }, use, testInfo) => {
+        const windows = new WindowNavigator(page, ui);
+        await use(windows);
+        // Torn down before the page closes: a full-page screenshot of the window the scenario ended on.
+        if (failed(testInfo) && !windows.current.isClosed()) {
+            const png = await windows.current.screenshot({ fullPage: true }).catch(() => undefined);
+            if (png) await testInfo.attach('failure screenshot', { body: png, contentType: 'image/png' });
+        }
+    },
 
-  windows: async ({ page, ui, healer: _healer }, use, testInfo) => {
-    const windows = new WindowNavigator(page, ui);
-    await use(windows);
-    // Torn down before the page closes: a full-page screenshot of the window the scenario ended on.
-    if (failed(testInfo) && !windows.current.isClosed()) {
-      const png = await windows.current.screenshot({ fullPage: true }).catch(() => undefined);
-      if (png) await testInfo.attach('failure screenshot', { body: png, contentType: 'image/png' });
-    }
-  },
+    pages: async ({ windows, healer: _healer }, use) => {
+        await use(new Pages(windows));
+    },
 
-  pages: async ({ windows, healer: _healer }, use) => {
-    await use(new Pages(windows));
-  },
+    apiLog: async ({}, use, testInfo) => {
+        const log = new ApiLog();
+        await use(log);
+        if (failed(testInfo) && log.calls.length) {
+            await testInfo.attach('api calls', { body: log.toString(), contentType: 'text/plain' });
+        }
+    },
 
-  apiLog: async ({}, use, testInfo) => {
-    const log = new ApiLog();
-    await use(log);
-    if (failed(testInfo) && log.calls.length) {
-      await testInfo.attach('api calls', { body: log.toString(), contentType: 'text/plain' });
-    }
-  },
+    api: async ({ context, apiLog }, use, testInfo) => {
+        const api = new ApiClient(context.request, apiLog);
+        await use(api);
+        // Torn down before the context closes, so the deletes still have the scenario's session.
+        const failures = await api.runDeletes();
+        if (failures.length)
+            await testInfo.attach('clean-up failures', { body: failures.join('\n'), contentType: 'text/plain' });
+    },
 
-  api: async ({ context, apiLog }, use, testInfo) => {
-    const api = new ApiClient(context.request, apiLog);
-    await use(api);
-    // Torn down before the context closes, so the deletes still have the scenario's session.
-    const failures = await api.runDeletes();
-    if (failures.length) await testInfo.attach('clean-up failures', { body: failures.join('\n'), contentType: 'text/plain' });
-  },
-
-  customersApi: async ({ context, apiLog }, use, testInfo) => {
-    const api = new CustomersApi(context.request, apiLog);
-    await use(api);
-    // Torn down before the context closes, so the deletes still have the scenario's session.
-    const failures = await api.deleteTracked();
-    if (failures.length) await testInfo.attach('clean-up failures', { body: failures.join('\n'), contentType: 'text/plain' });
-  },
+    customersApi: async ({ context, apiLog }, use, testInfo) => {
+        const api = new CustomersApi(context.request, apiLog);
+        await use(api);
+        // Torn down before the context closes, so the deletes still have the scenario's session.
+        const failures = await api.deleteTracked();
+        if (failures.length)
+            await testInfo.attach('clean-up failures', { body: failures.join('\n'), contentType: 'text/plain' });
+    },
 });
 
 export const { Given, When, Then, Step, Before, After, BeforeStep, AfterStep } = createBdd(test);
@@ -156,8 +163,8 @@ export { expect } from '@playwright/test';
  * SCREENSHOT_EVERY_STEP is on and the scenario has opened a page. API steps before any page get none.
  */
 AfterStep(async ({ ui, $testInfo, $step }) => {
-  if (!env.screenshotEveryStep || !ui.current || ui.current.isClosed()) return;
-  if (ui.current.url() === 'about:blank') return; // nothing opened yet, for example after an API step
-  const png = await ui.current.screenshot().catch(() => undefined);
-  if (png) await $testInfo.attach($step.title || 'step', { body: png, contentType: 'image/png' });
+    if (!env.screenshotEveryStep || !ui.current || ui.current.isClosed()) return;
+    if (ui.current.url() === 'about:blank') return; // nothing opened yet, for example after an API step
+    const png = await ui.current.screenshot().catch(() => undefined);
+    if (png) await $testInfo.attach($step.title || 'step', { body: png, contentType: 'image/png' });
 });

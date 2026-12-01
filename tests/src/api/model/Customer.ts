@@ -12,17 +12,17 @@ export type CustomerStatus = (typeof CUSTOMER_STATUSES)[number];
 
 /** A customer as the API returns it. */
 export type Customer = {
-  id: number;
-  name: string;
-  email: string;
-  status: CustomerStatus;
+    id: number;
+    name: string;
+    email: string;
+    status: CustomerStatus;
 };
 
 /** What the API needs to create or update a customer (POST / PUT body); the status is "active" when left out. */
 export type CustomerInput = {
-  name: string;
-  email: string;
-  status?: CustomerStatus;
+    name: string;
+    email: string;
+    status?: CustomerStatus;
 };
 
 /**
@@ -31,9 +31,11 @@ export type CustomerInput = {
  * @throws Error if it is not one of {@link CUSTOMER_STATUSES}, so a typo in a feature fails at once
  */
 export function customerStatus(text: string): CustomerStatus {
-  const status = text.trim() as CustomerStatus;
-  if (!CUSTOMER_STATUSES.includes(status)) {
-    throw new Error(`Unknown customer status "${text}": use ${CUSTOMER_STATUSES.map((s) => `"${s}"`).join(' or ')}`);
-  }
-  return status;
+    const status = text.trim() as CustomerStatus;
+    if (!CUSTOMER_STATUSES.includes(status)) {
+        throw new Error(
+            `Unknown customer status "${text}": use ${CUSTOMER_STATUSES.map((s) => `"${s}"`).join(' or ')}`,
+        );
+    }
+    return status;
 }

@@ -17,8 +17,8 @@ export type RowMatch = Record<string, string>;
  * usually its locator name: `{ container: this.el.get('bookingsGrid'), name: 'bookingsGrid' }`.
  */
 export interface GridContainer {
-  container: Locator;
-  name: string;
+    container: Locator;
+    name: string;
 }
 
 /** How a grid is picked: a column only it has, or the element it is in; undefined = the window's only grid. */
@@ -59,251 +59,251 @@ export type GridPick = string | GridContainer | undefined;
  * the grid in that element of locators/price.json. The same as agentic-qa-java (docs/multiple-grids.md).
  */
 export class GridLibrary {
-  private readonly el: PageElements;
-  private readonly columnKeys = new Map<string, string>();
-  /** The grid this library works on: every lookup is inside it. */
-  private readonly gridRoot: Locator;
-  /** 'the grid', 'the grid with the column "Booking"' or 'the grid in "bookingsGrid"', for messages. */
-  private readonly label: string;
-  /** What {@link waitUntilLoaded} says when the pick finds several grids. */
-  private readonly severalGrids: (grids: number) => string;
+    private readonly el: PageElements;
+    private readonly columnKeys = new Map<string, string>();
+    /** The grid this library works on: every lookup is inside it. */
+    private readonly gridRoot: Locator;
+    /** 'the grid', 'the grid with the column "Booking"' or 'the grid in "bookingsGrid"', for messages. */
+    private readonly label: string;
+    /** What {@link waitUntilLoaded} says when the pick finds several grids. */
+    private readonly severalGrids: (grids: number) => string;
 
-  /**
-   * @param page     the window the grid is in
-   * @param locators the grid's locator file, AG Grid by default
-   * @param pick     for windows with several grids: the header text of a column only this grid has, or the element
-   *                 it is in ({@link GridContainer}); by default the grid picked for the window with
-   *                 {@link useGrid} / {@link useGridIn}, else none (the window's only grid)
-   */
-  constructor(
-    page: Page,
-    private readonly locators: LocatorFile = agGridLocators,
-    pick: GridPick = chosenGrid(page),
-  ) {
-    // never healed: rows, cells and an empty grid are legitimately missing at times (the same as Java's grid.json)
-    this.el = new PageElements(page, locators, 'grid locator file', { heal: false });
-    const all = this.el.get('root');
-    if (pick === undefined) {
-      this.gridRoot = all;
-      this.label = 'the grid';
-      this.severalGrids = (grids) =>
-        `${grids} grids on ${page.url()}: pick one by a column only it has, with the step ` +
-        `'I use the grid with column "Booking"' or price.grid('Booking'), or by its container, with the step ` +
-        `'I use the grid in "bookingsGrid"' or price.gridIn('bookingsGrid')`;
-    } else if (typeof pick === 'string') {
-      this.gridRoot = all.filter({ has: this.el.get('headerCell', { HEADER: pick }) });
-      this.label = `the grid with the column "${pick}"`;
-      this.severalGrids = (grids) =>
-        `${grids} grids have a "${pick}" column on ${page.url()}: pick the grid by a column only it has, or by its ` +
-        `container, with 'I use the grid in "bookingsGrid"' or price.gridIn('bookingsGrid')`;
-    } else {
-      // the grid inside the container, or the container itself when its locator is the grid element
-      this.gridRoot = pick.container.locator(this.el.selector('root')).or(pick.container.and(all));
-      this.label = `the grid in "${pick.name}"`;
-      this.severalGrids = (grids) =>
-        `${grids} grids in "${pick.name}" on ${page.url()}: make its locator match the element around one grid only`;
+    /**
+     * @param page     the window the grid is in
+     * @param locators the grid's locator file, AG Grid by default
+     * @param pick     for windows with several grids: the header text of a column only this grid has, or the element
+     *                 it is in ({@link GridContainer}); by default the grid picked for the window with
+     *                 {@link useGrid} / {@link useGridIn}, else none (the window's only grid)
+     */
+    constructor(
+        page: Page,
+        private readonly locators: LocatorFile = agGridLocators,
+        pick: GridPick = chosenGrid(page),
+    ) {
+        // never healed: rows, cells and an empty grid are legitimately missing at times (the same as Java's grid.json)
+        this.el = new PageElements(page, locators, 'grid locator file', { heal: false });
+        const all = this.el.get('root');
+        if (pick === undefined) {
+            this.gridRoot = all;
+            this.label = 'the grid';
+            this.severalGrids = (grids) =>
+                `${grids} grids on ${page.url()}: pick one by a column only it has, with the step ` +
+                `'I use the grid with column "Booking"' or price.grid('Booking'), or by its container, with the step ` +
+                `'I use the grid in "bookingsGrid"' or price.gridIn('bookingsGrid')`;
+        } else if (typeof pick === 'string') {
+            this.gridRoot = all.filter({ has: this.el.get('headerCell', { HEADER: pick }) });
+            this.label = `the grid with the column "${pick}"`;
+            this.severalGrids = (grids) =>
+                `${grids} grids have a "${pick}" column on ${page.url()}: pick the grid by a column only it has, or by its ` +
+                `container, with 'I use the grid in "bookingsGrid"' or price.gridIn('bookingsGrid')`;
+        } else {
+            // the grid inside the container, or the container itself when its locator is the grid element
+            this.gridRoot = pick.container.locator(this.el.selector('root')).or(pick.container.and(all));
+            this.label = `the grid in "${pick.name}"`;
+            this.severalGrids = (grids) =>
+                `${grids} grids in "${pick.name}" on ${page.url()}: make its locator match the element around one grid only`;
+        }
     }
-  }
 
-  /**
-   * The grid element itself (`root` in the locator file, AG Grid's `.ag-root-wrapper`), for anything this class
-   * has no method for. Searches from it stay inside this grid:
-   *
-   *   const bookings = (await price.grid('Booking').waitUntilLoaded()).root();
-   *   await bookings.locator("button:has-text('Export')").click();   // that grid's Export button only
-   *
-   * Call {@link waitUntilLoaded} first if the grid may still be loading; it also fails clearly if the choice finds
-   * several grids.
-   */
-  root(): Locator {
-    return this.gridRoot;
-  }
-
-  /**
-   * Waits until the grid has loaded: grid and header shown, loading overlay gone (if the grid has one), and a row
-   * or the "no rows" message shown. Fails clearly when the window has several grids and none was picked, or when
-   * several grids have the picked column.
-   */
-  async waitUntilLoaded(): Promise<this> {
-    await expect(this.gridRoot.first(), `${this.name()} is shown`).toBeVisible();
-    const grids = await this.gridRoot.count();
-    if (grids > 1) throw new Error(this.severalGrids(grids));
-    await expect(this.inGrid('header'), `the header of ${this.name()} is shown`).toBeVisible();
-    if (this.locators.loadingOverlay) {
-      await expect(this.inGrid('loadingOverlay'), `${this.name()} has finished loading`).toBeHidden();
+    /**
+     * The grid element itself (`root` in the locator file, AG Grid's `.ag-root-wrapper`), for anything this class
+     * has no method for. Searches from it stay inside this grid:
+     *
+     *   const bookings = (await price.grid('Booking').waitUntilLoaded()).root();
+     *   await bookings.locator("button:has-text('Export')").click();   // that grid's Export button only
+     *
+     * Call {@link waitUntilLoaded} first if the grid may still be loading; it also fails clearly if the choice finds
+     * several grids.
+     */
+    root(): Locator {
+        return this.gridRoot;
     }
-    await expect(
-      this.inGrid('rowsOrNoRows').first(),
-      `a row or the "no rows" message of ${this.name()} is shown`,
-    ).toBeVisible();
-    return this;
-  }
 
-  /** 'the grid', 'the grid with the column "Booking"' or 'the grid in "bookingsGrid"', for messages. */
-  private name(): string {
-    return this.label;
-  }
-
-  /** An element of the locator file, searched inside this grid. */
-  private inGrid(name: string, params: Record<string, string> = {}): Locator {
-    return this.gridRoot.locator(this.el.selector(name, params));
-  }
-
-  /**
-   * Searches a column for a value: the cells of column `header` that show `value` (see {@link sameValue}). Looks
-   * once, without waiting; use {@link contains} to wait for a value.
-   */
-  cells(header: string, value: string): Promise<Locator>;
-  /** The cells of column `targetHeader` in every row that shows all the values of `match`, top to bottom. */
-  cells(match: RowMatch, targetHeader: string): Promise<Locator>;
-  async cells(a: string | RowMatch, b: string): Promise<Locator> {
-    if (typeof a === 'string') {
-      return this.matchingCells(this.inGrid('row').locator(await this.cellSelector(a)), b);
+    /**
+     * Waits until the grid has loaded: grid and header shown, loading overlay gone (if the grid has one), and a row
+     * or the "no rows" message shown. Fails clearly when the window has several grids and none was picked, or when
+     * several grids have the picked column.
+     */
+    async waitUntilLoaded(): Promise<this> {
+        await expect(this.gridRoot.first(), `${this.name()} is shown`).toBeVisible();
+        const grids = await this.gridRoot.count();
+        if (grids > 1) throw new Error(this.severalGrids(grids));
+        await expect(this.inGrid('header'), `the header of ${this.name()} is shown`).toBeVisible();
+        if (this.locators.loadingOverlay) {
+            await expect(this.inGrid('loadingOverlay'), `${this.name()} has finished loading`).toBeHidden();
+        }
+        await expect(
+            this.inGrid('rowsOrNoRows').first(),
+            `a row or the "no rows" message of ${this.name()} is shown`,
+        ).toBeVisible();
+        return this;
     }
-    return this.cellIn(await this.rows(a), b);
-  }
 
-  /**
-   * The cell of column `targetHeader` in a row you already have, for example from {@link rows}:
-   * `await grid.cellIn(rows, 'Price')`. Given several rows, it gives that column's cell of each, one per row: call
-   * `.all()` on the result, not on the rows (an AG Grid row has a pinned and a scrolling part, and only one of them
-   * holds the column).
-   */
-  async cellIn(row: Locator, targetHeader: string): Promise<Locator> {
-    return row.locator(await this.cellSelector(targetHeader));
-  }
-
-  /** Searches the whole grid for a value: every cell, in any column, that shows `value`. Looks once. */
-  async cellWithValue(value: string): Promise<Locator> {
-    return this.matchingCells(this.inGrid('row').locator(this.el.selector('cell')), value);
-  }
-
-  /** Tells whether column `header` shows `value`, waiting up to the expect timeout for it. */
-  async contains(header: string, value: string): Promise<boolean> {
-    const cells = this.inGrid('row').locator(await this.cellSelector(header));
-    try {
-      await expect.poll(async () => (await this.scan(cells, value)).some((c) => c.matches)).toBe(true);
-      return true;
-    } catch {
-      return false;
+    /** 'the grid', 'the grid with the column "Booking"' or 'the grid in "bookingsGrid"', for messages. */
+    private name(): string {
+        return this.label;
     }
-  }
 
-  /**
-   * Every row that shows all the values of `match`, top to bottom: all their parts if the grid splits rows (AG
-   * Grid row-index). Waits until at least one row matches, and fails if none does.
-   */
-  async rows(match: RowMatch): Promise<Locator> {
-    return this.matchRows(match);
-  }
+    /** An element of the locator file, searched inside this grid. */
+    private inGrid(name: string, params: Record<string, string> = {}): Locator {
+        return this.gridRoot.locator(this.el.selector(name, params));
+    }
 
-  /**
-   * What column `targetHeader` shows in every row that shows all the values of `match`, top to bottom, trimmed:
-   * the cell's text, or the value of the text input, textarea or dropdown it holds.
-   */
-  async values(match: RowMatch, targetHeader: string): Promise<string[]> {
-    return (await this.scan(await this.cells(match, targetHeader))).map((c) => c.value.trim());
-  }
+    /**
+     * Searches a column for a value: the cells of column `header` that show `value` (see {@link sameValue}). Looks
+     * once, without waiting; use {@link contains} to wait for a value.
+     */
+    cells(header: string, value: string): Promise<Locator>;
+    /** The cells of column `targetHeader` in every row that shows all the values of `match`, top to bottom. */
+    cells(match: RowMatch, targetHeader: string): Promise<Locator>;
+    async cells(a: string | RowMatch, b: string): Promise<Locator> {
+        if (typeof a === 'string') {
+            return this.matchingCells(this.inGrid('row').locator(await this.cellSelector(a)), b);
+        }
+        return this.cellIn(await this.rows(a), b);
+    }
 
-  /**
-   * Every element of a type in every row that shows all the values of `match`: anywhere in the rows, or in column
-   * `targetHeader`. `elementType` is one of {@link ELEMENT_TYPES} (case ignored) or a CSS selector: a tag
-   * ("span"), a class (".ag-icon") or an attribute ("[data-testid='edit']"). Use `.all()` to act on each,
-   * `.first()` for one.
-   */
-  elements(match: RowMatch, elementType: string): Promise<Locator>;
-  elements(match: RowMatch, elementType: string, targetHeader: string): Promise<Locator>;
-  async elements(match: RowMatch, elementType: string, targetHeader?: string): Promise<Locator> {
-    const scope = targetHeader === undefined ? await this.rows(match) : await this.cells(match, targetHeader);
-    return scope.locator(this.elementSelector(elementType));
-  }
+    /**
+     * The cell of column `targetHeader` in a row you already have, for example from {@link rows}:
+     * `await grid.cellIn(rows, 'Price')`. Given several rows, it gives that column's cell of each, one per row: call
+     * `.all()` on the result, not on the rows (an AG Grid row has a pinned and a scrolling part, and only one of them
+     * holds the column).
+     */
+    async cellIn(row: Locator, targetHeader: string): Promise<Locator> {
+        return row.locator(await this.cellSelector(targetHeader));
+    }
 
-  /**
-   * What a column shows, top to bottom (the rows the grid has rendered), trimmed: each cell's text, or the value
-   * of the text input, textarea or dropdown it holds.
-   */
-  async columnValues(header: string): Promise<string[]> {
-    const cells = this.inGrid('row').locator(await this.cellSelector(header));
-    return (await this.scan(cells)).map((c) => c.value.trim());
-  }
+    /** Searches the whole grid for a value: every cell, in any column, that shows `value`. Looks once. */
+    async cellWithValue(value: string): Promise<Locator> {
+        return this.matchingCells(this.inGrid('row').locator(this.el.selector('cell')), value);
+    }
 
-  /**
-   * Finds the rows showing every value of `match`, waiting until there is one. AG Grid rows match when their parts
-   * sharing a row-index do (a pinned and a scrolling part); rows without a row-index (a plain table) must show all
-   * the values themselves.
-   */
-  private async matchRows(match: RowMatch): Promise<Locator> {
-    const entries = Object.entries(match);
-    if (entries.length === 0) throw new Error('A grid row match needs at least one column and value');
-    const rows = this.inGrid('row');
-    const columns: [Locator, string][] = [];
-    for (const [header, value] of entries) columns.push([rows.locator(await this.cellSelector(header)), value]);
-    let keys: string[] = [];
-    await expect
-      .poll(
-        async () => {
-          const perColumn = await Promise.all(
-            columns.map(async ([cells, value]) =>
-              (await this.scan(cells, value)).filter((c) => c.matches).map((c) => c.rowKey),
-            ),
-          );
-          keys = [...new Set(perColumn[0])].filter((key) => perColumn.every((list) => list.includes(key)));
-          return keys.length > 0;
-        },
-        { message: `a grid row where ${describe(match)} is shown` },
-      )
-      .toBe(true);
-    return keys
-      .map((key) =>
-        key.startsWith('index:')
-          ? this.gridRoot.locator(`${this.el.selector('row')}[row-index='${key.slice('index:'.length)}']`)
-          : rows.nth(Number(key.slice('position:'.length))),
-      )
-      .reduce((all, next) => all.or(next));
-  }
+    /** Tells whether column `header` shows `value`, waiting up to the expect timeout for it. */
+    async contains(header: string, value: string): Promise<boolean> {
+        const cells = this.inGrid('row').locator(await this.cellSelector(header));
+        try {
+            await expect.poll(async () => (await this.scan(cells, value)).some((c) => c.matches)).toBe(true);
+            return true;
+        } catch {
+            return false;
+        }
+    }
 
-  /** The cells of `cells` that show `value`, as they are now; a locator matching nothing if there are none. */
-  private async matchingCells(cells: Locator, value: string): Promise<Locator> {
-    const found = (await this.scan(cells, value)).flatMap((c, i) => (c.matches ? [cells.nth(i)] : []));
-    return found.length === 0 ? this.gridRoot.locator(':not(*)') : found.reduce((all, next) => all.or(next));
-  }
+    /**
+     * Every row that shows all the values of `match`, top to bottom: all their parts if the grid splits rows (AG
+     * Grid row-index). Waits until at least one row matches, and fails if none does.
+     */
+    async rows(match: RowMatch): Promise<Locator> {
+        return this.matchRows(match);
+    }
 
-  /** What each cell of `cells` shows and, if `value` is given, whether it shows it (see {@link scanCells}). */
-  private scan(cells: Locator, value?: string): Promise<ScannedCell[]> {
-    return cells.evaluateAll(scanCells, {
-      rootSelector: this.el.selector('root'),
-      rowSelector: this.el.selector('row'),
-      want: value ?? null,
-    });
-  }
+    /**
+     * What column `targetHeader` shows in every row that shows all the values of `match`, top to bottom, trimmed:
+     * the cell's text, or the value of the text input, textarea or dropdown it holds.
+     */
+    async values(match: RowMatch, targetHeader: string): Promise<string[]> {
+        return (await this.scan(await this.cells(match, targetHeader))).map((c) => c.value.trim());
+    }
 
-  /** The selector of a column's cells, by col-id or by the header's position. */
-  private async cellSelector(header: string): Promise<string> {
-    return this.el.selector('cell') + (await this.columnKey(header));
-  }
+    /**
+     * Every element of a type in every row that shows all the values of `match`: anywhere in the rows, or in column
+     * `targetHeader`. `elementType` is one of {@link ELEMENT_TYPES} (case ignored) or a CSS selector: a tag
+     * ("span"), a class (".ag-icon") or an attribute ("[data-testid='edit']"). Use `.all()` to act on each,
+     * `.first()` for one.
+     */
+    elements(match: RowMatch, elementType: string): Promise<Locator>;
+    elements(match: RowMatch, elementType: string, targetHeader: string): Promise<Locator>;
+    async elements(match: RowMatch, elementType: string, targetHeader?: string): Promise<Locator> {
+        const scope = targetHeader === undefined ? await this.rows(match) : await this.cells(match, targetHeader);
+        return scope.locator(this.elementSelector(elementType));
+    }
 
-  /**
-   * Reads a column's key from its header once per grid object: [col-id='...'] when the header has a col-id, else
-   * :nth-child(n) by its position among the header cells.
-   */
-  private async columnKey(header: string): Promise<string> {
-    const known = this.columnKeys.get(header);
-    if (known !== undefined) return known;
-    const headerCell = this.inGrid('headerCell', { HEADER: header }).first();
-    await expect(headerCell, `the column "${header}" of ${this.name()} is shown`).toBeVisible();
-    const colId = await headerCell.getAttribute('col-id');
-    const key = colId
-      ? `[col-id='${colId}']`
-      : `:nth-child(${await headerCell.evaluate((h) => Array.from(h.parentElement!.children).indexOf(h) + 1)})`;
-    this.columnKeys.set(header, key);
-    return key;
-  }
+    /**
+     * What a column shows, top to bottom (the rows the grid has rendered), trimmed: each cell's text, or the value
+     * of the text input, textarea or dropdown it holds.
+     */
+    async columnValues(header: string): Promise<string[]> {
+        const cells = this.inGrid('row').locator(await this.cellSelector(header));
+        return (await this.scan(cells)).map((c) => c.value.trim());
+    }
 
-  /** The selector for an element type from the locator file, or the text itself as a CSS selector. */
-  private elementSelector(elementType: string): string {
-    const name = elementType.trim().toLowerCase();
-    return (ELEMENT_TYPES as readonly string[]).includes(name) ? this.el.selector(name) : elementType.trim();
-  }
+    /**
+     * Finds the rows showing every value of `match`, waiting until there is one. AG Grid rows match when their parts
+     * sharing a row-index do (a pinned and a scrolling part); rows without a row-index (a plain table) must show all
+     * the values themselves.
+     */
+    private async matchRows(match: RowMatch): Promise<Locator> {
+        const entries = Object.entries(match);
+        if (entries.length === 0) throw new Error('A grid row match needs at least one column and value');
+        const rows = this.inGrid('row');
+        const columns: [Locator, string][] = [];
+        for (const [header, value] of entries) columns.push([rows.locator(await this.cellSelector(header)), value]);
+        let keys: string[] = [];
+        await expect
+            .poll(
+                async () => {
+                    const perColumn = await Promise.all(
+                        columns.map(async ([cells, value]) =>
+                            (await this.scan(cells, value)).filter((c) => c.matches).map((c) => c.rowKey),
+                        ),
+                    );
+                    keys = [...new Set(perColumn[0])].filter((key) => perColumn.every((list) => list.includes(key)));
+                    return keys.length > 0;
+                },
+                { message: `a grid row where ${describe(match)} is shown` },
+            )
+            .toBe(true);
+        return keys
+            .map((key) =>
+                key.startsWith('index:')
+                    ? this.gridRoot.locator(`${this.el.selector('row')}[row-index='${key.slice('index:'.length)}']`)
+                    : rows.nth(Number(key.slice('position:'.length))),
+            )
+            .reduce((all, next) => all.or(next));
+    }
+
+    /** The cells of `cells` that show `value`, as they are now; a locator matching nothing if there are none. */
+    private async matchingCells(cells: Locator, value: string): Promise<Locator> {
+        const found = (await this.scan(cells, value)).flatMap((c, i) => (c.matches ? [cells.nth(i)] : []));
+        return found.length === 0 ? this.gridRoot.locator(':not(*)') : found.reduce((all, next) => all.or(next));
+    }
+
+    /** What each cell of `cells` shows and, if `value` is given, whether it shows it (see {@link scanCells}). */
+    private scan(cells: Locator, value?: string): Promise<ScannedCell[]> {
+        return cells.evaluateAll(scanCells, {
+            rootSelector: this.el.selector('root'),
+            rowSelector: this.el.selector('row'),
+            want: value ?? null,
+        });
+    }
+
+    /** The selector of a column's cells, by col-id or by the header's position. */
+    private async cellSelector(header: string): Promise<string> {
+        return this.el.selector('cell') + (await this.columnKey(header));
+    }
+
+    /**
+     * Reads a column's key from its header once per grid object: [col-id='...'] when the header has a col-id, else
+     * :nth-child(n) by its position among the header cells.
+     */
+    private async columnKey(header: string): Promise<string> {
+        const known = this.columnKeys.get(header);
+        if (known !== undefined) return known;
+        const headerCell = this.inGrid('headerCell', { HEADER: header }).first();
+        await expect(headerCell, `the column "${header}" of ${this.name()} is shown`).toBeVisible();
+        const colId = await headerCell.getAttribute('col-id');
+        const key = colId
+            ? `[col-id='${colId}']`
+            : `:nth-child(${await headerCell.evaluate((h) => Array.from(h.parentElement!.children).indexOf(h) + 1)})`;
+        this.columnKeys.set(header, key);
+        return key;
+    }
+
+    /** The selector for an element type from the locator file, or the text itself as a CSS selector. */
+    private elementSelector(elementType: string): string {
+        const name = elementType.trim().toLowerCase();
+        return (ELEMENT_TYPES as readonly string[]).includes(name) ? this.el.selector(name) : elementType.trim();
+    }
 }
 
 /** A grid picked for a window: a column, or a container kept as its selector (a Locator is rebuilt from it). */
@@ -325,8 +325,8 @@ const gridChoices = new WeakMap<Page, GridChoice>();
  *               container too)
  */
 export function useGrid(window: Page, column: string | undefined): void {
-  if (column === undefined) gridChoices.delete(window);
-  else gridChoices.set(window, { column });
+    if (column === undefined) gridChoices.delete(window);
+    else gridChoices.set(window, { column });
 }
 
 /**
@@ -338,34 +338,34 @@ export function useGrid(window: Page, column: string | undefined): void {
  * @param containerSelector the container's selector, from the page's locator file
  */
 export function useGridIn(window: Page, name: string, containerSelector: string): void {
-  gridChoices.set(window, { containerSelector, name });
+    gridChoices.set(window, { containerSelector, name });
 }
 
 /** The column picked for a window with {@link useGrid}, or undefined (its only grid, or a container was picked). */
 export function chosenGridColumn(window: Page): string | undefined {
-  const choice = gridChoices.get(window);
-  return choice && 'column' in choice ? choice.column : undefined;
+    const choice = gridChoices.get(window);
+    return choice && 'column' in choice ? choice.column : undefined;
 }
 
 /** The container name picked for a window with {@link useGridIn}, or undefined. */
 export function chosenGridContainer(window: Page): string | undefined {
-  const choice = gridChoices.get(window);
-  return choice && 'name' in choice ? choice.name : undefined;
+    const choice = gridChoices.get(window);
+    return choice && 'name' in choice ? choice.name : undefined;
 }
 
 /** How the grid of a window is picked: the column or container chosen for it, or undefined for its only grid. */
 export function chosenGrid(window: Page): GridPick {
-  const choice = gridChoices.get(window);
-  if (choice === undefined) return undefined;
-  if ('column' in choice) return choice.column;
-  return { container: window.locator(choice.containerSelector), name: choice.name };
+    const choice = gridChoices.get(window);
+    if (choice === undefined) return undefined;
+    if ('column' in choice) return choice.column;
+    return { container: window.locator(choice.containerSelector), name: choice.name };
 }
 
 /** `"Name" is "COE" and "Role" is "Admin"`, for messages. */
 function describe(match: RowMatch): string {
-  return Object.entries(match)
-    .map(([header, value]) => `"${header}" is "${value}"`)
-    .join(' and ');
+    return Object.entries(match)
+        .map(([header, value]) => `"${header}" is "${value}"`)
+        .join(' and ');
 }
 
 /**
@@ -375,24 +375,24 @@ function describe(match: RowMatch): string {
  * The grid's lookups match the same way (scanCells has its own copy, as it runs in the browser).
  */
 export function sameValue(actual: string, expected: string): boolean {
-  const norm = (s: string) => (s ?? '').replace(/\s+/g, ' ').trim();
-  const number = (s: string) =>
-    /^[+-]?(\d{1,3}(,\d{3})+|\d+)?(\.\d+)?$/.test(s) && /\d/.test(s) ? Number(s.replace(/,/g, '')) : null;
-  const a = norm(actual);
-  const e = norm(expected);
-  if (a === e) return true;
-  const aNumber = number(a);
-  return aNumber !== null && aNumber === number(e);
+    const norm = (s: string) => (s ?? '').replace(/\s+/g, ' ').trim();
+    const number = (s: string) =>
+        /^[+-]?(\d{1,3}(,\d{3})+|\d+)?(\.\d+)?$/.test(s) && /\d/.test(s) ? Number(s.replace(/,/g, '')) : null;
+    const a = norm(actual);
+    const e = norm(expected);
+    if (a === e) return true;
+    const aNumber = number(a);
+    return aNumber !== null && aNumber === number(e);
 }
 
 /** A cell as {@link scanCells} sees it. */
 interface ScannedCell {
-  /** What the cell shows, untrimmed: its fields' values joined by a space, or its text if it holds none. */
-  value: string;
-  /** Whether it shows the wanted value (false when none was given). */
-  matches: boolean;
-  /** Its row: "index:<row-index>" for an AG Grid row, else "position:<n>" among the rows of its grid. */
-  rowKey: string;
+    /** What the cell shows, untrimmed: its fields' values joined by a space, or its text if it holds none. */
+    value: string;
+    /** Whether it shows the wanted value (false when none was given). */
+    matches: boolean;
+    /** Its row: "index:<row-index>" for an AG Grid row, else "position:<n>" among the rows of its grid. */
+    rowKey: string;
 }
 
 /**
@@ -404,39 +404,38 @@ interface ScannedCell {
  * its source to the page.
  */
 function scanCells(
-  cells: Element[],
-  { rootSelector, rowSelector, want }: { rootSelector: string; rowSelector: string; want: string | null },
+    cells: Element[],
+    { rootSelector, rowSelector, want }: { rootSelector: string; rowSelector: string; want: string | null },
 ): ScannedCell[] {
-  const norm = (s: string | null) => (s ?? '').replace(/\s+/g, ' ').trim();
-  const number = (s: string) =>
-    /^[+-]?(\d{1,3}(,\d{3})+|\d+)?(\.\d+)?$/.test(s) && /\d/.test(s) ? Number(s.replace(/,/g, '')) : null;
-  const target = norm(want);
-  const targetNumber = number(target);
-  const same = (s: string | null) => {
-    const text = norm(s);
-    return text === target || (targetNumber !== null && number(text) === targetNumber);
-  };
-  const shown = (f: Element) =>
-    f instanceof HTMLSelectElement
-      ? Array.from(f.selectedOptions)
-          .map((o) => o.textContent ?? '')
-          .join(' ')
-      : (f as HTMLInputElement | HTMLTextAreaElement).value;
-  return cells.map((cell) => {
-    const fields = Array.from(
-      cell.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=hidden]), textarea, select'),
-    );
-    const row = cell.closest(rowSelector);
-    const rowIndex = row?.getAttribute('row-index');
-    // positions count within the cell's own grid, as GridLibrary's row lookups do (rows of the grid's root)
-    const rowsOf = (c: Element) =>
-      Array.from((c.closest(rootSelector) ?? document).querySelectorAll(rowSelector));
-    // the text as shown (innerText): textContent also has hidden text, such as AG Grid's accessibility labels
-    const text = (cell as HTMLElement).innerText ?? cell.textContent ?? '';
-    return {
-      value: fields.length ? fields.map(shown).join(' ') : text,
-      matches: want !== null && (same(text) || fields.some((f) => same(shown(f)))),
-      rowKey: rowIndex != null ? `index:${rowIndex}` : `position:${row ? rowsOf(cell).indexOf(row) : -1}`,
+    const norm = (s: string | null) => (s ?? '').replace(/\s+/g, ' ').trim();
+    const number = (s: string) =>
+        /^[+-]?(\d{1,3}(,\d{3})+|\d+)?(\.\d+)?$/.test(s) && /\d/.test(s) ? Number(s.replace(/,/g, '')) : null;
+    const target = norm(want);
+    const targetNumber = number(target);
+    const same = (s: string | null) => {
+        const text = norm(s);
+        return text === target || (targetNumber !== null && number(text) === targetNumber);
     };
-  });
+    const shown = (f: Element) =>
+        f instanceof HTMLSelectElement
+            ? Array.from(f.selectedOptions)
+                  .map((o) => o.textContent ?? '')
+                  .join(' ')
+            : (f as HTMLInputElement | HTMLTextAreaElement).value;
+    return cells.map((cell) => {
+        const fields = Array.from(
+            cell.querySelectorAll('input:not([type=checkbox]):not([type=radio]):not([type=hidden]), textarea, select'),
+        );
+        const row = cell.closest(rowSelector);
+        const rowIndex = row?.getAttribute('row-index');
+        // positions count within the cell's own grid, as GridLibrary's row lookups do (rows of the grid's root)
+        const rowsOf = (c: Element) => Array.from((c.closest(rootSelector) ?? document).querySelectorAll(rowSelector));
+        // the text as shown (innerText): textContent also has hidden text, such as AG Grid's accessibility labels
+        const text = (cell as HTMLElement).innerText ?? cell.textContent ?? '';
+        return {
+            value: fields.length ? fields.map(shown).join(' ') : text,
+            matches: want !== null && (same(text) || fields.some((f) => same(shown(f)))),
+            rowKey: rowIndex != null ? `index:${rowIndex}` : `position:${row ? rowsOf(cell).indexOf(row) : -1}`,
+        };
+    });
 }

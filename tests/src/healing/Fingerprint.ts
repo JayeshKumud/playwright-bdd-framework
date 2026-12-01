@@ -3,22 +3,22 @@
  * compares the elements of the page against it. Empty values are left out, and the scorer ignores what is missing.
  */
 export interface Fingerprint {
-  /** Lowercase tag name, for example "input". */
-  tag?: string;
-  /** The id attribute. */
-  id?: string;
-  /** The name attribute. */
-  name?: string;
-  /** The type attribute. */
-  type?: string;
-  /** The placeholder attribute. */
-  placeholder?: string;
-  /** The aria-label attribute. */
-  ariaLabel?: string;
-  /** Visible text, whitespace collapsed and cut to 80 characters; never set for input, textarea and select. */
-  text?: string;
-  /** CSS classes. */
-  classes?: string[];
+    /** Lowercase tag name, for example "input". */
+    tag?: string;
+    /** The id attribute. */
+    id?: string;
+    /** The name attribute. */
+    name?: string;
+    /** The type attribute. */
+    type?: string;
+    /** The placeholder attribute. */
+    placeholder?: string;
+    /** The aria-label attribute. */
+    ariaLabel?: string;
+    /** Visible text, whitespace collapsed and cut to 80 characters; never set for input, textarea and select. */
+    text?: string;
+    /** CSS classes. */
+    classes?: string[];
 }
 
 /**
@@ -74,7 +74,10 @@ export const CANDIDATES_SOURCE = `() => {
 
 /** The browser functions, built once from their source (Playwright sends a function's source to the browser). */
 export const capture = new Function(`return ${CAPTURE_SOURCE}`)() as (el: Element) => Record<string, unknown>;
-export const candidates = new Function(`return ${CANDIDATES_SOURCE}`)() as () => { fingerprint: Record<string, unknown>; selector: string }[];
+export const candidates = new Function(`return ${CANDIDATES_SOURCE}`)() as () => {
+    fingerprint: Record<string, unknown>;
+    selector: string;
+}[];
 
 const FIELDS = ['tag', 'id', 'name', 'type', 'placeholder', 'ariaLabel', 'text'] as const;
 
@@ -84,18 +87,20 @@ const FIELDS = ['tag', 'id', 'name', 'type', 'placeholder', 'ariaLabel', 'text']
  * @param raw what the browser code returned, or a fingerprint read from the baseline file
  */
 export function normalize(raw: Record<string, unknown> | Fingerprint): Fingerprint {
-  const source = raw as Record<string, unknown>;
-  const out: Fingerprint = {};
-  for (const field of FIELDS) {
-    const value = source[field];
-    if (typeof value === 'string' && value.trim()) out[field] = value;
-  }
-  const classes = Array.isArray(source.classes) ? source.classes.filter((c): c is string => typeof c === 'string' && !!c) : [];
-  if (classes.length) out.classes = classes;
-  return out;
+    const source = raw as Record<string, unknown>;
+    const out: Fingerprint = {};
+    for (const field of FIELDS) {
+        const value = source[field];
+        if (typeof value === 'string' && value.trim()) out[field] = value;
+    }
+    const classes = Array.isArray(source.classes)
+        ? source.classes.filter((c): c is string => typeof c === 'string' && !!c)
+        : [];
+    if (classes.length) out.classes = classes;
+    return out;
 }
 
 /** True if both describe the element the same way. */
 export function sameFingerprint(a: Fingerprint | undefined, b: Fingerprint | undefined): boolean {
-  return !!a && !!b && JSON.stringify(normalize(a)) === JSON.stringify(normalize(b));
+    return !!a && !!b && JSON.stringify(normalize(a)) === JSON.stringify(normalize(b));
 }

@@ -14,12 +14,12 @@ import tableLocators from './locators/grid.customers-table.json';
  * scenario made them unique when it created the data ("Ada Lovelace" is shown as "Ada Lovelace 3f9c2a1b").
  */
 export interface PageGrid {
-  /** The grid locator file (see locators/grid.customers-table.json for the keys). */
-  locators: LocatorFile;
-  /** Columns that show names made unique for the scenario (scenarioName). */
-  uniqueColumns?: readonly string[];
+    /** The grid locator file (see locators/grid.customers-table.json for the keys). */
+    locators: LocatorFile;
+    /** Columns that show names made unique for the scenario (scenarioName). */
+    uniqueColumns?: readonly string[];
 }
 
 export const gridsByTitle: Readonly<Record<string, PageGrid>> = {
-  [CustomersPage.TITLE]: { locators: tableLocators, uniqueColumns: ['Name'] },
+    [CustomersPage.TITLE]: { locators: tableLocators, uniqueColumns: ['Name'] },
 };

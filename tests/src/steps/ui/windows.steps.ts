@@ -18,38 +18,38 @@ import { When, Then } from '../../fixtures/test';
 //   And I go back to the "Home" window
 
 When('I switch to the {string} window', async ({ windows }, window: string) => {
-  await windows.switchToWindow(windowOf(window));
+    await windows.switchToWindow(windowOf(window));
 });
 
 When('I go back to the {string} window', async ({ windows }, window: string) => {
-  await windows.switchToWindow(windowOf(window));
+    await windows.switchToWindow(windowOf(window));
 });
 
 When('I open the Price Booking window', async ({ windows }) => {
-  await windows.switchToWindow(Window.PRICE_BOOKING);
+    await windows.switchToWindow(Window.PRICE_BOOKING);
 });
 
 // The Customer Window option is in the Price Booking window's dropdown, so open that first.
 When('I open the Customer window', async ({ windows }) => {
-  await windows.switchToWindow(Window.CUSTOMER_WINDOW);
+    await windows.switchToWindow(Window.CUSTOMER_WINDOW);
 });
 
 // The Unique Window option is in the Price Booking window's dropdown; the app shows Unique in that same window.
 When('I open the Unique window', async ({ windows }) => {
-  await windows.switchToWindow(Window.UNIQUE_WINDOW);
+    await windows.switchToWindow(Window.UNIQUE_WINDOW);
 });
 
 // Opening the window already checks this; use it after going back to a Price window that may have changed.
 Then('the Price window is displayed', async ({ pages }) => {
-  await (await pages.price()).verifyDisplayed();
+    await (await pages.price()).verifyDisplayed();
 });
 
 When('I open the filter on the Price window', async ({ pages }) => {
-  await (await pages.price()).openFilter();
+    await (await pages.price()).openFilter();
 });
 
 // One row per field with its values across; empty cells are skipped and a missing row selects nothing.
 When('I apply the search on the Price window', async ({ pages }, table: DataTable) => {
-  const rows = new Map(table.raw().map(([field, ...values]) => [field, values.filter((v) => v.trim() !== '')]));
-  await (await pages.price()).applySearchs(rows.get('bookings') ?? [], rows.get('days') ?? []);
+    const rows = new Map(table.raw().map(([field, ...values]) => [field, values.filter((v) => v.trim() !== '')]));
+    await (await pages.price()).applySearchs(rows.get('bookings') ?? [], rows.get('days') ?? []);
 });

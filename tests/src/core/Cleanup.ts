@@ -11,28 +11,28 @@ const log = Logger.of(__filename);
  *   cleanup.add(`delete customer ${customer.id}`, () => customersApi.delete(customer.id));
  */
 export class Cleanup {
-  private readonly actions: { name: string; run: () => Promise<unknown> }[] = [];
+    private readonly actions: { name: string; run: () => Promise<unknown> }[] = [];
 
-  /**
-   * @param name what the action does, shown if it fails
-   * @param run  the action
-   */
-  add(name: string, run: () => Promise<unknown>): void {
-    this.actions.push({ name, run });
-  }
-
-  /** Runs the actions newest first; returns the failures as "name: message" lines. */
-  async runAll(): Promise<string[]> {
-    const failures: string[] = [];
-    for (const action of this.actions.reverse()) {
-      try {
-        await action.run();
-      } catch (error) {
-        failures.push(`${action.name}: ${error instanceof Error ? error.message : String(error)}`);
-        log.error('Clean-up failed: {}', action.name, error);
-      }
+    /**
+     * @param name what the action does, shown if it fails
+     * @param run  the action
+     */
+    add(name: string, run: () => Promise<unknown>): void {
+        this.actions.push({ name, run });
     }
-    this.actions.length = 0;
-    return failures;
-  }
+
+    /** Runs the actions newest first; returns the failures as "name: message" lines. */
+    async runAll(): Promise<string[]> {
+        const failures: string[] = [];
+        for (const action of this.actions.reverse()) {
+            try {
+                await action.run();
+            } catch (error) {
+                failures.push(`${action.name}: ${error instanceof Error ? error.message : String(error)}`);
+                log.error('Clean-up failed: {}', action.name, error);
+            }
+        }
+        this.actions.length = 0;
+        return failures;
+    }
 }

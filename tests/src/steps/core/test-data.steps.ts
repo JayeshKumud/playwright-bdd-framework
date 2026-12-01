@@ -13,10 +13,10 @@ import { Given } from '../../fixtures/test';
 // A step then reads a file with `path.join(data.get(Keys.BASE_DATA_PATH), 'customers.json')`.
 
 Given('the test data is', async ({ data }, table: DataTable) => {
-  const rows = new Map(table.raw().map(([key, value]) => [key, value]));
-  const known = ['BaseData', 'Scenario'];
-  const unknown = [...rows.keys()].filter((key) => !known.includes(key));
-  if (unknown.length) throw new Error(`Unknown test data ${JSON.stringify(unknown)}: use ${JSON.stringify(known)}`);
-  if (rows.has('BaseData')) data.put(Keys.BASE_DATA_PATH, env.testDataDir + rows.get('BaseData'));
-  if (rows.has('Scenario')) data.put(Keys.SCENARIO_PATH, env.testDataDir + rows.get('Scenario'));
+    const rows = new Map(table.raw().map(([key, value]) => [key, value]));
+    const known = ['BaseData', 'Scenario'];
+    const unknown = [...rows.keys()].filter((key) => !known.includes(key));
+    if (unknown.length) throw new Error(`Unknown test data ${JSON.stringify(unknown)}: use ${JSON.stringify(known)}`);
+    if (rows.has('BaseData')) data.put(Keys.BASE_DATA_PATH, env.testDataDir + rows.get('BaseData'));
+    if (rows.has('Scenario')) data.put(Keys.SCENARIO_PATH, env.testDataDir + rows.get('Scenario'));
 });

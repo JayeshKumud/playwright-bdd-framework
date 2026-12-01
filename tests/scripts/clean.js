@@ -3,5 +3,5 @@ const fs = require('fs');
 const path = require('path');
 
 for (const dir of ['reports', '.features-gen']) {
-  fs.rmSync(path.join(__dirname, '..', dir), { recursive: true, force: true });
+    fs.rmSync(path.join(__dirname, '..', dir), { recursive: true, force: true });
 }

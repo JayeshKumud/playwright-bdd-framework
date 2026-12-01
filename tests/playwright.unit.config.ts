@@ -5,9 +5,9 @@ import { defineConfig } from '@playwright/test';
  * app and no env file, and run in a few seconds. The BDD scenarios use playwright.config.ts.
  */
 export default defineConfig({
-  testDir: 'src',
-  testMatch: '**/*.test.ts',
-  outputDir: 'reports/unit-results',
-  reporter: [['list']],
-  use: { headless: true },
+    testDir: 'src',
+    testMatch: '**/*.test.ts',
+    outputDir: 'reports/unit-results',
+    reporter: [['list']],
+    use: { headless: true },
 });

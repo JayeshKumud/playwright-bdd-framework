@@ -6,40 +6,108 @@ export type Resolve = (mode: LookupMode) => Promise<Locator>;
 
 /** Locator methods that make another locator; on a healing locator they make another healing locator. */
 const CHAINED = new Set([
-  'locator', 'within', 'getByTestId', 'getByAltText', 'getByLabel', 'getByPlaceholder', 'getByText', 'getByTitle',
-  'getByRole', 'filter', 'visible', 'describe', 'first', 'last', 'nth', 'and', 'or',
+    'locator',
+    'within',
+    'getByTestId',
+    'getByAltText',
+    'getByLabel',
+    'getByPlaceholder',
+    'getByText',
+    'getByTitle',
+    'getByRole',
+    'filter',
+    'visible',
+    'describe',
+    'first',
+    'last',
+    'nth',
+    'and',
+    'or',
 ]);
 
 /** Locator methods that talk to the browser (they return a promise): the element is resolved first. */
 const ASYNC = new Set([
-  'check', 'click', 'dblclick', 'dispatchEvent', 'dragTo', 'drop', 'evaluateAll', 'fill', 'highlight', 'hideHighlight',
-  'elementHandle', 'elementHandles', 'focus', 'blur', 'count', 'normalize', 'getAttribute', 'hover', 'innerHTML',
-  'innerText', 'inputValue', 'isChecked', 'isDisabled', 'isEditable', 'isEnabled', 'isHidden', 'isVisible', 'press',
-  'ariaSnapshot', 'ariaSnapshotJSON', 'selectOption', 'setChecked', 'setInputFiles', 'tap', 'textContent', 'type',
-  'pressSequentially', 'uncheck', 'all', 'allInnerTexts', 'allTextContents', 'waitFor', 'waitForFunction',
-  'boundingBox', 'evaluate', 'evaluateHandle', 'clear', 'screenshot', 'scrollIntoViewIfNeeded', 'selectText',
-  // what expect(locator).toBeVisible(), toHaveText(), ... call: assertions resolve the element too
-  '_expect',
+    'check',
+    'click',
+    'dblclick',
+    'dispatchEvent',
+    'dragTo',
+    'drop',
+    'evaluateAll',
+    'fill',
+    'highlight',
+    'hideHighlight',
+    'elementHandle',
+    'elementHandles',
+    'focus',
+    'blur',
+    'count',
+    'normalize',
+    'getAttribute',
+    'hover',
+    'innerHTML',
+    'innerText',
+    'inputValue',
+    'isChecked',
+    'isDisabled',
+    'isEditable',
+    'isEnabled',
+    'isHidden',
+    'isVisible',
+    'press',
+    'ariaSnapshot',
+    'ariaSnapshotJSON',
+    'selectOption',
+    'setChecked',
+    'setInputFiles',
+    'tap',
+    'textContent',
+    'type',
+    'pressSequentially',
+    'uncheck',
+    'all',
+    'allInnerTexts',
+    'allTextContents',
+    'waitFor',
+    'waitForFunction',
+    'boundingBox',
+    'evaluate',
+    'evaluateHandle',
+    'clear',
+    'screenshot',
+    'scrollIntoViewIfNeeded',
+    'selectText',
+    // what expect(locator).toBeVisible(), toHaveText(), ... call: assertions resolve the element too
+    '_expect',
 ]);
 
 /** Methods that may legitimately find nothing: they never start a heal (an earlier heal is still used). */
-const CHECKS = new Set(['count', 'isVisible', 'isHidden', 'all', 'elementHandles', 'allInnerTexts', 'allTextContents', 'evaluateAll']);
+const CHECKS = new Set([
+    'count',
+    'isVisible',
+    'isHidden',
+    'all',
+    'elementHandles',
+    'allInnerTexts',
+    'allTextContents',
+    'evaluateAll',
+]);
 
 /** Assertions that pass when the element is missing. */
 const ABSENCE_EXPECTATIONS = new Set(['to.be.hidden', 'to.be.detached', 'to.have.count']);
 
 /** Whether a call may heal: actions and positive assertions do, counts and "is it gone?" checks do not. */
 function modeOf(method: string, args: unknown[]): LookupMode {
-  if (CHECKS.has(method)) return 'check';
-  if (method === 'waitFor') {
-    const state = (args[0] as { state?: string } | undefined)?.state;
-    return state === 'hidden' || state === 'detached' ? 'check' : 'heal';
-  }
-  if (method === '_expect') {
-    const options = args[1] as { isNot?: boolean } | undefined;
-    return options?.isNot || ABSENCE_EXPECTATIONS.has(String(args[0])) ? 'check' : 'heal';
-  }
-  return 'heal';
+    if (CHECKS.has(method)) return 'check';
+    if (method === 'waitFor') {
+        const state = (args[0] as { state?: string } | undefined)?.state;
+        return state === 'hidden' || state === 'detached' ? 'check' : 'heal';
+    }
+    if (method === '_expect') {
+        const options = args[1] as { isNot?: boolean } | undefined;
+        return options?.isNot || ABSENCE_EXPECTATIONS.has(String(args[0])) ? 'check' : 'heal';
+    }
+    return 'heal';
 }
 
 /**
@@ -58,22 +126,26 @@ function modeOf(method: string, args: unknown[]): LookupMode {
  * @param resolve  finds the element now (Healer.resolve)
  */
 export function healingLocator(original: Locator, resolve: Resolve): Locator {
-  return new Proxy(original, {
-    get(target, property) {
-      if (typeof property === 'string' && CHAINED.has(property)) {
-        return (...args: unknown[]) => {
-          const call = (locator: Locator) => (locator as unknown as Record<string, (...a: unknown[]) => Locator>)[property](...args);
-          return healingLocator(call(target), async (mode) => call(await resolve(mode)));
-        };
-      }
-      if (typeof property === 'string' && ASYNC.has(property)) {
-        return async (...args: unknown[]) => {
-          const locator = (await resolve(modeOf(property, args))) as unknown as Record<string, (...a: unknown[]) => unknown>;
-          return locator[property](...args);
-        };
-      }
-      const value = Reflect.get(target, property, target);
-      return typeof value === 'function' ? value.bind(target) : value;
-    },
-  });
+    return new Proxy(original, {
+        get(target, property) {
+            if (typeof property === 'string' && CHAINED.has(property)) {
+                return (...args: unknown[]) => {
+                    const call = (locator: Locator) =>
+                        (locator as unknown as Record<string, (...a: unknown[]) => Locator>)[property](...args);
+                    return healingLocator(call(target), async (mode) => call(await resolve(mode)));
+                };
+            }
+            if (typeof property === 'string' && ASYNC.has(property)) {
+                return async (...args: unknown[]) => {
+                    const locator = (await resolve(modeOf(property, args))) as unknown as Record<
+                        string,
+                        (...a: unknown[]) => unknown
+                    >;
+                    return locator[property](...args);
+                };
+            }
+            const value = Reflect.get(target, property, target);
+            return typeof value === 'function' ? value.bind(target) : value;
+        },
+    });
 }
