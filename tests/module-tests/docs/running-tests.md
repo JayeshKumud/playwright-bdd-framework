@@ -71,6 +71,7 @@ Highest priority first:
 | `BASE_URL` | `http://127.0.0.1:8000` | same | pages (`page.goto('/')`) and API calls (`/customers`) |
 | `HEADLESS` | `true` | `true` | browser visible or not |
 | `BROWSER_CHANNEL` | `msedge` | empty | `msedge` / `chrome`: the Edge or Chrome installed on the machine, nothing to download; empty: Playwright's own Chromium (`npm run bdd:browsers:install`). On a machine without Edge, put `BROWSER_CHANNEL=` in `env/local.env` |
+| `VIDEO` | `off` | `retain-on-failure` | video of the scenarios: `retain-on-failure` (failed ones), `on` (all) or `off`. Recording needs Playwright's ffmpeg (`npm run bdd:browsers:install`); the trace of a failed scenario is kept either way |
 | `VIEWPORT_WIDTH` / `_HEIGHT` | 1440 × 900 | same | browser size |
 | `ACTION_TIMEOUT_MS` | 10000 | 15000 | click, fill, locator waits |
 | `NAVIGATION_TIMEOUT_MS` | 30000 | 45000 | `goto`, load waits |
