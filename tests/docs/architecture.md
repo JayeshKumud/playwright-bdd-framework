@@ -65,17 +65,17 @@ flowchart TB
     PT --> OUT
 ```
 
-| Layer | Folder | Responsibility |
-|---|---|---|
-| Specification | `features/` | what is tested, in Gherkin, tagged `@api`, `@ui`, `@e2e`, `@windows`, `@smoke` |
-| Runner config | `playwright.config.ts` | where features and steps are, workers, retries, timeouts, browser options, reporters |
-| Generation | `bddgen` → `.features-gen/` | one Playwright test file per feature; fails on a step with no definition |
-| Fixtures and hooks | `src/fixtures/test.ts` | every fixture (set-up, tear-down), the step functions, the `AfterStep` screenshot |
-| Steps | `src/steps/` | turn Gherkin into calls on page objects and API clients; no selectors, no URLs |
-| Scenario data | `src/core/` | `ScenarioState` + `Keys` (typed shared data), `Cleanup`, unique names |
-| GUI | `src/pages/` | page objects, locator files, grids, windows |
-| API | `src/api/` | API clients on `context.request`, the API call log |
-| Config | `src/config/env.ts`, `env/` | typed settings from env files and environment variables |
+| Layer              | Folder                      | Responsibility                                                                       |
+| ------------------ | --------------------------- | ------------------------------------------------------------------------------------ |
+| Specification      | `features/`                 | what is tested, in Gherkin, tagged `@api`, `@ui`, `@e2e`, `@windows`, `@smoke`       |
+| Runner config      | `playwright.config.ts`      | where features and steps are, workers, retries, timeouts, browser options, reporters |
+| Generation         | `bddgen` → `.features-gen/` | one Playwright test file per feature; fails on a step with no definition             |
+| Fixtures and hooks | `src/fixtures/test.ts`      | every fixture (set-up, tear-down), the step functions, the `AfterStep` screenshot    |
+| Steps              | `src/steps/`                | turn Gherkin into calls on page objects and API clients; no selectors, no URLs       |
+| Scenario data      | `src/core/`                 | `ScenarioState` + `Keys` (typed shared data), `Cleanup`, unique names                |
+| GUI                | `src/pages/`                | page objects, locator files, grids, windows                                          |
+| API                | `src/api/`                  | API clients on `context.request`, the API call log                                   |
+| Config             | `src/config/env.ts`, `env/` | typed settings from env files and environment variables                              |
 
 ## Key components
 
@@ -185,7 +185,8 @@ sequenceDiagram
    worker processes; a worker runs one scenario at a time.
 3. **Wiring.** When a hook or step needs a fixture, Playwright creates it and everything it depends on, once per
    scenario. `browser` is created once per worker.
-4. **Before.** `Before` hooks run (the framework has none by default).
+4. **Before.** `Before` hooks whose tags match run: `@windows` skips unless `REAL_APP=true`, then opens the home
+   page and signs in; `@klm` / `@gsn` skip unless their URL is set (`steps/ui/common.steps.ts`).
 5. **Steps.** Steps call page objects and API clients, and store what later steps need in
    `data`. After each step the `AfterStep` hook screenshots the current window, if a page is open.
 6. **After.** `After` hooks run. Then the fixtures are torn down, newest first and never before what they depend
@@ -210,18 +211,18 @@ The API call and the page use the same browser context, so if the app needed a l
 
 ## Extension points
 
-| You want to… | Change |
-|---|---|
-| test a new endpoint | a method on the API client in `src/api/`, then a step |
-| talk to a new service | a client class in `src/api/`, a fixture in `fixtures/test.ts`, steps in `src/steps/api/` ([api.md](api.md)) |
-| test a new page | `src/pages/locators/<page>.json`, a page object, a fixture, steps ([page-objects.md](page-objects.md)) |
-| a new kind of grid | a `grid.<name>.json` locator file ([page-objects.md](page-objects.md#grids-gridlibrary)) |
-| share a new value between steps | a key in `Keys` ([keys.md](keys.md)) |
-| clean up a new kind of resource | `cleanup.add(...)` in the step, or a tear-down in its fixture |
-| a before/after action | a fixture tear-down, or a hook ([hooks.md](hooks.md)) |
-| a new environment | `env/<name>.env` and `TEST_ENV=<name>` ([running-tests.md](running-tests.md#adding-an-environment)) |
-| a new report | a reporter in `playwright.config.ts` ([reporting.md](reporting.md)) |
-| another browser | a project in `projects: [...]`, for example `{ name: 'firefox', use: { browserName: 'firefox' } }` |
+| You want to…                    | Change                                                                                                      |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| test a new endpoint             | a method on the API client in `src/api/`, then a step                                                       |
+| talk to a new service           | a client class in `src/api/`, a fixture in `fixtures/test.ts`, steps in `src/steps/api/` ([api.md](api.md)) |
+| test a new page                 | `src/pages/locators/<page>.json`, a page object, a fixture, steps ([page-objects.md](page-objects.md))      |
+| a new kind of grid              | a `grid.<name>.json` locator file ([page-objects.md](page-objects.md#grids-gridlibrary))                    |
+| share a new value between steps | a key in `Keys` ([keys.md](keys.md))                                                                        |
+| clean up a new kind of resource | `cleanup.add(...)` in the step, or a tear-down in its fixture                                               |
+| a before/after action           | a fixture tear-down, or a hook ([hooks.md](hooks.md))                                                       |
+| a new environment               | `env/<name>.env` and `TEST_ENV=<name>` ([running-tests.md](running-tests.md#adding-an-environment))         |
+| a new report                    | a reporter in `playwright.config.ts` ([reporting.md](reporting.md))                                         |
+| another browser                 | a project in `projects: [...]`, for example `{ name: 'firefox', use: { browserName: 'firefox' } }`          |
 
 ## Known limits
 
