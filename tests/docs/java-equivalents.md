@@ -180,4 +180,4 @@ cases. Java's `@Parallel` / `@Sequential` are not needed: every scenario uses it
 | `TestSession.current()` for code outside steps | not needed; see [explanation.md](explanation.md#q5-is-there-an-equivalent-of-testsessioncurrent) |
 | `MqSteps` and `api/mq.feature` (ActiveMQ) | removed; no messaging client or steps |
 | `UniqueSteps`, `BackUniqueTransit` and `api/back_unique_transit.feature` | removed |
-| A `tests.yml` CI workflow | not in this repository; the commands are in [running-tests.md](running-tests.md#ci) |
+| A `tests.yml` CI workflow | only a format check so far (`.github/workflows/checks.yml`); the commands for a test workflow are in [running-tests.md](running-tests.md#ci) |

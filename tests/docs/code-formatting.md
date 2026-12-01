@@ -122,8 +122,9 @@ Extensions view: `@recommended`). Nothing else: format on save is already on.
 
 ## Before a pull request
 
-Run `npm run format:check`. If it lists files, run `npm run format` and commit the result. A pipeline can run
-`npm run format:check` to fail on unformatted code.
+Run `npm run format:check`. If it lists files, run `npm run format` and commit the result. GitHub Actions runs the
+same check on every push to `main` and every pull request ([`.github/workflows/checks.yml`](../../.github/workflows/checks.yml)),
+so unformatted code shows as a failed **Format check**.
 
 ## If something does not work
 

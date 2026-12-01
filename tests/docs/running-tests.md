@@ -216,7 +216,11 @@ in between: its clean step deletes that file.
 
 ## CI
 
-There is no CI workflow in this repository. The commands for one:
+[`.github/workflows/checks.yml`](../../.github/workflows/checks.yml) (GitHub Actions) checks the code formatting on
+every push to `main` and every pull request: `npm ci`, then `npm run format:check` in `tests/`. It fails when a file
+is not formatted; fix it with `npm run format` ([code-formatting.md](code-formatting.md)).
+
+There is no workflow that runs the scenarios yet, because they need the application under test. The commands for one:
 
 ```bash
 cd tests
