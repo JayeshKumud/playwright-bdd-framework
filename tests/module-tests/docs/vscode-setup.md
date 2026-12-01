@@ -190,6 +190,7 @@ in these files.
 | Breakpoints are not hit (grey circle) | start with `F5` or a JavaScript Debug Terminal; a plain terminal does not attach the debugger. Run `bdd:gen` after changing features |
 | The scenario stops with a timeout while at a breakpoint | debug with the configurations above (`--timeout=0`) |
 | `Cannot find module '@playwright/test'` | run the task `npm install` (or `npm install` in the repository root) |
+| `npm install` fails in `node_modules\cypress`: *The Cypress App could not be downloaded … unable to get local issuer certificate* | the application's Cypress downloads its app from the internet, which the company network blocks. The task `npm install` skips that download (`CYPRESS_INSTALL_BINARY=0`); in a terminal: `$env:CYPRESS_INSTALL_BINARY='0'; npm.cmd install`. Don't switch off certificate checks |
 | `npm.ps1 cannot be loaded because running scripts is disabled on this system` in the terminal | PowerShell's execution policy (the tasks use `cmd.exe` and are not affected). Type `npm.cmd` instead of `npm`, switch the terminal to *Command Prompt* (`˅` next to `+`), or, if you are allowed to, `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
 | `Executable doesn't exist` (no browser) | run the task `bdd:browsers:install` |
 | VS Code warns about `typescript.tsdk` | remove it from your settings (see [TypeScript](#typescript)) |

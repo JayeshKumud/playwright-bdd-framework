@@ -107,6 +107,12 @@
       "detail": "Install the libraries of the root package.json (shared with the application) into the root node_modules",
       "type": "shell",
       "command": "npm install",
+      // The application's Cypress downloads its app from the internet, not from JFrog, which company networks
+      // block ("unable to get local issuer certificate"). The tests don't use it: install the package only.
+      // Merged with the options at the top, so it still runs in the repository root and through cmd.exe.
+      "options": {
+        "env": { "CYPRESS_INSTALL_BINARY": "0" }
+      },
       "problemMatcher": []
     },
     {
