@@ -1,0 +1,127 @@
+{
+  // tasks.json: the commands VS Code can run for this folder without typing them (Terminal → Run Task). Shared
+  // through git.
+  //
+  // The bdd: scripts of the root package.json, from Terminal → Run Task (or Ctrl+Shift+B for the default one).
+  // They run in the repository root, where package.json and node_modules are.
+  // On Windows they run through cmd.exe, not PowerShell: PowerShell's default execution policy blocks npm.ps1
+  // ("running scripts is disabled on this system"), and company machines often can't change it.
+  "version": "2.0.0",
+  "options": {
+    "cwd": "${workspaceFolder}/../.."
+  },
+  "windows": {
+    "options": {
+      "cwd": "${workspaceFolder}/../..",
+      "shell": { "executable": "cmd.exe", "args": ["/d", "/c"] }
+    }
+  },
+  "tasks": [
+    {
+      "label": "bdd:gen",
+      "detail": "Turn the features into Playwright tests (.features-gen); fails on missing steps",
+      "type": "shell",
+      "command": "npm run bdd:gen",
+      "problemMatcher": []
+    },
+    {
+      "label": "bdd:test",
+      "detail": "Run every scenario",
+      "type": "shell",
+      "command": "npm run bdd:test",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "bdd:test (grep)",
+      "detail": "Run the scenarios whose name or tag matches",
+      "type": "shell",
+      "command": "npm run bdd:test -- --grep \"${input:grep}\"",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "bdd:test:smoke",
+      "type": "shell",
+      "command": "npm run bdd:test:smoke",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "bdd:test:headed",
+      "detail": "Run with the browser visible, one worker",
+      "type": "shell",
+      "command": "npm run bdd:test:headed",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "bdd:test:unit",
+      "detail": "Unit tests of the framework (healing engine)",
+      "type": "shell",
+      "command": "npm run bdd:test:unit",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "bdd:open",
+      "detail": "Playwright UI mode",
+      "type": "shell",
+      "command": "npm run bdd:open",
+      "problemMatcher": []
+    },
+    {
+      "label": "bdd:typecheck",
+      "detail": "Type errors in the whole folder, listed in the Problems view",
+      "type": "shell",
+      "command": "npm run bdd:typecheck",
+      "problemMatcher": "$tsc"
+    },
+    {
+      "label": "bdd:format",
+      "type": "shell",
+      "command": "npm run bdd:format",
+      "problemMatcher": []
+    },
+    {
+      "label": "bdd:steps:list",
+      "detail": "Every step definition, with its file",
+      "type": "shell",
+      "command": "npm run bdd:steps:list",
+      "problemMatcher": []
+    },
+    {
+      "label": "bdd:report:html",
+      "type": "shell",
+      "command": "npm run bdd:report:html",
+      "problemMatcher": []
+    },
+    {
+      "label": "bdd:allure:serve",
+      "type": "shell",
+      "command": "npm run bdd:allure:serve",
+      "problemMatcher": []
+    },
+    {
+      "label": "npm install",
+      "detail": "Install the libraries of the root package.json (shared with the application) into the root node_modules",
+      "type": "shell",
+      "command": "npm install",
+      "problemMatcher": []
+    },
+    {
+      "label": "bdd:browsers:install",
+      "type": "shell",
+      "command": "npm run bdd:browsers:install",
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "grep",
+      "type": "promptString",
+      "description": "Scenario name or tag (a regular expression), e.g. @smoke or Add a customer",
+      "default": "@smoke"
+    }
+  ]
+}

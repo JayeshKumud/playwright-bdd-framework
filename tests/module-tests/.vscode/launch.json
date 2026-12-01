@@ -1,0 +1,70 @@
+{
+  // launch.json: the debug configurations for the scenarios and the framework's unit tests. They start Playwright
+  // from the root node_modules (../..) under VS Code's debugger, so breakpoints stop. Shared through git.
+  //
+  // Run and Debug view (Ctrl+Shift+D) → pick a configuration → F5. Breakpoints go in src/ (steps, page objects,
+  // API clients), not in .feature files. bdd:gen runs first, so the generated tests match the features.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug scenarios (grep)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/../../node_modules/@playwright/test/cli.js",
+      "args": [
+        "test",
+        "-c",
+        "playwright.config.ts",
+        "--grep",
+        "${input:grep}",
+        "--workers=1",
+        "--headed",
+        "--timeout=0"
+      ],
+      "cwd": "${workspaceFolder}",
+      "env": { "TEST_ENV": "dev" },
+      "preLaunchTask": "bdd:gen",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "Debug scenarios with the Playwright Inspector (grep)",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/../../node_modules/@playwright/test/cli.js",
+      "args": [
+        "test",
+        "-c",
+        "playwright.config.ts",
+        "--grep",
+        "${input:grep}",
+        "--workers=1",
+        "--headed",
+        "--timeout=0"
+      ],
+      "cwd": "${workspaceFolder}",
+      "env": { "TEST_ENV": "dev", "PWDEBUG": "1" },
+      "preLaunchTask": "bdd:gen",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    },
+    {
+      "name": "Debug unit tests",
+      "type": "node",
+      "request": "launch",
+      "program": "${workspaceFolder}/../../node_modules/@playwright/test/cli.js",
+      "args": ["test", "-c", "playwright.unit.config.ts", "--workers=1", "--timeout=0"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "skipFiles": ["<node_internals>/**"]
+    }
+  ],
+  "inputs": [
+    {
+      "id": "grep",
+      "type": "promptString",
+      "description": "Scenario name or tag (a regular expression), e.g. @smoke or Add a customer",
+      "default": "@smoke"
+    }
+  ]
+}

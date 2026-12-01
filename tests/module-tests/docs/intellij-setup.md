@@ -2,7 +2,7 @@
 
 What to install to write, run and debug these tests from IntelliJ IDEA, with one line on what each piece does.
 Plugin names are as they appear in **Settings → Plugins**; "bundled" ones come with the IDE and only need to be
-switched on.
+switched on. Using VS Code instead? See [vscode-setup.md](vscode-setup.md).
 
 ## The IDE edition
 

@@ -46,4 +46,5 @@ is). Paths such as `reports/` and `features/` are inside `tests/module-tests/`.
 | [execution-modes.md](execution-modes.md) | `@Parallel` / `@Sequential` per feature, `EXECUTION_MODE`, suites side by side (`SUITES`) |
 | [code-formatting.md](code-formatting.md) | Prettier and EditorConfig: the layout (4 spaces, 120 columns, like Java), plugins, every setting, format on save |
 | [intellij-setup.md](intellij-setup.md) | plugins for IntelliJ IDEA, run and debug configurations |
+| [vscode-setup.md](vscode-setup.md) | extensions for VS Code (Cucumber, Playwright, Prettier), tasks, debug configurations |
 | [reporting.md](reporting.md) | Allure, Extent-style, run summary, Cucumber and Playwright reports; step screenshots; logs (`Logger`) |

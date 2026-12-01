@@ -30,7 +30,7 @@ npm run bdd:report:html                   # Playwright's report; or open reports
 You should see scenarios pass and some **skipped**: those need the real application, and are skipped on
 purpose. If something fails here, fix it before writing anything (ask a colleague: it is usually the app not running).
 
-Using IntelliJ IDEA? Set it up with [intellij-setup.md](intellij-setup.md).
+Using IntelliJ IDEA? Set it up with [intellij-setup.md](intellij-setup.md). Using VS Code? [vscode-setup.md](vscode-setup.md).
 
 ## 2. The map: where things live
 
