@@ -28,8 +28,8 @@ import { env } from './env';
  * filter (`npx playwright test some.feature.spec.js`) does not narrow them: filter by tag or name.
  */
 
-/** The browser of every project. */
-const browser = { browserName: 'chromium' as const };
+/** The browser of every project: Playwright's Chromium, or the installed Edge / Chrome (BROWSER_CHANNEL). */
+const browser = { browserName: 'chromium' as const, ...(env.browserChannel && { channel: env.browserChannel }) };
 
 /** Where the features are, to find the sequential groups their tags name. */
 const FEATURES = path.join(__dirname, '..', '..', 'features');
