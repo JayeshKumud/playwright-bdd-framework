@@ -1,6 +1,6 @@
 # Running tests: environments, tags, parallel runs and retries
 
-All commands run in the `tests/` folder.
+All commands run in the `tests/module-tests/` folder.
 
 ## Quick reference
 
@@ -217,19 +217,19 @@ in between: its clean step deletes that file.
 ## CI
 
 [`.github/workflows/checks.yml`](../../.github/workflows/checks.yml) (GitHub Actions) checks the code formatting on
-every push to `main` and every pull request: `npm ci`, then `npm run format:check` in `tests/`. It fails when a file
+every push to `main` and every pull request: `npm ci`, then `npm run format:check` in `tests/module-tests/`. It fails when a file
 is not formatted; fix it with `npm run format` ([code-formatting.md](code-formatting.md)).
 
 There is no workflow that runs the scenarios yet, because they need the application under test. The commands for one:
 
 ```bash
-cd tests
+cd tests/module-tests
 npm ci
 npx playwright install --with-deps chromium
 TEST_ENV=ci npm test
 ```
 
-Then publish `tests/reports` (HTML, Cucumber and Allure results, plus traces and videos of failures in
+Then publish `tests/module-tests/reports` (HTML, Cucumber and Allure results, plus traces and videos of failures in
 `reports/test-results`).
 
 ## Prerequisites

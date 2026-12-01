@@ -10,7 +10,7 @@ you work.
 ## 1. Set up and run what is there (30 minutes)
 
 ```bash
-cd tests
+cd tests/module-tests
 npm install                       # the libraries
 npx playwright install chromium   # the browser
 ```
@@ -36,7 +36,7 @@ Using IntelliJ IDEA? Set it up with [intellij-setup.md](intellij-setup.md).
 ## 2. The map: where things live
 
 ```
-tests/
+tests/module-tests/
 ├── features/              ← 1. you start here: the scenarios, in plain English (Gherkin)
 │   ├── api/  ui/  e2e/  windows/
 ├── src/
