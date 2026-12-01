@@ -1,4 +1,8 @@
 {
+  // settings.json: VS Code settings for tests/module-tests/ only (extension paths, format on save, what the explorer
+  // and search hide). They apply when this folder is the one opened, and override the User settings here. Shared
+  // through git: personal choices (theme, font, your own TEST_ENV) belong in the User settings (Ctrl+, → User).
+  //
   // Cucumber (official) extension: where the features and the step definitions are, relative to this folder.
   // It links each Gherkin step to its Given/When/Then in src/steps (Ctrl+click), and underlines steps that have none.
   "cucumber.features": ["features/**/*.feature"],

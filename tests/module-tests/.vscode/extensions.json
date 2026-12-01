@@ -1,4 +1,8 @@
 {
+  // extensions.json: the VS Code extensions recommended for tests/module-tests/, and the ones that clash with it
+  // ("unwantedRecommendations"). VS Code reads it only when this folder is the one opened. Shared through git:
+  // keep it to what everyone needs.
+  //
   // Needed and useful extensions for this folder: docs/vscode-setup.md explains each one.
   // VS Code offers them when tests/module-tests/ is opened; or Extensions view → filter "@recommended".
   "recommendations": [

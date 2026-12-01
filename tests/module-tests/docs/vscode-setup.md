@@ -17,7 +17,7 @@ still run in the repository root: the tasks and debug configurations below go th
 | **VS Code** | [code.visualstudio.com](https://code.visualstudio.com) | the editor; the free edition has everything needed |
 | **Node.js** 20 LTS or newer | [nodejs.org](https://nodejs.org) | runs npm, Playwright and the tests |
 | **Git** | [git-scm.com](https://git-scm.com) | version control; VS Code's Source Control view uses it |
-| The libraries | `npm install` in the repository root (from JFrog, as for the application) | Playwright, playwright-bdd, Prettier, TypeScript, Allure |
+| The libraries | `npm install` in the repository root (from JFrog, as for the application), or the task `npm install` once the folder is open | Playwright, playwright-bdd, Prettier, TypeScript, Allure |
 | The browser | `npm run bdd:browsers:install` | downloads Chromium for Playwright |
 | **Java** 8 or newer (only for Allure) | any JDK/JRE | `npm run bdd:allure:serve` / `bdd:allure:generate` need it |
 
@@ -93,7 +93,7 @@ The scenarios run through Playwright, not through cucumber-js: `bddgen` turns th
 
 *Terminal → Run Task...* lists the `bdd:` scripts (`.vscode/tasks.json`): `bdd:test`, `bdd:test (grep)` (asks for a
 scenario name or tag), `bdd:test:smoke`, `bdd:test:headed`, `bdd:open` (UI mode), `bdd:typecheck`, `bdd:format`,
-`bdd:steps:list`, the reports. `Ctrl+Shift+B` → *Run Test Task* runs `bdd:test`.
+`bdd:steps:list`, the reports, and `npm install`. `Ctrl+Shift+B` → *Run Test Task* runs `bdd:test`.
 
 Or the integrated terminal (`` Ctrl+` ``), in the repository root: `npm run bdd:test -- --grep "@smoke"`. Settings
 go in front, in PowerShell: `$env:TEST_ENV='ci'; npm run bdd:test`.
@@ -172,7 +172,7 @@ All in `tests/module-tests/.vscode/`, shared through git:
 |---|---|
 | `extensions.json` | the recommended extensions, and the ones not to use with this folder |
 | `settings.json` | the Cucumber extension's paths, Prettier on save, `.features-gen/` hidden from the explorer, `reports/` left out of search, TypeScript import style (single quotes, no file extension) |
-| `tasks.json` | the `bdd:` npm scripts as tasks, run in the repository root |
+| `tasks.json` | the `bdd:` npm scripts and `npm install` as tasks, run in the repository root |
 | `launch.json` | the debug configurations above |
 
 Personal settings (theme, font, a different `TEST_ENV`) belong in your **User** settings (`Ctrl+,` → *User*), not
@@ -189,6 +189,7 @@ in these files.
 | "Run feature" from a Cucumber runner extension fails with undefined steps | that is cucumber-js; run through Playwright (tasks, Testing view or `F5`) |
 | Breakpoints are not hit (grey circle) | start with `F5` or a JavaScript Debug Terminal; a plain terminal does not attach the debugger. Run `bdd:gen` after changing features |
 | The scenario stops with a timeout while at a breakpoint | debug with the configurations above (`--timeout=0`) |
-| `Cannot find module '@playwright/test'` | run `npm install` in the repository root |
+| `Cannot find module '@playwright/test'` | run the task `npm install` (or `npm install` in the repository root) |
+| `npm.ps1 cannot be loaded because running scripts is disabled on this system` in the terminal | PowerShell's execution policy (the tasks use `cmd.exe` and are not affected). Type `npm.cmd` instead of `npm`, switch the terminal to *Command Prompt* (`˅` next to `+`), or, if you are allowed to, `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
 | `Executable doesn't exist` (no browser) | run the task `bdd:browsers:install` |
 | VS Code warns about `typescript.tsdk` | remove it from your settings (see [TypeScript](#typescript)) |

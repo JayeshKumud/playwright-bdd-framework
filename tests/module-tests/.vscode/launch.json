@@ -1,4 +1,7 @@
 {
+  // launch.json: the debug configurations for the scenarios and the framework's unit tests. They start Playwright
+  // from the root node_modules (../..) under VS Code's debugger, so breakpoints stop. Shared through git.
+  //
   // Run and Debug view (Ctrl+Shift+D) → pick a configuration → F5. Breakpoints go in src/ (steps, page objects,
   // API clients), not in .feature files. bdd:gen runs first, so the generated tests match the features.
   "version": "0.2.0",
