@@ -25,7 +25,7 @@ application repository without touching anything outside it.
 
 ```bash
 cd tests/module-tests
-npm install
+npm install                     # or `npm run install:app` inside an application repository (its .npmrc, e.g. JFrog)
 npm run browsers:install        # Chromium for Playwright, once per machine
 npm test                        # all scenarios
 npm run allure:serve            # open the Allure report of the last run
