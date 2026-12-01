@@ -1,6 +1,6 @@
 # Page objects, windows and grids
 
-Steps never use selectors. They call **page objects** (`CustomersPage`, `CustomersAppPage`), which look up
+Steps never use selectors. They call **page objects** (`CustomersPage`, `PricePage`, ...), which look up
 their elements by name in a [locator file](locators.md). Steps get them from the `pages` fixture ([`Pages`](../src/pages/Pages.ts)), the
 same as agentic-qa-java's `Pages`: every step of a scenario gets the same instance and a new scenario gets a new one.
 
@@ -19,7 +19,7 @@ When('I search the customers page for that customer', async ({ pages, data }) =>
 | `PageComponentsFactory.get(HomePage.class)` from any code | `pages.get(HomePage)`, in a step that asks for `pages` |
 | `TestSession.pageComponent(type, supplier)`: one instance per scenario, cached in a map | `Pages` caches one instance per page class and window |
 | `pageComponents.clear()` in `TestSession.close` | nothing: `pages` ends with the scenario |
-| `PageComponents` interface, `(Page, Healer)` constructor | any class with a `(page: Page)` constructor |
+| `PageComponents` interface, `(Page, Healer)` constructor | any class with a `(page: Page)` constructor; `PageElements` finds the healer itself |
 | page created lazily, so API-only scenarios open no browser | same: the fixture is only created when a step asks for it |
 
 ## A page object
@@ -66,7 +66,6 @@ Conventions:
 
 ```ts
 pages.customers();          // CustomersPage, on the scenario's first window
-pages.customersApp();       // CustomersAppPage, on the first window
 await pages.price();        // PricePage, on the open Price Booking window (does not switch to it)
 await pages.unique();       // UniquePage, on the open Unique window
 pages.get(OrdersPage);      // any page object, on the window the scenario is on

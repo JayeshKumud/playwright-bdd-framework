@@ -19,6 +19,7 @@ collect anything.
 | run summary | `reports/run-summary.html`, `run-summary.json` | [`SummaryReporter`](../src/reporting/SummaryReporter.ts) | a browser; the JSON for scripts |
 | test execution summary | `reports/test-execution-summary.json` | `SummaryReporter` | `{ total, passed, failed, testResults: [{ testId, duration, status }] }`, as agentic-qa-java's JsonReporter |
 | failed scenarios | `reports/failed-scenarios.txt` | `SummaryReporter` | one `feature-file:line title` per line |
+| healing report | `reports/healing/healing-report.html`, `.json`, `heals.jsonl` | [`HealingReporter`](../src/reporting/HealingReporter.ts), `Healer` | what to change in which locator file; every heal; baseline changes ([healing.md](healing.md)) |
 | `[REPORT]` line | console, at the end | `SummaryReporter` | totals and where the reports are |
 | run log | `reports/logs/run.log` | [`Logger`](../src/core/log.ts) | every log line of the run, all workers |
 | traces, videos, screenshots of failed scenarios | `reports/test-results/<test>/` | Playwright | the HTML report, or `npx playwright show-trace <zip>` |
@@ -38,7 +39,7 @@ sequenceDiagram
     participant R as Reporters
 
     loop each step
-        St->>St: runs (GUI, API, MQ)
+        St->>St: runs (GUI, API)
         AS->>AS: screenshot of the current window (SCREENSHOT_EVERY_STEP, GUI only)
         AS->>R: attach "<step title>" png
     end
@@ -108,7 +109,7 @@ parallel scenarios apart. Every line goes to `reports/logs/run.log`, to the repo
 (the `log` attachment in Allure, Playwright HTML, Extent and Cucumber), and to the console unless
 `LOG_TO_CONSOLE=false`. `LOG_LEVEL` (`debug`, `info`, `warn`, `error`) drops lines below it.
 
-The framework already logs every API call (`ApiLog`), every MQ send and read (`AmqpMessageClient`), every window
+The framework already logs every API call (`ApiLog`), every window
 switch (`WindowNavigator`), clean-up failures (`Cleanup`, `ApiClient`), the request templates (`request.steps`), and
 the start and result of each scenario with its error (`Scenario`).
 
@@ -127,7 +128,7 @@ the start and result of each scenario with its error (`Scenario`).
 Screenshots are of the window the scenario **is on** (`ui.current`), not always the first page. That is why
 Playwright's own `screenshot` option is `off` in the config: it only captures the first page.
 
-API and MQ scenarios get no screenshots: the hook asks for `ui`, which stays empty without a page.
+API scenarios get no screenshots: the hook asks for `ui`, which stays empty without a page.
 
 ### The trace
 
@@ -142,7 +143,7 @@ the network calls, console messages and the source line. Open it from the HTML r
 | `TestInitializeHooks` screenshot on failure | `windows` tear-down |
 | trace saved in `closeBrowser` if failed | `trace: 'retain-on-failure'` |
 | video `ui.video=failed` | `video: 'retain-on-failure'` |
-| heal events attached | — (no self-healing) |
+| heal events attached | `self-healing` attachments, run-summary tile and section, Extent chip, and `reports/healing/healing-report.html` ([healing.md](healing.md#where-heals-show-up)) |
 | `RunSummaryPlugin` → `run-summary.html` / `.json`, `[REPORT]` line | `SummaryReporter` → the same files and line |
 | `JsonReporter` → `test-execution-summary.json` | `SummaryReporter` → the same file and shape |
 | Allure (`allure-cucumber`) | Allure (`allure-playwright`) |

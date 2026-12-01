@@ -24,11 +24,11 @@ uv run uvicorn app.main:app --port 8000
 Then run the tests and open a report:
 
 ```bash
-npm test -- --grep-invert @mq     # everything except the scenarios that need an ActiveMQ broker
+npm test                          # every scenario
 npm run report:html               # Playwright's report; or open reports/extent/index.html in a browser
 ```
 
-You should see scenarios pass and some **skipped**: those need the real application or a broker, and are skipped on
+You should see scenarios pass and some **skipped**: those need the real application, and are skipped on
 purpose. If something fails here, fix it before writing anything (ask a colleague: it is usually the app not running).
 
 Using IntelliJ IDEA? Set it up with [intellij-setup.md](intellij-setup.md).
@@ -38,16 +38,16 @@ Using IntelliJ IDEA? Set it up with [intellij-setup.md](intellij-setup.md).
 ```
 tests/
 ├── features/              ← 1. you start here: the scenarios, in plain English (Gherkin)
-│   ├── api/  ui/  e2e/  mq/  windows/
+│   ├── api/  ui/  e2e/  windows/
 ├── src/
 │   ├── steps/             ← 2. what each line of a scenario does (TypeScript)
-│   │   ├── api/  ui/  mq/  core/  e2e/
+│   │   ├── api/  ui/  core/
 │   ├── pages/             ← 3. page objects: how to work with one page of the app
 │   │   ├── Pages.ts       ←    the list of page objects steps can use (pages.customers(), ...)
 │   │   └── locators/      ←    the selectors of each page, in JSON
 │   ├── api/               ← 4. API clients (CustomersApi, and ApiClient for any API)
 │   ├── core/keys.ts       ← 5. names of the data steps share (Keys.CUSTOMER, ...)
-│   └── fixtures/test.ts   ←    what steps can ask for (pages, data, customersApi, api, mq, ...)
+│   └── fixtures/test.ts   ←    what steps can ask for (pages, data, customersApi, api, ...)
 ├── testdata/requests/     ← 6. JSON request templates
 └── env/                   ← settings per environment (BASE_URL, workers, ...)
 ```
@@ -89,10 +89,10 @@ Before typing, answer these four questions. If you can't, ask the person who wro
 
 1. **What behaviour?** One thing a user or system does: "a customer added on the form can be found through the
    API". Not "test the customers page".
-2. **Starting point?** What must exist before (a customer, a logged-in user, a message on a queue)? Create it in the
+2. **Starting point?** What must exist before (a customer, a logged-in user, a saved request)? Create it in the
    scenario (through the API is fastest), never rely on data someone created by hand.
 3. **Action?** The one thing the scenario does.
-4. **Result?** What you can check: a row on the page, a status in the API, a message on a queue.
+4. **Result?** What you can check: a row on the page, a status in the API, a field in a response.
 
 Good scenarios are **independent**: each creates its own data and cleans up after itself, so they can run in any
 order and side by side. The framework helps with both (unique names, automatic clean-up); you just need to use it.
@@ -121,8 +121,8 @@ Feature: Customers page
 - Refer to data created earlier as **"that customer"**: the step finds it in the scenario's data (§9). Don't write
   ids or emails in the feature.
 - One behaviour per scenario. Five to ten lines is normal; thirty means it tests too much.
-- Put the file in the folder of its area: `ui/` (only the page), `api/` (only the API), `e2e/` (several of GUI, API,
-  MQ), `mq/`, `windows/` (the real application).
+- Put the file in the folder of its area: `ui/` (only the page), `api/` (only the API), `e2e/` (GUI and API
+  together), `windows/` (the real application).
 
 ## 6. Reuse steps before writing new ones
 
@@ -152,7 +152,6 @@ Common steps you will use all the time:
 | a grid | `Then the grid column "Name" contains "Ada Lovelace"`, `When I check the grid rows matching` + table ([page-objects.md](page-objects.md#grids-gridlibrary)) |
 | any REST call | `When I send GET to "/customers/${customerId}"`, `Then the response field "status" is "active"` ([api.md](api.md#any-api-with-no-code-the-api-fixture-and-the-generic-steps)) |
 | a JSON request | `Given I load the "create-customer" request template` ([request-templates.md](request-templates.md)) |
-| a queue | `When I send to the MQ queue "out":`, `Then the MQ queue "out" has 1 message` ([messaging.md](messaging.md)) |
 
 ### Exercise: a scenario with existing steps only
 
@@ -195,7 +194,7 @@ Then('the page says no customers were found', async ({ pages }) => {
 
 - **The text** is a Cucumber expression: `{string}` matches `"..."`, `{int}` a number, `{word}` one word,
   `customer(s)` makes the `s` optional. The values come as the next parameters: `async ({ pages }, name: string) =>`.
-- **The first parameter `{ ... }`** lists what the step needs: `pages`, `data`, `customersApi`, `api`, `mq`, `windows`,
+- **The first parameter `{ ... }`** lists what the step needs: `pages`, `data`, `customersApi`, `api`, `windows`,
   `cleanup`. Ask only for what you use: an API step that doesn't ask for `pages` never opens a browser. The full list
   is in `src/fixtures/test.ts` and [fixtures.md](fixtures.md).
 - **A table** in the feature arrives as the last parameter, `table: DataTable` (`table.raw()`, `table.hashes()`).
@@ -438,7 +437,7 @@ Tags go on the line above `Feature:` (they then apply to every scenario) or abov
 
 | Tag | Use it for |
 |---|---|
-| `@ui`, `@api`, `@mq`, `@e2e` | what the scenario touches; `npm run test:ui` runs one of them |
+| `@ui`, `@api`, `@e2e` | what the scenario touches; `npm run test:ui` runs one of them |
 | `@smoke` | the few scenarios that prove the main flows work; `npm run test:smoke` |
 | `@Parallel` | the scenarios make their own data: they can run side by side (**most features**) |
 | `@Sequential:<group>` | scenarios that clash only with each other (same user, same record): one at a time within the group, beside everything else |
@@ -492,7 +491,7 @@ When a scenario fails, look in this order:
 - [ ] Everything the scenario creates is deleted after it.
 - [ ] The feature has its tags: area (`@ui` / `@api` / ...), `@Parallel` (or why not), suite, Jira id.
 - [ ] `npm run typecheck` passes.
-- [ ] The scenario passes three times in a row, and also with the others (`npm test -- --grep-invert @mq`).
+- [ ] The scenario passes three times in a row, and also with the others (`npm test`).
 - [ ] I looked at it in the report: steps, screenshots and log make sense to someone else.
 
 ## Where to read next

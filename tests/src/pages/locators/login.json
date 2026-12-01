@@ -18,6 +18,7 @@
   },
   "invalidLoginError": {
     "selector": "//*[contains(text(),'Invalid username or password')]",
-    "description": "invalid username or password error message"
+    "description": "invalid username or password error message",
+    "heal": false
   }
 }

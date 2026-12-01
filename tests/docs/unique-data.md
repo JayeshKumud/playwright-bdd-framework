@@ -47,18 +47,6 @@ When("I search the customers page for this scenario's customers", async ({ pages
 Steps that compare names from the feature apply `scenarioName` to the expected values too, so the feature never
 shows the suffix.
 
-## Queues and topics
-
-The MQ steps use the suffix for destinations the scenario owns:
-
-```gherkin
-Given a new queue "orders"        # the scenario uses queue "qa.orders.3f9c2a1b"
-When I send the JSON message to queue "orders": ...
-```
-
-A queue named **without** the `a new queue` step is used as it is: that is how a scenario reads your
-application's real queues. See [messaging.md](messaging.md#isolation).
-
 ## Compared with the Java framework
 
 | Java | Here |
@@ -72,14 +60,11 @@ application's real queues. See [messaging.md](messaging.md#isolation).
 `${name}` values in features, the same as agentic-qa-java's `Variables`, are in
 [`core/variables.ts`](../src/core/variables.ts): a step saves one with `putVariable(data, name, value)`, a later
 step replaces every `${name}` in its argument with `resolve(data, text)`. They are kept per scenario, and an unknown
-name fails with the names saved so far. The zone id and MQ queue steps use them:
+name fails with the names saved so far. The zone id steps use them:
 
 ```gherkin
-Given a unique number is saved as "orderNumber"
-When I send to the MQ queue "out" with correlation id "order-${orderNumber}":
-  """
-  {"orderId": "${orderNumber}"}
-  """
+Given a unique number is saved as "savedZone"
+And the zone id is "${savedZone}"
 Given I save the zone id as "firstZone"
 Then the zone id is not "${firstZone}"
 ```

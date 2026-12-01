@@ -34,16 +34,3 @@ Feature: Customer journey across API and GUI
     # UI <- the page no longer shows it
     When I search the customers page for that customer
     Then the page says no customers were found
-
-  @mq
-  Scenario: A customer event is published and read after the customer is created
-    Given a new queue "customer-events"
-    And a customer named "Grace Hopper" exists
-    When I send the JSON message to queue "customer-events":
-      """
-      { "event": "customer.created", "source": "e2e" }
-      """
-    Then I read a message from queue "customer-events"
-    And the message field "event" is "customer.created"
-    When I search the customers page for that customer
-    Then the results show only that customer with status "active"

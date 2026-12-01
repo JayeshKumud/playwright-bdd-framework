@@ -41,15 +41,15 @@ EXECUTION_MODE=parallel     # untagged features run side by side
 The console and the reports show the project of every scenario (`[parallel]` / `[sequential]`). To see where each
 one will run without running it: `npx bddgen && npx playwright test --list`.
 
-**Which tags the features have now:** the sample-app, API, MQ and in-memory features are `@Parallel` (they make their
-own data and queues); the real-application features (`features/windows/`) have no tag, so they run sequentially by
+**Which tags the features have now:** the sample-app, API and in-memory features are `@Parallel` (they make their
+own data); the real-application features (`features/windows/`) have no tag, so they run sequentially by
 default.
 
 ## Groups: sequential without slowing the run down
 
 Plain `@Sequential` scenarios add their whole time to the run, one by one, because nothing else runs beside them.
 Most scenarios that "must be sequential" only clash with **each other**: they log in as the same user, change the
-same record, use the same fixed queue. Give those a group instead:
+same record. Give those a group instead:
 
 ```gherkin
 @windows @Sequential:Session
@@ -87,8 +87,8 @@ $env:SUITES='@CustomerSuite,@PriceSuite'; npm test          # PowerShell
 The suite **wins over** `@Parallel` / `@Sequential` / `EXECUTION_MODE`, which are not used in suite mode. A scenario in
 two suites runs in the first one only. The reports show the suite as the project of each scenario.
 
-Today's suites: `@CustomerSuite` (customers API, page, journeys, events, request templates, mocked frontend) and
-`@PriceSuite` (the windows and grid features, back unique transit, zone id). Move a feature to another suite by
+Today's suites: `@CustomerSuite` (customers API, generic API, page, journeys, request templates) and
+`@PriceSuite` (the windows and grid features, zone id). Move a feature to another suite by
 changing its tag; a new suite is just a new tag in `SUITES`.
 
 In a pipeline, set `SUITES` in the job's environment, for example in GitHub Actions:

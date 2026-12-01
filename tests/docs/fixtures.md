@@ -60,26 +60,24 @@ this `test`, so every step can use these fixtures with full type checking. Steps
 | `ui` | [`UiState`](../src/pages/WindowNavigator.ts) | — | `{ current: undefined }` | — |
 | `page` | Playwright `Page` (overridden) | Playwright's `page`, `ui` | registers the page as `ui.current` | Playwright closes it |
 | `windows` | [`WindowNavigator`](../src/pages/WindowNavigator.ts) | `page`, `ui` | first window = `page` | on failure: full-page screenshot of the **current** window, as `failure screenshot` |
-| `pages` | [`Pages`](../src/pages/Pages.ts) | `windows` | no page object yet: each is created on first use (`pages.customers()`, `await pages.price()`) | — |
+| `healer` | [`Healer`](../src/healing/Healer.ts) | `page` | registered for the scenario's browser context, so every page object on any window heals through it | attaches `self-healing` / `self-healing.json` when something healed, and `element lookups` when the scenario failed ([healing.md](healing.md)) |
+| `pages` | [`Pages`](../src/pages/Pages.ts) | `windows`, `healer` | no page object yet: each is created on first use (`pages.customers()`, `await pages.price()`) | — |
 | `apiLog` | [`ApiLog`](../src/api/ApiLog.ts) | — | empty log | on failure: attaches every API call as `api calls` |
 | `customersApi` | [`CustomersApi`](../src/api/CustomersApi.ts) | `context`, `apiLog` | client on `context.request` | deletes every tracked customer, newest first; attaches failures |
-| `backendMock` | [`BackendMock`](../src/mock/BackendMock.ts) | `context` | no routes yet | — (routes end with the context) |
 
 Playwright's own fixtures are available too: `page`, `context`, `browser`, `request`, `browserName`, and
 playwright-bdd's `$testInfo`, `$step`, `$tags` in hooks.
 
 ### Per worker
 
-| Fixture | Type | Set-up | Tear-down |
-|---|---|---|---|
-| `mq` | [`MessageClient`](../src/mq/MessageClient.ts) (`AmqpMessageClient`) | client created; the connection opens on the first `send` / `receive` | connection closed when the worker ends |
-
-A worker fixture is declared with `{ scope: 'worker' }`:
+The framework declares no worker fixtures of its own (`WorkerFixtures` in `fixtures/test.ts` is empty); Playwright's
+`browser` is the only one. A worker fixture is declared with `{ scope: 'worker' }`, for example a client for a
+service that needs a connection:
 
 ```ts
-mq: [
+serviceClient: [
   async ({}, use) => {
-    const client = new AmqpMessageClient(env.mq);
+    const client = new ServiceClient(env.serviceUrl);
     await use(client);
     await client.close();
   },
@@ -94,7 +92,7 @@ connection, a client. A worker fixture cannot depend on a per-scenario fixture.
 ## Why `ui` and `page` are separate
 
 `ui` only remembers which window the scenario is on. It has no browser of its own, so the `AfterStep`
-screenshot hook can ask for `ui` in every scenario without starting a browser in API and MQ scenarios. `page`
+screenshot hook can ask for `ui` in every scenario without starting a browser in API scenarios. `page`
 is overridden so that the first window registers itself in `ui` as soon as anything uses it, and
 `WindowNavigator` moves `ui.current` when a popup opens.
 

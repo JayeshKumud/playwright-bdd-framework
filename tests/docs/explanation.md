@@ -91,8 +91,8 @@ Scenario ends → every per-scenario fixture is gone
 Yes, two:
 
 - **Fixture tear-down** for clean-up that belongs to one object. The framework uses this for the failure
-  screenshot (`windows`), deleting customers (`customersApi`), clean-up actions (`cleanup`), the API log
-  (`apiLog`) and closing the broker connection (`mq`).
+  screenshot (`windows`), deleting customers (`customersApi`), clean-up actions (`cleanup`) and the API log
+  (`apiLog`).
 - **Hooks**: `Before`, `After`, `BeforeStep`, `AfterStep` (exported from `fixtures/test.ts`), and `BeforeAll` /
   `AfterAll` (from `createBdd`, not exported yet). The framework uses one: the `AfterStep` screenshot.
 
@@ -160,7 +160,6 @@ scenarios:
 | Kept | Why it is safe |
 |---|---|
 | the browser process | each scenario gets a new **context**: no cookies, storage or pages are shared |
-| the `mq` connection | it holds no scenario data; each receive opens its own receiver |
 | module-level variables in your code | **not safe**, which is why scenario data never goes in them |
 | imported JSON (locator files) | read-only |
 
@@ -169,8 +168,8 @@ scenarios:
 ## Q7. Why does an API-only scenario not open a browser page?
 
 Because nothing asks for `page`. `customersApi` needs `context` (for `context.request`), so a browser context is
-created, but a context without a page renders nothing. MQ-only scenarios ask for neither, so no context is
-created at all. The `AfterStep` hook asks for `ui`, not `page`, for the same reason.
+created, but a context without a page renders nothing. A scenario that asks for neither (only `data`, say) creates
+no context at all. The `AfterStep` hook asks for `ui`, not `page`, for the same reason.
 
 ---
 

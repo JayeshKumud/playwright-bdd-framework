@@ -15,7 +15,8 @@
   },
   "dropdownList": {
     "selector": "ul.dropdownK5",
-    "description": "option list of the open TEST1/TEST2 dropdown (only there while open)"
+    "description": "option list of the open TEST1/TEST2 dropdown (only there while open)",
+    "heal": false
   },
   "dropdownListItem": {
     "selector": "ul.dropdownK5 li:has(p:text-is('OPTION'))",
@@ -23,14 +24,17 @@
   },
   "test1Div": {
     "selector": ":scope > div[class*='model1']",
-    "description": "the TEST1 div of a Price grid cell: a div right inside the cell whose class contains model1 (PricePage.verifySelectionShown; searched inside the cell)"
+    "description": "the TEST1 div of a Price grid cell: a div right inside the cell whose class contains model1 (PricePage.verifySelectionShown; searched inside the cell)",
+    "heal": false
   },
   "test2Div": {
     "selector": ":scope > div[class*='model2']",
-    "description": "the TEST2 div of a Price grid cell: a div right inside the cell whose class contains model2 (PricePage.verifySelectionShown; searched inside the cell)"
+    "description": "the TEST2 div of a Price grid cell: a div right inside the cell whose class contains model2 (PricePage.verifySelectionShown; searched inside the cell)",
+    "heal": false
   },
   "test1Marker": {
     "selector": "div[class*='TEST1']",
-    "description": "the TEST1 marker of a Price grid row: a div anywhere in its Price cell whose class contains TEST1 (PricePage.test1Cells; searched inside the cell)"
+    "description": "the TEST1 marker of a Price grid row: a div anywhere in its Price cell whose class contains TEST1 (PricePage.test1Cells; searched inside the cell)",
+    "heal": false
   }
 }

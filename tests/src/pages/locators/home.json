@@ -14,7 +14,8 @@
   },
   "layoutSavedBanner": {
     "selector": "text=Layout saved",
-    "description": "layout saved confirmation banner"
+    "description": "layout saved confirmation banner",
+    "heal": false
   },
   "roleTitle": {
     "selector": "[data-testid='change-role']",
@@ -22,15 +23,18 @@
   },
   "notificationTableFirstRow": {
     "selector": "[row-index='0']",
-    "description": "first row in notifications table"
+    "description": "first row in notifications table",
+    "heal": false
   },
   "modalBox": {
     "selector": "[data-testid='modal-box']",
-    "description": "modal dialog box"
+    "description": "modal dialog box",
+    "heal": false
   },
   "trBody": {
     "selector": "tbody tr",
-    "description": "table body row"
+    "description": "table body row",
+    "heal": false
   },
   "roleLogin": {
     "selector": "button.button.button-large.button-ghost.role_login_ROLE",
@@ -46,18 +50,22 @@
   },
   "notiTableRowSeverity": {
     "selector": "[row-index='MYROW'] div[col-id='severity']",
-    "description": "severity cell in the notification table row"
+    "description": "severity cell in the notification table row",
+    "heal": false
   },
   "notiTableRowTime": {
     "selector": "[row-index='MYROW'] div[col-id='time']",
-    "description": "time cell in the notification table row"
+    "description": "time cell in the notification table row",
+    "heal": false
   },
   "notiTableRowTitle": {
     "selector": "[row-index='MYROW'] div[col-id='title']",
-    "description": "title cell in the notification table row"
+    "description": "title cell in the notification table row",
+    "heal": false
   },
   "notiTableRowDesc": {
     "selector": "[row-index='MYROW'] div[col-id='description']",
-    "description": "description cell in the notification table row"
+    "description": "description cell in the notification table row",
+    "heal": false
   }
 }
