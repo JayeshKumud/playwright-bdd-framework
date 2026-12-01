@@ -1,4 +1,4 @@
-// Deletes the results of the previous run (everything is under reports/), so reports only show this run. Run by `npm test` before every run.
+// Deletes the results of the previous run (everything is under reports/), so reports only show this run. Run by `npm run bdd:test` before every run.
 const fs = require('fs');
 const path = require('path');
 

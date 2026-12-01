@@ -5,8 +5,8 @@ import * as path from 'path';
  * Test settings, read once per process from env/<TEST_ENV>.env (dev by default). Precedence, highest first:
  * a real environment variable, env/local.env (personal overrides, not committed), env/<TEST_ENV>.env.
  *
- *   TEST_ENV=ci npx playwright test          (bash)
- *   $env:TEST_ENV='ci'; npx playwright test  (PowerShell)
+ *   TEST_ENV=ci npm run bdd:test             (bash, anywhere in the repository)
+ *   $env:TEST_ENV='ci'; npm run bdd:test     (PowerShell)
  */
 const envName = process.env.TEST_ENV ?? 'dev';
 /** The tests/module-tests/ folder: relative paths in the settings start here. */

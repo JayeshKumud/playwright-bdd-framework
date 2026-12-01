@@ -1,59 +1,57 @@
 # Running tests: environments, tags, parallel runs and retries
 
-All commands run in the `tests/module-tests/` folder.
+`npm install` and the `npm run bdd:...` scripts run in the repository root, where the shared `package.json` is (they
+also work from any folder below it). `npx bddgen` and `npx playwright ...` run in `tests/module-tests/`, where
+`playwright.config.ts` is.
 
 ## Installing from a private registry (JFrog)
 
-npm only reads the `.npmrc` next to `package.json`, not the one in the application repository's root. Inside an
-application repository, install with:
+The libraries are in the root `package.json`, so `npm install` in the root reads the root `.npmrc`, the same as for
+the application. Log in once per machine if the registry needs it:
 
 ```bash
-npm login                # once per machine, if the registry needs it (saves the token in your user .npmrc)
-npm run install:app      # npm install with the nearest .npmrc above this folder; `npm run install:app -- ci` for npm ci
+npm login --registry=<the registry URL of the root .npmrc>   # saves the token in your user .npmrc
+npm install
 ```
-
-`scripts/install-app.js` finds the nearest `.npmrc` in a parent folder and passes it to npm as the global config, so
-nothing is copied here and your user `.npmrc` (the login token) is still read. With no `.npmrc` above, it is a plain
-`npm install`. A `registry=` line in your user `.npmrc` wins over the root file's one.
 
 ## Quick reference
 
 ```bash
-npm install && npm run browsers:install        # once per machine
-npm test                                       # every scenario, dev environment
-npm run test:api                               # one tag: test:ui, test:api, test:e2e, test:smoke
-TAGS="@api and not @smoke" npm test             # a Cucumber tag expression (PowerShell: $env:TAGS='...')
-npm test -- --grep "@api" --grep-invert "@smoke"   # the same with Playwright's --grep
-npm test -- --grep "Create a customer"         # by scenario name
-npm run test:headed                            # visible browser, one worker
-npm test -- --workers=8                        # 8 scenarios at a time
-npm test -- --retries=2                        # retry failed scenarios up to twice
-npx playwright test --last-failed              # only what failed last time (after a bddgen)
-npm run typecheck                              # TypeScript check
-npm run steps:list                             # every step definition
+npm install && npm run bdd:browsers:install               # once per machine, in the repository root
+npm run bdd:test                                          # every scenario, dev environment
+npm run bdd:test:api                                      # one tag: bdd:test:ui, bdd:test:api, bdd:test:e2e, bdd:test:smoke
+TAGS="@api and not @smoke" npm run bdd:test               # a Cucumber tag expression (PowerShell: $env:TAGS='...')
+npm run bdd:test -- --grep "@api" --grep-invert "@smoke"  # the same with Playwright's --grep
+npm run bdd:test -- --grep "Create a customer"            # by scenario name
+npm run bdd:test:headed                                   # visible browser, one worker
+npm run bdd:test -- --workers=8                           # 8 scenarios at a time
+npm run bdd:test -- --retries=2                           # retry failed scenarios up to twice
+npx playwright test --last-failed                         # only what failed last time (in tests/module-tests)
+npm run bdd:typecheck                                     # TypeScript check
+npm run bdd:steps:list                                    # every step definition
 ```
 
 PowerShell sets environment variables differently from bash:
 
 ```powershell
-$env:TEST_ENV='ci'; npm test
+$env:TEST_ENV='ci'; npm run bdd:test
 ```
 
 ```bash
-TEST_ENV=ci npm test
+TEST_ENV=ci npm run bdd:test
 ```
 
-## What `npm test` does
+## What `npm run bdd:test` does
 
 ```
-npm test
- ├─ node scripts/clean.js   deletes reports/, .features-gen/
+npm run bdd:test
+ ├─ node scripts/clean.cjs  deletes reports/, .features-gen/
  ├─ bddgen                   reads features/**/*.feature and the steps; writes one Playwright test file per
  │                           feature into .features-gen/. Fails if a step has no definition (missingSteps: 'fail-on-gen')
  └─ playwright test          runs the generated tests with playwright.config.ts
 ```
 
-`npm test -- <args>` passes the arguments to `playwright test`. Running `npx playwright test` alone uses the
+`npm run bdd:test -- <args>` passes the arguments to `playwright test`. Running `npx playwright test` alone uses the
 generated files from the last `bddgen`, so run `npx bddgen` first after changing features or steps.
 
 ## Configuration
@@ -63,7 +61,7 @@ Highest priority first:
 
 | Source | Example | Use |
 |---|---|---|
-| a real environment variable | `BASE_URL=https://uat.example.com npm test` | CI secrets, one-off overrides |
+| a real environment variable | `BASE_URL=https://uat.example.com npm run bdd:test` | CI secrets, one-off overrides |
 | `env/local.env` | your own `HEADLESS=false` | personal settings, git-ignored |
 | `env/<TEST_ENV>.env` | `env/ci.env` | the environment's settings; `TEST_ENV` defaults to `dev` |
 | the default in `env.ts` | `WORKERS` → 4 | everything not set above |
@@ -101,7 +99,7 @@ env.workers;            // typed: number
 ### Adding an environment
 
 1. Copy `env/ci.env` to `env/uat.env` and change what differs (`BASE_URL`, timeouts, `RETRIES`).
-2. Run with `TEST_ENV=uat npm test`.
+2. Run with `TEST_ENV=uat npm run bdd:test`.
 3. Keep passwords out of the file: set them as environment variables (CI secrets).
 
 ### Adding a setting
@@ -121,7 +119,7 @@ time instead. All of it is in [execution-modes.md](execution-modes.md). A worker
 | untagged features side by side | `EXECUTION_MODE=parallel` |
 | suites at the same time (pipeline) | `SUITES=@CustomerSuite,@PriceSuite`, `SUITE_WORKERS=1` |
 | more or fewer at once | `WORKERS=8`, or `--workers=8` |
-| everything one by one | `--workers=1` (`npm run test:headed` does this) |
+| everything one by one | `--workers=1` (`npm run bdd:test:headed` does this) |
 | the scenarios of one feature one after the other, in order | tag the feature `@mode:serial` |
 | a feature back to normal | `@mode:parallel` / `@mode:default` |
 
@@ -144,13 +142,13 @@ Tags are written as in Cucumber (`@api`, `@smoke`). Two ways to run by tag:
 generated (`bddgen`), so only they run:
 
 ```bash
-TAGS="@api and not @smoke" npm test                      # bash
-$env:TAGS='@api and not @smoke'; npm test                 # PowerShell
-TAGS="(@ui or @api) and @CustomerSuite" npm test
+TAGS="@api and not @smoke" npm run bdd:test                      # bash
+$env:TAGS='@api and not @smoke'; npm run bdd:test                # PowerShell
+TAGS="(@ui or @api) and @CustomerSuite" npm run bdd:test
 ```
 
 `and`, `or`, `not` and brackets work. `TAGS` can also go in `env/<env>.env` (for example a pipeline env file);
-an environment variable wins. `npm test` must be the command: it regenerates the tests with the filter. With
+an environment variable wins. `npm run bdd:test` must be the command: it regenerates the tests with the filter. With
 `npx playwright test` alone, the last generated tests run.
 
 **`--grep`: a regular expression** over the scenario's name and tags, Playwright's own filter. Handy for one tag or
@@ -191,7 +189,7 @@ report, unless their settings are there:
 | `@gsn` | `GSN_URL` is set | `GSN_URL`, `APP_USERNAME`, `APP_PASSWORD` |
 
 ```bash
-npm run test:windows        # with REAL_APP=true in env/local.env
+npm run bdd:test:windows        # with REAL_APP=true in env/local.env
 ```
 
 ## Retries
@@ -206,41 +204,40 @@ locally, `RETRIES=0` shows failures straight away.
 ## Re-running only what failed
 
 ```bash
-npx playwright test --last-failed
+npx playwright test --last-failed     # in tests/module-tests
 ```
 
-Playwright remembers the failed tests of the last run in `reports/test-results/.last-run.json`. Don't run `npm test`
+Playwright remembers the failed tests of the last run in `reports/test-results/.last-run.json`. Don't run `npm run bdd:test`
 in between: its clean step deletes that file.
 
 ## Clean results before each run
 
-`npm test` starts with `scripts/clean.js`, which deletes `reports/` and
+`npm run bdd:test` starts with `scripts/clean.cjs`, which deletes `reports/` and
 `.features-gen/`, so the reports only show this run. To keep earlier results, run the steps yourself:
-`npx bddgen && npx playwright test`.
+`npx bddgen && npx playwright test`, in `tests/module-tests/`.
 
 ## Debugging
 
 | Want | Do |
 |---|---|
-| see the browser | `npm run test:headed -- --grep "scenario name"` |
+| see the browser | `npm run bdd:test:headed -- --grep "scenario name"` |
 | step through actions | `PWDEBUG=1` (PowerShell `$env:PWDEBUG='1'`) then the test command |
-| a time-travel view of a failure | open the trace from `npm run report:html` |
-| Playwright's UI mode | `npx bddgen && npx playwright test --ui` |
+| a time-travel view of a failure | open the trace from `npm run bdd:report:html` |
+| Playwright's UI mode | `npm run bdd:open` (or `npx bddgen && npx playwright test --ui` in `tests/module-tests/`) |
 | breakpoints in VS Code | the Playwright Test extension, on files in `.features-gen/` (they call your steps) |
 
 ## CI
 
-[`.github/workflows/checks.yml`](../../.github/workflows/checks.yml) (GitHub Actions) checks the code formatting on
-every push to `main` and every pull request: `npm ci`, then `npm run format:check` in `tests/module-tests/`. It fails when a file
-is not formatted; fix it with `npm run format` ([code-formatting.md](code-formatting.md)).
+[`.github/workflows/checks.yml`](../../../.github/workflows/checks.yml) (GitHub Actions) checks the code formatting on
+every push to `main` and every pull request: `npm ci`, then `npm run bdd:format:check`, in the repository root. It
+fails when a file is not formatted; fix it with `npm run bdd:format` ([code-formatting.md](code-formatting.md)).
 
 There is no workflow that runs the scenarios yet, because they need the application under test. The commands for one:
 
 ```bash
-cd tests/module-tests
-npm ci
+npm ci                                          # in the repository root
 npx playwright install --with-deps chromium
-TEST_ENV=ci npm test
+TEST_ENV=ci npm run bdd:test
 ```
 
 Then publish `tests/module-tests/reports` (HTML, Cucumber and Allure results, plus traces and videos of failures in

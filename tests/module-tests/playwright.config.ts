@@ -1,5 +1,6 @@
 import { defineConfig } from '@playwright/test';
 import { cucumberReporter, defineBddConfig } from 'playwright-bdd';
+import * as path from 'path';
 import { env } from './src/config/env';
 import { executionProjects } from './src/config/execution';
 
@@ -21,6 +22,12 @@ const testDir = defineBddConfig({
 /** @Parallel / @Sequential per feature, or suites side by side (SUITES): see src/config/execution.ts. */
 const execution = executionProjects();
 
+/**
+ * A path under this folder's reports/. Absolute, because the npm scripts start Playwright from the repository root
+ * (where package.json is) and some reporters resolve relative paths from there.
+ */
+const reports = (...parts: string[]) => path.join(__dirname, 'reports', ...parts);
+
 export default defineConfig({
     testDir,
     forbidOnly: !!process.env.CI,
@@ -28,14 +35,14 @@ export default defineConfig({
     retries: env.retries,
     timeout: env.testTimeoutMs,
     expect: { timeout: env.expectTimeoutMs },
-    outputDir: 'reports/test-results',
+    outputDir: reports('test-results'),
     reporter: [
         ['list'],
-        ['html', { outputFolder: 'reports/html', open: 'never' }],
+        ['html', { outputFolder: reports('html'), open: 'never' }],
         [
             'allure-playwright',
             {
-                resultsDir: 'reports/allure-results',
+                resultsDir: reports('allure-results'),
                 detail: true,
                 suiteTitle: true,
                 environmentInfo: {
@@ -64,20 +71,20 @@ export default defineConfig({
                 ],
             },
         ],
-        cucumberReporter('html', { outputFile: 'reports/cucumber/report.html' }),
-        cucumberReporter('json', { outputFile: 'reports/cucumber/report.json' }),
+        cucumberReporter('html', { outputFile: reports('cucumber/report.html') }),
+        cucumberReporter('json', { outputFile: reports('cucumber/report.json') }),
         // the Extent-style report and the run summary, the same as agentic-qa-java's (src/reporting/)
         [
             './src/reporting/ExtentReporter.ts',
             {
-                outputFile: 'reports/extent/index.html',
+                outputFile: reports('extent/index.html'),
                 title: 'Playwright BDD - test report',
                 embedScreenshotsUpToMb: env.reportEmbedScreenshotsMb,
             },
         ],
         [
             './src/reporting/SummaryReporter.ts',
-            { outputDir: 'reports', embedScreenshotsUpToMb: env.reportEmbedScreenshotsMb },
+            { outputDir: reports(), embedScreenshotsUpToMb: env.reportEmbedScreenshotsMb },
         ],
         // the self-healing report (reports/healing/) and the baseline update (healing/fingerprints.json), docs/healing.md
         ['./src/reporting/HealingReporter.ts'],

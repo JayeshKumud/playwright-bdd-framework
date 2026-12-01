@@ -10,8 +10,7 @@ you work.
 ## 1. Set up and run what is there (30 minutes)
 
 ```bash
-cd tests/module-tests
-npm install                       # the libraries
+npm install                       # the libraries, in the repository root (the shared package.json)
 npx playwright install chromium   # the browser
 ```
 
@@ -24,8 +23,8 @@ uv run uvicorn app.main:app --port 8000
 Then run the tests and open a report:
 
 ```bash
-npm test                          # every scenario
-npm run report:html               # Playwright's report; or open reports/extent/index.html in a browser
+npm run bdd:test                          # every scenario
+npm run bdd:report:html                   # Playwright's report; or open reports/extent/index.html in a browser
 ```
 
 You should see scenarios pass and some **skipped**: those need the real application, and are skipped on
@@ -74,7 +73,7 @@ Always in this order. Each step tells you what the next one needs.
 |---|---|---|---|
 | 1 | Design the test: what behaviour, what data, what result | on paper / the ticket | [§4](#4-design-the-test-first) |
 | 2 | Write the scenario | `features/<area>/<name>.feature` | [§5](#5-write-the-feature) |
-| 3 | Find the steps that exist already | `npm run steps:list` | [§6](#6-reuse-steps-before-writing-new-ones) |
+| 3 | Find the steps that exist already | `npm run bdd:steps:list` | [§6](#6-reuse-steps-before-writing-new-ones) |
 | 4 | Run `npx bddgen`: it lists the steps still missing | terminal | [§6](#6-reuse-steps-before-writing-new-ones) |
 | 5 | New page? Add its locators and page object, and add it to `Pages.ts` | `src/pages/` | [§8](#8-a-new-page) |
 | 6 | Test data: unique names, a request template, a key | `testdata/`, `core/keys.ts` | [§9](#9-test-data) |
@@ -129,13 +128,13 @@ Feature: Customers page
 Most lines you need exist already. List every step with its text:
 
 ```bash
-npm run steps:list
+npm run bdd:steps:list
 ```
 
 Then let the generator tell you what is missing:
 
 ```bash
-npx bddgen
+npx bddgen                        # in tests/module-tests (or npm run bdd:gen from anywhere)
 ```
 
 `bddgen` turns the features into Playwright tests. It **fails** when a line has no step definition and prints a
@@ -166,7 +165,7 @@ Add this scenario to `features/ui/customers_page.feature`, then run it:
 ```
 
 ```bash
-npm test -- --grep "An inactive customer"
+npm run bdd:test -- --grep "An inactive customer"
 ```
 
 It passes without writing code: every line was a step already. Open `reports/extent/index.html` and find your
@@ -437,8 +436,8 @@ Tags go on the line above `Feature:` (they then apply to every scenario) or abov
 
 | Tag | Use it for |
 |---|---|
-| `@ui`, `@api`, `@e2e` | what the scenario touches; `npm run test:ui` runs one of them |
-| `@smoke` | the few scenarios that prove the main flows work; `npm run test:smoke` |
+| `@ui`, `@api`, `@e2e` | what the scenario touches; `npm run bdd:test:ui` runs one of them |
+| `@smoke` | the few scenarios that prove the main flows work; `npm run bdd:test:smoke` |
 | `@Parallel` | the scenarios make their own data: they can run side by side (**most features**) |
 | `@Sequential:<group>` | scenarios that clash only with each other (same user, same record): one at a time within the group, beside everything else |
 | `@Sequential` | must run alone, after everything else (rare: a reset of shared data) |
@@ -453,28 +452,28 @@ should normally be `@Parallel`. Details: [execution-modes.md](execution-modes.md
 
 | Want | Command |
 |---|---|
-| one scenario | `npm test -- --grep "An order is created"` |
-| one tag | `npm run test:api`, or `npm test -- --grep @api --grep-invert @smoke` |
-| a tag expression | `TAGS="@api and not @smoke" npm test` (PowerShell: `$env:TAGS='@api and not @smoke'; npm test`) |
-| see the browser | `npm run test:headed -- --grep "An order is created"` |
-| step through with the Playwright Inspector | PowerShell: `$env:PWDEBUG='1'; npm test -- --grep "An order"` |
+| one scenario | `npm run bdd:test -- --grep "An order is created"` |
+| one tag | `npm run bdd:test:api`, or `npm run bdd:test -- --grep @api --grep-invert @smoke` |
+| a tag expression | `TAGS="@api and not @smoke" npm run bdd:test` (PowerShell: `$env:TAGS='@api and not @smoke'; npm run bdd:test`) |
+| see the browser | `npm run bdd:test:headed -- --grep "An order is created"` |
+| step through with the Playwright Inspector | PowerShell: `$env:PWDEBUG='1'; npm run bdd:test -- --grep "An order"` |
 | breakpoints in your steps | a Node.js debug configuration ([intellij-setup.md](intellij-setup.md#debugging-a-scenario)) |
-| the failed ones again | `npx playwright test --last-failed` |
+| the failed ones again | `npx playwright test --last-failed` (in `tests/module-tests`) |
 
 When a scenario fails, look in this order:
 
 1. **The console**: the failing step and the `expect` message.
-2. **The report** (`reports/extent/index.html` or `npm run report:html`): the screenshot after each step, the
+2. **The report** (`reports/extent/index.html` or `npm run bdd:report:html`): the screenshot after each step, the
    failure screenshot, the scenario's log, the API calls it made.
-3. **The trace** (`npm run report:html`, open the failed test, *Trace*): every action with the page before and after.
+3. **The trace** (`npm run bdd:report:html`, open the failed test, *Trace*): every action with the page before and after.
 
 ## Common mistakes
 
 | You see | Why | Fix |
 |---|---|---|
-| `bddgen` fails: missing step | a line has no step, or a typo | `npm run steps:list`; reuse or write the step |
+| `bddgen` fails: missing step | a line has no step, or a typo | `npm run bdd:steps:list`; reuse or write the step |
 | an error that several step definitions match a line | two steps match the same text | change the wording of the new one |
-| a step change has no effect, or "Cannot read properties of undefined" | the generated tests are old | run `npx bddgen` (`npm test` does it for you) |
+| a step change has no effect, or "Cannot read properties of undefined" | the generated tests are old | run `npx bddgen` (`npm run bdd:test` does it for you) |
 | passes alone, fails with the others | a name or record that is not unique | `scenarioName(...)`, `{unique}`, `uniqueEmail()` |
 | "No "customer" in this scenario yet" | a step reads data no earlier step stored | add the step that creates it, before |
 | flaky timing | a fixed wait, or a check before the page is ready | remove `waitForTimeout`; check with `expect(...).toBeVisible()` |
@@ -484,14 +483,14 @@ When a scenario fails, look in this order:
 ## Checklist before you open a pull request
 
 - [ ] The scenario describes one behaviour, in business language, with no selectors, URLs or ids.
-- [ ] I reused existing steps where they fit (`npm run steps:list`).
+- [ ] I reused existing steps where they fit (`npm run bdd:steps:list`).
 - [ ] New steps are thin: they call page objects or API clients and check with `expect` + a message.
 - [ ] New selectors are in a locator file, new page objects are in `Pages.ts`.
 - [ ] Names and emails are unique (`scenarioName`, `{unique}`, `uniqueEmail()`); data passes through `Keys`.
 - [ ] Everything the scenario creates is deleted after it.
 - [ ] The feature has its tags: area (`@ui` / `@api` / ...), `@Parallel` (or why not), suite, Jira id.
-- [ ] `npm run typecheck` passes.
-- [ ] The scenario passes three times in a row, and also with the others (`npm test`).
+- [ ] `npm run bdd:typecheck` passes.
+- [ ] The scenario passes three times in a row, and also with the others (`npm run bdd:test`).
 - [ ] I looked at it in the report: steps, screenshots and log make sense to someone else.
 
 ## Where to read next

@@ -1,6 +1,6 @@
 # Editor settings for every IDE (IntelliJ reads this file itself; VS Code needs the EditorConfig extension).
 # The same layout as agentic-qa-java (IntelliJ's Java defaults): 4 spaces in code, 2 in JSON, YAML and Gherkin.
-# Prettier (.prettierrc.json) formats the code on save and with `npm run format`.
+# Prettier (.prettierrc.json) formats the code on save and with `npm run bdd:format`.
 root = true
 
 [*]

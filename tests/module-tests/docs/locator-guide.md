@@ -133,7 +133,7 @@ await grid.elements({ Name: 'Ada Lovelace' }, 'button', 'Actions');
 ## 7. Checking a locator
 
 - In a step, `await expect(locator).toHaveCount(1)` proves it is unique.
-- `npm run test:headed -- --grep "my scenario"` shows the browser.
+- `npm run bdd:test:headed -- --grep "my scenario"` shows the browser.
 - `PWDEBUG=1` pauses before each action and highlights the element.
-- A failed scenario's trace (`npm run report:html`, then the trace) shows the DOM at every action, so you
+- A failed scenario's trace (`npm run bdd:report:html`, then the trace) shows the DOM at every action, so you
   can try selectors against the page as it was.
