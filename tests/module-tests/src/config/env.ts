@@ -9,7 +9,7 @@ import * as path from 'path';
  *   $env:TEST_ENV='ci'; npx playwright test  (PowerShell)
  */
 const envName = process.env.TEST_ENV ?? 'dev';
-/** The tests/ folder: relative paths in the settings start here. */
+/** The tests/module-tests/ folder: relative paths in the settings start here. */
 const root = path.join(__dirname, '..', '..');
 const envDir = path.join(root, 'env');
 
@@ -103,7 +103,7 @@ export const env = {
     gsnUrl: process.env.GSN_URL ?? '',
     /** How long the KLM / GSN login form may take to show. */
     guiOpenTimeoutMs: int('GUI_OPEN_TIMEOUT_MS', 60_000),
-    /** Folder of the test data files ("the test data is"), relative to tests/. */
+    /** Folder of the test data files ("the test data is"), relative to tests/module-tests/. */
     testDataDir: process.env.TEST_DATA_DIR ?? 'testdata/',
     /** Self-healing locators (src/healing/, docs/healing.md), the same keys as agentic-qa-java's healing.* settings. */
     healing: {
@@ -115,11 +115,11 @@ export const env = {
         minScore: decimal('HEALING_MIN_SCORE', 0.6),
         /** The best match must beat the second best by at least this much (0..1); 0.15 is hard-coded in Java. */
         minMargin: decimal('HEALING_MIN_MARGIN', 0.15),
-        /** The baseline of fingerprints, relative to tests/. Keep it in git. */
+        /** The baseline of fingerprints, relative to tests/module-tests/. Keep it in git. */
         fingerprintsFile: path.resolve(root, process.env.HEALING_FINGERPRINTS_FILE || 'healing/fingerprints.json'),
         /** false: the run reads the baseline but never writes it (for pipelines that must not change files). */
         updateBaseline: bool('HEALING_UPDATE_BASELINE', true),
-        /** heals.jsonl, the healing report and this run's captured fingerprints, relative to tests/. */
+        /** heals.jsonl, the healing report and this run's captured fingerprints, relative to tests/module-tests/. */
         reportDir: path.resolve(root, process.env.HEALING_REPORT_DIR || 'reports/healing'),
     },
 } as const;

@@ -93,7 +93,7 @@ export interface ScenarioResult {
     /** The first @PRGBATR- (Jira) tag, else the scenario title: the id agentic-qa-java's summary uses. */
     testId: string;
     feature: string;
-    /** The feature file, relative to tests/. */
+    /** The feature file, relative to tests/module-tests/. */
     file: string;
     line: number;
     title: string;
@@ -253,7 +253,7 @@ function gherkinSteps(steps: TestStep[]): TestStep[] {
 
 const featureLines = new Map<string, string[]>();
 
-/** The line of the scenario in its .feature file (tests/<file>), for "file:line" that opens in an editor. */
+/** The line of the scenario in its .feature file (tests/module-tests/<file>), for "file:line" that opens in an editor. */
 function scenarioLine(file: string, title: string): number | undefined {
     if (!featureLines.has(file)) {
         const full = path.join(__dirname, '..', '..', file);
@@ -286,7 +286,7 @@ export function heals(result: TestResult): HealEvent[] {
     }
 }
 
-/** Where a test's scenario is: its feature file relative to tests/, and its line there. */
+/** Where a test's scenario is: its feature file relative to tests/module-tests/, and its line there. */
 export function scenarioLocation(test: TestCase): { file: string; line: number } {
     const file = test.location.file
         .replace(/\\/g, '/')

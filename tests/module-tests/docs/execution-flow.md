@@ -280,14 +280,14 @@ Details of each report: [reporting.md](reporting.md).
 
 ## Phase 8: publishing
 
-Nothing is uploaded automatically: the reports stay in `tests/reports/`.
+Nothing is uploaded automatically: the reports stay in `tests/module-tests/reports/`.
 
 | Where | How | Why it runs |
 |---|---|---|
 | on your machine | `npm run report:html` | **npm script**: `playwright show-report reports/html` |
 | | `npm run allure:serve` (or `allure:generate` then `allure:open`) | **npm script**: the Allure command line, reading `reports/allure-results/` |
 | | open `reports/extent/index.html` or `reports/run-summary.html` in a browser | by hand: they are plain HTML files |
-| in a pipeline | publish the whole `tests/reports/` folder as the job's artifact; keep `reports/extent/` together (it may link to its screenshots folder). Use `test-execution-summary.json` or `failed-scenarios.txt` for a job summary, and `cucumber/report.json` for tools that read Cucumber JSON (Jira / Xray) | the pipeline's own steps (the repository's only workflow so far checks formatting; [running-tests.md](running-tests.md#ci) lists the commands a test workflow needs) |
+| in a pipeline | publish the whole `tests/module-tests/reports/` folder as the job's artifact; keep `reports/extent/` together (it may link to its screenshots folder). Use `test-execution-summary.json` or `failed-scenarios.txt` for a job summary, and `cucumber/report.json` for tools that read Cucumber JSON (Jira / Xray) | the pipeline's own steps (the repository's only workflow so far checks formatting; [running-tests.md](running-tests.md#ci) lists the commands a test workflow needs) |
 
 ## When something goes wrong: where the flow stops
 

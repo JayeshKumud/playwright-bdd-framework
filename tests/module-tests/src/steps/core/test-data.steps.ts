@@ -4,7 +4,7 @@ import { Keys } from '../../core/keys';
 import { Given } from '../../fixtures/test';
 
 // The folders of a scenario's test data files, the same as agentic-qa-java's TestDataSteps / TestDataSetup. The
-// folder is TEST_DATA_DIR (testdata/ by default), relative to tests/:
+// folder is TEST_DATA_DIR (testdata/ by default), relative to tests/module-tests/:
 //
 //   Given the test data is
 //     | BaseData | xyz         |     -> Keys.BASE_DATA_PATH = testdata/xyz

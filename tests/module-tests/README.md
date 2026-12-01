@@ -18,13 +18,13 @@ write a feature, steps, a page object, test data and an API client, step by step
 **Documentation** is in [docs/](docs/README.md): architecture, fixtures, hooks, shared data, and a page mapping
 every part of the Java framework to its equivalent here ([docs/java-equivalents.md](docs/java-equivalents.md)).
 
-**Everything lives in this `tests/` folder** (package.json, config, code), so the folder can be dropped into an
+**Everything lives in this `tests/module-tests/` folder** (package.json, config, code), so the folder can be dropped into an
 application repository without touching anything outside it.
 
 ## Quick start
 
 ```bash
-cd tests
+cd tests/module-tests
 npm install
 npm run browsers:install        # Chromium for Playwright, once per machine
 npm test                        # all scenarios
@@ -60,7 +60,7 @@ Settings come from `env/dev.env`, or from another file with `TEST_ENV=ci`
 ## Layout
 
 ```
-tests/
+tests/module-tests/
 ├── features/                     Gherkin, by area: ui/ api/ e2e/ windows/ (real application)
 ├── src/
 │   ├── fixtures/test.ts          test.extend: every fixture, Given/When/Then, step screenshot hook
@@ -139,6 +139,8 @@ Every function returns all matching rows; add `.first()` or `.nth(i)` for one of
 
 ## Moving into the application repository
 
-Copy this `tests/` folder to the root of the application repository, then run `cd tests && npm install`. In CI,
-run from `tests/`: `npm ci && npx playwright install --with-deps chromium && TEST_ENV=ci npm test`, then
-publish `tests/reports`.
+Copy this `module-tests/` folder into the application repository's `tests/` folder, beside the existing tests, so it
+ends up at `tests/module-tests/`. It has its own `package.json`, so the application's `package.json` and its existing
+Playwright tests are not touched. Then run `cd tests/module-tests && npm install`. In CI, run from
+`tests/module-tests/`: `npm ci && npx playwright install --with-deps chromium && TEST_ENV=ci npm test`, then publish
+`tests/module-tests/reports`.

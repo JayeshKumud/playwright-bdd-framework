@@ -2,18 +2,18 @@
 
 The code is formatted automatically by **[Prettier](https://prettier.io)**, with a layout close to
 agentic-qa-java's (IntelliJ's Java defaults): 4 spaces of indentation and lines up to 120 characters. Everyone gets
-the same layout whatever IDE they use, because the settings are files in `tests/`, not IDE settings.
+the same layout whatever IDE they use, because the settings are files in `tests/module-tests/`, not IDE settings.
 
 ## What you need
 
 | Where you work | Install | Notes |
 |---|---|---|
-| **Command line** | nothing extra: `npm install` in `tests/` | Prettier is a dev dependency in `package.json` |
+| **Command line** | nothing extra: `npm install` in `tests/module-tests/` | Prettier is a dev dependency in `package.json` |
 | **IntelliJ IDEA Ultimate / WebStorm** | nothing extra: the **Prettier** and **EditorConfig** plugins are bundled | check that both are enabled in *Settings → Plugins*; switch on "Run on save" once (below) |
 | **IntelliJ IDEA Community** | — | no JavaScript/TypeScript support, so no Prettier integration; use `npm run format` (see [intellij-setup.md](intellij-setup.md#the-ide-edition)) |
-| **VS Code** | the **Prettier - Code formatter** (`esbenp.prettier-vscode`) and **EditorConfig for VS Code** (`EditorConfig.EditorConfig`) extensions | VS Code offers both when you open `tests/` (`.vscode/extensions.json`); format on save is already switched on |
+| **VS Code** | the **Prettier - Code formatter** (`esbenp.prettier-vscode`) and **EditorConfig for VS Code** (`EditorConfig.EditorConfig`) extensions | VS Code offers both when you open `tests/module-tests/` (`.vscode/extensions.json`); format on save is already switched on |
 
-Prettier itself always comes from `tests/node_modules`, so the IDE and the command line use the same version.
+Prettier itself always comes from `tests/module-tests/node_modules`, so the IDE and the command line use the same version.
 
 ## The layout
 
@@ -31,7 +31,7 @@ where TypeScript allows them, brackets on the same line, and `(x) => ...` with b
 
 ## The settings, file by file
 
-All in `tests/`, so they travel with the folder when it is copied into an application repository.
+All in `tests/module-tests/`, so they travel with the folder when it is copied into an application repository.
 
 ### `.prettierrc.json`: how Prettier formats
 
@@ -84,8 +84,8 @@ Prettier also reads `.editorconfig`, but `.prettierrc.json` wins where both set 
 
 `extensions.json` recommends the Prettier and EditorConfig extensions, next to the Cucumber and Playwright ones.
 
-These apply when `tests/` is opened as the VS Code folder. If you open the repository root instead, copy the
-settings into the root's `.vscode/settings.json`, or open `tests/`.
+These apply when `tests/module-tests/` is opened as the VS Code folder. If you open the repository root instead, copy the
+settings into the root's `.vscode/settings.json`, or open `tests/module-tests/`.
 
 ### `package.json`: the commands
 
@@ -96,15 +96,15 @@ settings into the root's `.vscode/settings.json`, or open `tests/`.
 
 ### `.gitignore`: IDE settings stay out of git
 
-`.idea/` and `*.iml` are ignored (in the repository root and in `tests/`): they hold personal IDE settings, such as
+`.idea/` and `*.iml` are ignored (in the repository root and in `tests/module-tests/`): they hold personal IDE settings, such as
 window layout, run configurations and history. This is why IntelliJ's "Run on save" is switched on per machine,
 while the formatting rules themselves are shared through the files above.
 
 ## Setting up IntelliJ (once per machine)
 
-1. Run `npm install` in `tests/`.
+1. Run `npm install` in `tests/module-tests/`.
 2. **Settings → Languages & Frameworks → JavaScript → Prettier**: choose **Automatic Prettier configuration** and
-   tick **Run on save**. IntelliJ finds `tests/node_modules/prettier` and `tests/.prettierrc.json` by itself.
+   tick **Run on save**. IntelliJ finds `tests/module-tests/node_modules/prettier` and `tests/module-tests/.prettierrc.json` by itself.
    Check that the **Run for files** pattern includes `ts`, `js` and `json`, for example
    `**/*.{js,ts,mjs,cjs,json}`.
 3. **Settings → Editor → Code Style**: keep **Enable EditorConfig support** ticked (the default).
@@ -117,7 +117,7 @@ Check it: add a few spaces in front of a line in a `.ts` file and save. The line
 
 ## Setting up VS Code
 
-Open the `tests/` folder and install the two recommended extensions when VS Code offers them (or from the
+Open the `tests/module-tests/` folder and install the two recommended extensions when VS Code offers them (or from the
 Extensions view: `@recommended`). Nothing else: format on save is already on.
 
 ## Before a pull request
@@ -132,6 +132,6 @@ so unformatted code shows as a failed **Format check**.
 |---|---|
 | Saving does not format in IntelliJ | "Run on save" is off, or the file type is not in "Run for files" (step 2). Or `npm install` was not run, so there is no `node_modules/prettier`. |
 | IntelliJ formats with 2 spaces, then Prettier with 4 (or back and forth) | **Reformat code** is on in *Actions on Save*: switch it off (step 4). |
-| VS Code does not format on save | The Prettier extension is missing or disabled, or the open folder is the repository root, not `tests/`. |
+| VS Code does not format on save | The Prettier extension is missing or disabled, or the open folder is the repository root, not `tests/module-tests/`. |
 | A file is never formatted | It is in `.prettierignore`. `npx prettier --file-info <file>` shows whether it is ignored. |
 | `format:check` fails in a pipeline but not locally | Someone saved without format on save; run `npm run format` and commit. |

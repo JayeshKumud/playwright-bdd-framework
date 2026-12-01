@@ -55,7 +55,7 @@ export class Logger {
 type Level = 'debug' | 'info' | 'warn' | 'error';
 const ORDER: Record<Level, number> = { debug: 0, info: 1, warn: 2, error: 3 };
 
-/** Where run.log is written; Playwright starts workers in tests/, the same folder as the config. */
+/** Where run.log is written; Playwright starts workers in tests/module-tests/, the same folder as the config. */
 export const RUN_LOG = path.join(__dirname, '..', '..', 'reports', 'logs', 'run.log');
 
 /** The lines of the scenario running in this worker process (one at a time), for its report. */

@@ -19,7 +19,7 @@ switched on.
 | **Gherkin** plugin | bundled, or Marketplace | colours and checks `.feature` files: keywords, tables, doc strings, tags |
 | **Cucumber.js** plugin | Marketplace (Ultimate) | links Gherkin steps to their step definitions: highlights steps that have none, Ctrl+click from a step to its code |
 
-After installing: open the `tests/` folder (or the repository root) and run `npm install` once in the terminal or
+After installing: open the `tests/module-tests/` folder (or the repository root) and run `npm install` once in the terminal or
 from the npm tool window. Then `npx playwright install chromium` downloads the browser.
 
 ## Useful
@@ -37,15 +37,15 @@ from the npm tool window. Then `npx playwright install chromium` downloads the b
 
 The code is formatted by **Prettier** with the layout of agentic-qa-java (IntelliJ's Java defaults): 4 spaces in
 TypeScript, lines up to 120 characters, single quotes; 2 spaces in JSON and Gherkin. The settings are in
-`tests/.prettierrc.json` and `tests/.editorconfig`, so every IDE and the command line format the same way.
+`tests/module-tests/.prettierrc.json` and `tests/module-tests/.editorconfig`, so every IDE and the command line format the same way.
 `.idea/` is not in git (it holds personal settings), so switch it on once per machine:
 
-1. `npm install` in `tests/` (Prettier is a dev dependency).
+1. `npm install` in `tests/module-tests/` (Prettier is a dev dependency).
 2. **Settings → Languages & Frameworks → JavaScript → Prettier**: choose **Automatic Prettier configuration** and
-   tick **Run on save**. IntelliJ then finds `tests/node_modules/prettier` and `tests/.prettierrc.json`, and formats
+   tick **Run on save**. IntelliJ then finds `tests/module-tests/node_modules/prettier` and `tests/module-tests/.prettierrc.json`, and formats
    `.ts`, `.js` and `.json` files when you save. Markdown is left as it is (`.prettierignore`).
 3. **Settings → Editor → Code Style**: keep **Enable EditorConfig support** ticked (the default), so indentation
-   while you type follows `tests/.editorconfig`, also in `.feature` files, which Prettier does not format.
+   while you type follows `tests/module-tests/.editorconfig`, also in `.feature` files, which Prettier does not format.
 4. Optional, **Settings → Tools → Actions on Save**: tick **Optimize imports**. Leave **Reformat code** off: Prettier
    already formats, and the two formatters would fight over the same file.
 
@@ -58,7 +58,7 @@ The tests run through Playwright, not through the Cucumber.js runner: playwright
 Playwright tests (`npx bddgen`), and Playwright runs those. So use an **npm** run configuration:
 
 1. *Run → Edit Configurations → + → npm*.
-2. *package.json*: `tests/package.json`; *Command*: `run`; *Scripts*: `test` (or `test:smoke`, `test:api`, ...).
+2. *package.json*: `tests/module-tests/package.json`; *Command*: `run`; *Scripts*: `test` (or `test:smoke`, `test:api`, ...).
 3. *Arguments* for extra filters, after `--`: `-- --grep "Add a customer through the form"`.
 4. *Environment*: `TEST_ENV=dev;EXECUTION_MODE=parallel;SUITES=` and any other setting from `env/*.env`.
 
@@ -72,7 +72,7 @@ You can't put a breakpoint on a line of a `.feature` file; put it in the **step 
 
 1. `npx bddgen` once, so the generated tests are up to date (or add it as *Before launch* below).
 2. *Run → Edit Configurations → + → Node.js*:
-   - *Working directory*: the `tests` folder
+   - *Working directory*: the `tests/module-tests` folder
    - *JavaScript file*: `node_modules/@playwright/test/cli.js`
    - *Application parameters*: `test --grep "Add a customer through the form" --workers=1 --headed --timeout=0`
    - *Environment variables*: `TEST_ENV=dev` (and `PWDEBUG=1` to open the Playwright Inspector as well)
@@ -96,4 +96,4 @@ reports. See [reporting.md](reporting.md).
 | Steps are underlined as undefined in `.feature` files | the Cucumber.js plugin may not see steps made with playwright-bdd's `createBdd`; the tests are not affected. `npx bddgen` reports real missing steps (it fails on them) |
 | Ctrl+click on a step goes nowhere | the same; find the step with `npm run steps:list` or *Find in Files* on its text |
 | Breakpoints are not hit | debug with a **Node.js** configuration as above (an npm configuration started with *Run* does not attach the debugger), and run `npx bddgen` after changing features |
-| `Cannot find module` on run | run `npm install` in `tests/`, and set the working directory to `tests/` |
+| `Cannot find module` on run | run `npm install` in `tests/module-tests/`, and set the working directory to `tests/module-tests/` |
