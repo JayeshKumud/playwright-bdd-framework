@@ -1,8 +1,16 @@
 {
+  // Needed and useful extensions for this folder: docs/vscode-setup.md explains each one.
+  // VS Code offers them when tests/module-tests/ is opened; or Extensions view → filter "@recommended".
   "recommendations": [
     "CucumberOpen.cucumber-official",
     "ms-playwright.playwright",
     "esbenp.prettier-vscode",
-    "EditorConfig.EditorConfig"
-  ]
+    "EditorConfig.EditorConfig",
+    "mikestead.dotenv",
+    "usernamehw.errorlens",
+    "github.vscode-github-actions"
+  ],
+  // Other Gherkin/Cucumber extensions fight the official one over .feature files, or run cucumber-js,
+  // which does not know playwright-bdd's steps.
+  "unwantedRecommendations": ["alexkrechik.cucumberautocomplete", "nick-mandziak.vscode-cucumber-js-runner"]
 }

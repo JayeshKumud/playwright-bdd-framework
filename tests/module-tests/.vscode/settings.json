@@ -1,19 +1,43 @@
 {
+  // Cucumber (official) extension: where the features and the step definitions are, relative to this folder.
+  // It links each Gherkin step to its Given/When/Then in src/steps (Ctrl+click), and underlines steps that have none.
   "cucumber.features": ["features/**/*.feature"],
   "cucumber.glue": ["src/steps/**/*.ts", "src/fixtures/test.ts"],
+
+  // Playwright Test extension: extra environment variables for runs from the Testing view, e.g. { "TEST_ENV": "dev" }.
+  // The settings themselves come from env/*.env, as on the command line.
   "playwright.env": {},
-  "typescript.tsdk": "../../node_modules/typescript/lib",
+
+  // The generated Playwright tests (npx bddgen) and the reports: not edited, kept out of the explorer and search.
   "files.exclude": {
     ".features-gen": true
   },
+  "search.exclude": {
+    "reports/**": true,
+    "healing/fingerprints.json": true
+  },
+  "files.watcherExclude": {
+    "**/reports/**": true
+  },
+
+  // Formatting: Prettier on save, with .prettierrc.json and .editorconfig (docs/code-formatting.md).
   "editor.formatOnSave": true,
   "editor.defaultFormatter": "esbenp.prettier-vscode",
   "prettier.requireConfig": true,
+  "editor.rulers": [120],
   "[markdown]": {
     "editor.formatOnSave": false
   },
   "[feature]": {
     "editor.formatOnSave": false,
     "editor.tabSize": 2
-  }
+  },
+  "[dotenv]": {
+    "editor.formatOnSave": false
+  },
+
+  // TypeScript: imports with single quotes and without a file extension, like the existing code.
+  "typescript.preferences.quoteStyle": "single",
+  "typescript.preferences.importModuleSpecifierEnding": "minimal",
+  "typescript.updateImportsOnFileMove.enabled": "always"
 }

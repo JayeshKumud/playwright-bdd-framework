@@ -84,6 +84,7 @@ Prettier also reads `.editorconfig`, but `.prettierrc.json` wins where both set 
 | `[feature]` | `formatOnSave: false`, `tabSize: 2` | Gherkin is not formatted, indented by 2 |
 
 `extensions.json` recommends the Prettier and EditorConfig extensions, next to the Cucumber and Playwright ones.
+The other VS Code files (tasks, debugging) are explained in [vscode-setup.md](vscode-setup.md).
 
 These apply when `tests/module-tests/` is opened as the VS Code folder. If you open the repository root instead, copy the
 settings into the root's `.vscode/settings.json`, or open `tests/module-tests/`.
@@ -118,7 +119,7 @@ Check it: add a few spaces in front of a line in a `.ts` file and save. The line
 
 ## Setting up VS Code
 
-Open the `tests/module-tests/` folder and install the two recommended extensions when VS Code offers them (or from the
+Open the `tests/module-tests/` folder and install the recommended extensions when VS Code offers them (or from the
 Extensions view: `@recommended`). Nothing else: format on save is already on.
 
 ## Before a pull request
