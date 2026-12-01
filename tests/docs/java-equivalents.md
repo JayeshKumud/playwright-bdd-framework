@@ -25,9 +25,9 @@ This page lists every Java piece and what replaces it. The other pages explain e
 | Model classes + Jackson | TypeScript `type`s (`Customer`, `CustomerInput`), plain JSON | [src/api/CustomersApi.ts](../src/api/CustomersApi.ts) |
 | `BrowserPool` (one browser per thread) | Playwright's worker-scoped `browser`: one browser per **worker process**, a new context per scenario | built in |
 | Lazy `session.page()` | the `page` fixture is only created when a step or hook asks for it | built in |
-| `Pages` + `PageComponentsFactory` + `TestSession.pageComponent` | **`Pages`**, as the `pages` fixture: `pages.customers()`, `pages.customersApp()`, `await pages.price()`, `await pages.unique()`, `pages.get(Type)`; one per scenario, each page object created on first use | [page-objects.md](page-objects.md) |
+| `Pages` + `PageComponentsFactory` + `TestSession.pageComponent` | **`Pages`**, as the `pages` fixture: `pages.customers()`, `await pages.price()`, `await pages.unique()`, `pages.get(Type)`; one per scenario, each page object created on first use | [page-objects.md](page-objects.md) |
 | `PageElements` + `LocatorRepository` + `locators/*.json` | `PageElements` + `src/pages/locators/*.json` (imported, so typos in file names fail at compile time) | [locators.md](locators.md) |
-| `SmartLocator`, `Healer`, fingerprints (self-healing) | **not in this framework** | |
+| `SmartLocator`, `Healer`, `Fingerprint`, `FingerprintStore`, `HealingScorer`, `HealEvent` (self-healing) | the same classes in [`src/healing/`](../src/healing); `el.get()` returns a self-healing `Locator`; the `healer` fixture; `"heal": false` in locator files | [healing.md](healing.md) |
 | `Variables` (`${name}` in features) | [`core/variables.ts`](../src/core/variables.ts): `putVariable`, `resolve`; kept per scenario in `ScenarioState` | [unique-data.md](unique-data.md) |
 | `{unique}` in features | names are made unique per scenario by `scenarioName(...)` | [unique-data.md](unique-data.md) |
 | `UniqueData`, `BASE_UNIQUE` | `unique()`, `uniqueEmail()`, `uniqueSuffix()`, `Keys.SUFFIX` | [src/core/unique.ts](../src/core/unique.ts) |
@@ -42,7 +42,7 @@ This page lists every Java piece and what replaces it. The other pages explain e
 | `RunSummaryPlugin`, `ReportSetupPlugin`, Extent | Playwright `list` + HTML reporter, Allure, Cucumber HTML/JSON | [reporting.md](reporting.md) |
 | Screenshot and trace in `TestInitializeHooks.closeBrowser` | `windows` fixture teardown (screenshot on failure), `trace` / `video: 'retain-on-failure'` in the config | [reporting.md](reporting.md) |
 | Cleaning reports before a run (`cleanup.beforeRun`) | `scripts/clean.js`, run by `npm test` | [running-tests.md](running-tests.md#clean-results-before-each-run) |
-| — | ActiveMQ client (`mq` fixture), backend mocking (`backendMock`), popups (`windows`), grids (`GridLibrary`) | [messaging.md](messaging.md), [backend-mock.md](backend-mock.md), [page-objects.md](page-objects.md) |
+| — | popups (`windows`), grids (`GridLibrary`) | [page-objects.md](page-objects.md) |
 
 ## Same code, both ways
 
@@ -117,7 +117,7 @@ tears it down when the scenario ends, pass or fail.
 ## What is different on purpose
 
 - **No `TestSession` god object.** Each piece of scenario state is its own small fixture, so a scenario only
-  pays for what it uses: an API-only scenario never creates a page, an MQ-only scenario never starts a browser.
+  pays for what it uses: an API-only scenario never creates a page.
   `data` plays the part of `TestSession`'s store.
 - **No ThreadLocal at all.** JavaScript runs one scenario at a time per worker process, and the fixtures are
   passed into each step, so there is nothing to bind to a thread and nothing to clear.
@@ -126,12 +126,12 @@ tears it down when the scenario ends, pass or fail.
   browser context, so a login done in the GUI is also used by API calls, and the other way round. That is why
   the API client is created per scenario instead of once per run like `ApiFactory`.
 - **Parallel by processes, not threads.** Playwright runs scenarios in separate worker processes (`WORKERS`).
-  Worker-scoped fixtures (`mq`, Playwright's `browser`) are shared by the scenarios of one worker; everything
+  Worker-scoped fixtures (Playwright's `browser`) are shared by the scenarios of one worker; everything
   else is per scenario.
 
 ## Pages, steps and features
 
-Every page object, step class and feature of agentic-qa-java has its counterpart here, except self-healing.
+Every page object, step class and feature of agentic-qa-java has its counterpart here.
 
 | Java page object | Here | Locators |
 |---|---|---|
@@ -143,7 +143,6 @@ Every page object, step class and feature of agentic-qa-java has its counterpart
 | `KlmPage` | [`KlmPage`](../src/pages/KlmPage.ts), `pages.klm()` | `locators/klm.json` |
 | `GsnPage` | [`GsnPage`](../src/pages/GsnPage.ts), `pages.gsn()` | `locators/gsn.json` |
 | `CommonActions`, `SharedElements` | [`CommonActions`](../src/pages/CommonActions.ts), [`SharedElements`](../src/pages/SharedElements.ts) | `locators/common.json` |
-| — | [`CustomersAppPage`](../src/pages/CustomersAppPage.ts) (the demo frontend), `pages.customersApp()` | `locators/customers-app.json` |
 
 | Java step class | Here |
 |---|---|
@@ -154,37 +153,31 @@ Every page object, step class and feature of agentic-qa-java has its counterpart
 | `WindowSteps` | [`steps/ui/windows.steps.ts`](../src/steps/ui/windows.steps.ts) |
 | `CommonSteps` | [`steps/ui/common.steps.ts`](../src/steps/ui/common.steps.ts) (also sign in, and the hooks that skip real-app scenarios) |
 | `HomeSteps` | [`steps/ui/home.steps.ts`](../src/steps/ui/home.steps.ts) (also the KLM and GSN GUIs) |
-| `MqSteps` | [`steps/mq/queue.steps.ts`](../src/steps/mq/queue.steps.ts) (same wording); [`messaging.steps.ts`](../src/steps/mq/messaging.steps.ts) adds topics and JSON fields |
 | `ZoneSteps` | [`steps/core/zone.steps.ts`](../src/steps/core/zone.steps.ts) |
-| `UniqueSteps` + `BackUniqueTransit` | [`steps/core/unique.steps.ts`](../src/steps/core/unique.steps.ts) + [`helpers/BackUniqueTransit.ts`](../src/helpers/BackUniqueTransit.ts) |
 | `TestDataSteps` + `TestDataSetup` | [`steps/core/test-data.steps.ts`](../src/steps/core/test-data.steps.ts) |
-| — | [`steps/e2e/customer-events.steps.ts`](../src/steps/e2e/customer-events.steps.ts): GUI + API + MQ |
 
 | Java feature | Here | Runs against |
 |---|---|---|
 | `api/customers_api.feature` | `features/api/customers_api.feature` | sample app |
-| `api/back_unique_transit.feature` | `features/api/back_unique_transit.feature` | nothing (in memory) |
 | `api/zone_id.feature` | `features/api/zone_id.feature` | nothing (in memory) |
-| `api/mq.feature` | `features/mq/mq_queue.feature` (own queue per scenario, so parallel) | ActiveMQ |
 | `ui/customers_page.feature` | `features/ui/customers_page.feature` | sample app |
-| `e2e/customer_journey.feature` | `features/e2e/customer_journey.feature` | sample app (+ ActiveMQ for `@mq`) |
+| `e2e/customer_journey.feature` | `features/e2e/customer_journey.feature` | sample app |
 | `windows/windows.feature` | `features/windows/windows.feature` | real application (`REAL_APP=true`) |
 | `windows/grid.feature` | `features/windows/grid.feature` | real application (`REAL_APP=true`) |
-| `ui/self_healing.feature` | — (no self-healing) | |
+| `ui/self_healing.feature` | `features/ui/self_healing.feature` (+ [`healing.steps.ts`](../src/steps/ui/healing.steps.ts)) | sample app |
 | — | `features/windows/home_login.feature`: roles, log out, sign in | real application (`REAL_APP=true`) |
 | — | `features/windows/klm_gsn.feature` | KLM / GSN GUIs (`KLM_URL`, `GSN_URL`) |
-| — | `features/e2e/customer_events.feature`: GUI, API and ActiveMQ in one scenario | sample app + ActiveMQ |
-| — | `features/mq/messaging.feature`, `features/ui/frontend_mocked_backend.feature` | ActiveMQ; demo frontend |
 
 The `@PRGBATR-` tags are kept on the scenarios ported from Java, so results can be matched to the same Jira test
-cases. Java's `@Parallel` / `@Sequential` are not needed: every scenario uses its own data and queues.
+cases. Java's `@Parallel` / `@Sequential` are not needed: every scenario uses its own data.
 
 ## What the Java framework has that this one does not
 
 | Java feature | Status here |
 |---|---|
-| Self-healing locators (`SmartLocator`, `Healer`, `healing/fingerprints.json`) | not built; locators fail with Playwright's normal error |
 | `{unique}` in feature files | not built; steps make names unique with `scenarioName(...)` |
 | `job_summary.py` (GitHub job summary) | not built; `reports/run-summary.json` has the data for one |
 | `TestSession.current()` for code outside steps | not needed; see [explanation.md](explanation.md#q5-is-there-an-equivalent-of-testsessioncurrent) |
+| `MqSteps` and `api/mq.feature` (ActiveMQ) | removed; no messaging client or steps |
+| `UniqueSteps`, `BackUniqueTransit` and `api/back_unique_transit.feature` | removed |
 | A `tests.yml` CI workflow | not in this repository; the commands are in [running-tests.md](running-tests.md#ci) |

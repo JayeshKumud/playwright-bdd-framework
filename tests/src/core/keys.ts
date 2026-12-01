@@ -1,8 +1,6 @@
 import { APIResponse } from '@playwright/test';
 import { Customer } from '../api/model/Customer';
-import type { Unique } from '../helpers/BackUniqueTransit';
 import type { RequestTemplate } from './RequestTemplate';
-import { ReceivedMessage, Subscription } from '../mq/MessageClient';
 import { DataKey, ScenarioState } from './ScenarioState';
 import { uniqueSuffix } from './unique';
 
@@ -14,20 +12,10 @@ export const Keys = {
   CUSTOMER: DataKey.of<Customer>('customer'),
   /** The last API response, for status and body checks. */
   RESPONSE: DataKey.of<APIResponse>('last API response'),
-  /** Queue and topic names the scenario created, by the name used in the feature: "orders" -> "orders.3f9c2a1b". */
-  DESTINATIONS: DataKey.of<Map<string, string>>('queues and topics'),
-  /** The last message read from a queue or topic. */
-  MESSAGE: DataKey.of<ReceivedMessage>('last message'),
-  /** Open topic subscriptions, by the name used in the feature. */
-  SUBSCRIPTIONS: DataKey.of<Map<string, Subscription>>('topic subscriptions'),
-  /** The messages the last browse or read-all step returned, oldest first. */
-  MESSAGES: DataKey.of<ReceivedMessage[]>('last messages'),
   /** The name tag shared by the customers of "{int} customers share a unique name tag". */
   NAME_TAG: DataKey.of<string>('customer name tag'),
   /** The scenario's zone id ("a unique zone id is set"). */
   ZONE_ID: DataKey.of<number>('zone id'),
-  /** Uniques stored by their base name ("the unique "U1" has registration id ..."), read by BackUniqueTransit. */
-  BASE_UNIQUES: DataKey.of<Map<string, Unique>>('base uniques'),
   /** The JSON request the scenario loaded from a template and is changing (core/RequestTemplate.ts). */
   REQUEST: DataKey.of<RequestTemplate>('request'),
   /** The customers the scenario created from a request (a batch). */

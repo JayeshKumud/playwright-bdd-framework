@@ -50,7 +50,7 @@ sequenceDiagram
         W-->>R: onTestEnd: result, steps, attachments  (Playwright)
     end
     M->>W: then the strict @Sequential scenarios, one at a time  (config: teardown project)
-    W->>W: worker ends: mq connection and browser closed  (Playwright: worker fixtures)
+    W->>W: worker ends: browser closed  (Playwright: worker fixtures)
     M->>R: onEnd: every report is written  (Playwright)
     R-->>N: [REPORT] lines in the console  (SummaryReporter)
 ```
@@ -100,7 +100,6 @@ ends:
 | Worker fixture | Created when | Closed when | Why it runs |
 |---|---|---|---|
 | `browser` | the first scenario that needs a page or an API client | the worker ends | **Playwright**'s own fixture; created because `context` needs it |
-| `mq` (ActiveMQ connection) | the first scenario with an MQ step | the worker ends (`client.close()`) | **fixture** with `scope: 'worker'` in `fixtures/test.ts`; created because a step asks for `mq` |
 
 ## Phase 4: one scenario, start to end
 
@@ -123,7 +122,7 @@ Two consequences:
 
 - **Fixtures are created per scenario, not per step.** `bddgen` wrote the fixtures of all a scenario's steps into
   its test (look at a file in `.features-gen/`), so they exist before the first step. A scenario whose steps never
-  ask for `pages` never opens a browser page; one that asks for `mq` in its last step connects before its first.
+  ask for `pages` never opens a browser page; one that asks for `customersApi` only in its last step still creates the browser context before its first.
 - **A failing step stops the scenario** (**Playwright**: the test function throws). The remaining steps are
   reported as skipped. Stages 6 to 8 still run, so the clean-up and the failure screenshot still happen.
 
@@ -145,10 +144,8 @@ flowchart LR
     apiLog --> customersApi
     context --> api
     apiLog --> api
-    context --> backendMock
     data
     cleanup
-    mq["mq (worker)"]
 ```
 
 So `customersApi` deletes its customers **before** the context closes (the deletes still have the scenario's
@@ -169,8 +166,6 @@ flowchart LR
     S -->|API| A["customersApi / api"]
     A --> L["apiLog + run log"]
     A --> H["HTTP, on the scenario's context"]
-    S -->|MQ| Q["mq: AmqpMessageClient"]
-    Q --> Br["ActiveMQ"]
     S -->|test data| T["RequestTemplate<br/>testdata/requests/*.json"]
     S -->|checks| X["expect(...)"]
 ```
@@ -183,7 +178,6 @@ flowchart LR
 | **Scenario state** (`data`) | created empty with the scenario, filled by the steps | **fixture** (created), **called by** the steps (`put` / `get`) | `data.put(Keys.X, ...)` in one step, `data.get(Keys.X)` in the next ([keys.md](keys.md)) |
 | **Unique names** | the first time a step calls `scenarioName(...)` or uses `{unique}` | **called by** the step | one suffix per scenario ([unique-data.md](unique-data.md)) |
 | **API calls** | at the step | **called by** the step; the client **calls** `apiLog.record(...)` | each call goes to `apiLog` (for the report) and to the run log |
-| **MQ messages** | at the step | **called by** the step; the connection itself is the `mq` **fixture** | |
 | **Log lines** | whenever code calls `log.info(...)` | **called by** that code; the logger writes to the file and the scenario's log | to `reports/logs/run.log`, the console and this scenario's log |
 | **Attachments** | `AfterStep` (a screenshot), the tear-downs (evidence) | **hook** and **fixture** tear-downs call `testInfo.attach(...)` | kept with the result, written by the reporters at the end |
 
@@ -234,8 +228,8 @@ after `await use(...)`)
 | 7 | `scenarioLog` | logs `PASSED` / `FAILED` (with the error), attaches the scenario's log as `log` | **fixture** code; last, because it was created first |
 
 Then the result goes to the reporters (**Playwright**). If the scenario **passed**, the worker takes the next
-scenario and `browser` and `mq` stay open for it. If it **failed**, Playwright shuts that worker down (closing `mq`
-and the browser) and starts a new one for the next scenarios, so nothing a failed scenario left behind reaches
+scenario and `browser` stays open for it. If it **failed**, Playwright shuts that worker down (closing the
+browser) and starts a new one for the next scenarios, so nothing a failed scenario left behind reaches
 another one (**Playwright**, out of the box).
 
 ## Phase 6: the order of scenarios

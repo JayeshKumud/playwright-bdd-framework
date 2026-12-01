@@ -9,7 +9,7 @@ const log = Logger.of(__filename);
 
 /**
  * Which window a scenario is on. It has no browser of its own, so hooks can ask for it without starting one:
- * `current` stays undefined in API- and MQ-only scenarios.
+ * `current` stays undefined in API-only scenarios.
  */
 export class UiState {
   current?: Page;

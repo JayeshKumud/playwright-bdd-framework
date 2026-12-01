@@ -18,8 +18,8 @@ export class DataKey<T> {
 }
 
 /**
- * The state one scenario builds up step by step and its steps share (GUI, API and MQ steps alike): the customer it
- * created, the last response, the message it read. Steps get it as the `data` fixture. One instance per scenario,
+ * The state one scenario builds up step by step and its steps share (GUI and API steps alike): the customer it
+ * created, the last response, the request it is building. Steps get it as the `data` fixture. One instance per scenario,
  * thrown away when it ends, so parallel scenarios never see each other's state. (Not the test data files in
  * testdata/: those are read by RequestTemplate.)
  */

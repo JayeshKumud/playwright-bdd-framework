@@ -77,6 +77,8 @@ export default class SummaryReporter implements Reporter {
 
     const parts = [`${totals.passed} passed`, `${totals.failed} failed`, `${totals.skipped} skipped`];
     if (totals.flaky) parts.push(`${totals.flaky} flaky`);
+    const healed = scenarios.reduce((n, s) => n + s.heals.length, 0);
+    if (healed) parts.push(`${healed} locator(s) healed (reports/healing/healing-report.html)`);
     console.log(
       `[REPORT] ${totals.total} scenarios: ${parts.join(', ')} in ${duration(run.durationMs)}. ` +
         `Summary: ${path.join(this.dir, 'run-summary.html')} | Extent: ${path.join(this.dir, 'extent', 'index.html')}`,
@@ -109,6 +111,7 @@ function sequentialCost(run: RunResult): string | undefined {
 function withoutImages(run: RunResult): unknown {
   return {
     ...run,
+    heals: run.scenarios.reduce((n, s) => n + s.heals.length, 0),
     scenarios: run.scenarios.map(({ images, steps, ...s }) => ({
       ...s,
       screenshots: images.length + steps.reduce((n, st) => n + st.images.length, 0),
@@ -126,7 +129,7 @@ function page(run: RunResult): string {
   <td><span class="badge ${s.status}">${s.status}</span></td>
   <td>${html(s.testId)}</td>
   <td>${html(s.feature)}<div class="muted">${html(s.file)}:${s.line}</div></td>
-  <td>${html(s.title)}${s.error ? `<pre>${html(s.error)}</pre>` : ''}${s.images
+  <td>${html(s.title)}${s.heals.length ? ` <span class="chip" title="${html(s.heals.map((h) => `${h.description}: ${h.oldSelector} -> ${h.newSelector}`).join('\n'))}">healed ${s.heals.length}</span>` : ''}${s.error ? `<pre>${html(s.error)}</pre>` : ''}${s.images
         .map((i) => `<img src="${i.src}" alt="${html(i.name)}" title="${html(i.name)}">`)
         .join('')}</td>
   <td>${html(s.project)}</td>
@@ -134,6 +137,18 @@ function page(run: RunResult): string {
 </tr>`,
     )
     .join('\n');
+  const heals = run.scenarios.flatMap((s) => s.heals.map((h) => ({ ...h, scenario: s.title, location: `${s.file}:${s.line}` })));
+  const healRows = heals
+    .map(
+      (h) => `<tr><td>${html(h.description)}<div class="muted">${html(h.file)}</div></td><td><code>${html(h.oldSelector)}</code> → <code>${html(h.newSelector)}</code></td>
+  <td class="num">${h.score.toFixed(2)} <span class="muted">vs ${h.runnerUp.toFixed(2)}</span></td><td>${html(h.scenario)}<div class="muted">${html(h.location)}</div></td></tr>`,
+    )
+    .join('\n');
+  const healSection = heals.length
+    ? `<h2>Healed locators</h2>
+<p class="muted">Selectors that found nothing; the test used the element on the right. Update the locator file. Details: <a href="healing/healing-report.html">healing report</a>.</p>
+<table><thead><tr><th>Element</th><th>Selector</th><th>Score</th><th>Scenario</th></tr></thead><tbody>${healRows}</tbody></table>`
+    : '';
   const env = Object.entries(run.environment)
     .map(([k, v]) => `<tr><th>${html(k)}</th><td>${html(v)}</td></tr>`)
     .join('');
@@ -153,6 +168,9 @@ function page(run: RunResult): string {
   pre { white-space: pre-wrap; background: #fff8f8; border: 1px solid #ffcecb; padding: 8px; font-size: 12px; max-height: 240px; overflow: auto; }
   img { max-width: 320px; display: block; margin-top: 6px; border: 1px solid #d0d7de; }
   .env { width: auto; margin-bottom: 16px; } .env th { font-weight: 500; color: #656d76; }
+  h2 { font-size: 16px; margin: 24px 0 8px; } .healed b { color: #9a6700; }
+  .chip { background: #fff8c5; color: #9a6700; border: 1px solid #d4a72c; border-radius: 10px; padding: 0 6px; font-size: 11px; white-space: nowrap; }
+  code { font: 12px ui-monospace, Consolas, monospace; background: #f6f8fa; padding: 1px 4px; border-radius: 4px; }
 </style></head><body>
 <h1>Run summary</h1>
 <div class="muted">${html(run.startTime.toLocaleString())} · ${duration(run.durationMs)} · result: ${html(run.status)}</div>
@@ -163,11 +181,13 @@ function page(run: RunResult): string {
   <div class="card skipped"><b>${totals.skipped}</b>skipped</div>
   <div class="card flaky"><b>${totals.flaky}</b>flaky</div>
   <div class="card"><b>${rate}%</b>pass rate (run scenarios)</div>
+  <div class="card healed"><b>${heals.length}</b>locators healed</div>
 </div>
 <table class="env">${env}</table>
 <table><thead><tr><th>Status</th><th>Test id</th><th>Feature</th><th>Scenario</th><th>Project</th><th>Time</th></tr></thead>
 <tbody>
 ${rows}
 </tbody></table>
+${healSection}
 </body></html>`;
 }

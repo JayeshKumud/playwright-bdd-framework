@@ -42,7 +42,7 @@ export default defineConfig({
         categories: [
           { name: 'Failed checks', messageRegex: '.*(expect|toBe|toHave|toEqual|toMatch|toContain).*', matchedStatuses: ['failed'] },
           { name: 'Timeouts', messageRegex: '.*(Timeout|timed out|exceeded).*', matchedStatuses: ['failed', 'broken'] },
-          { name: 'Not reachable (app, broker)', messageRegex: '.*(ECONNREFUSED|Cannot connect|net::ERR).*', matchedStatuses: ['failed', 'broken'] },
+          { name: 'Not reachable (app)', messageRegex: '.*(ECONNREFUSED|Cannot connect|net::ERR).*', matchedStatuses: ['failed', 'broken'] },
           { name: 'Skipped (needs the real application)', matchedStatuses: ['skipped'] },
         ],
       },
@@ -52,6 +52,8 @@ export default defineConfig({
     // the Extent-style report and the run summary, the same as agentic-qa-java's (src/reporting/)
     ['./src/reporting/ExtentReporter.ts', { outputFile: 'reports/extent/index.html', title: 'Playwright BDD - test report', embedScreenshotsUpToMb: env.reportEmbedScreenshotsMb }],
     ['./src/reporting/SummaryReporter.ts', { outputDir: 'reports', embedScreenshotsUpToMb: env.reportEmbedScreenshotsMb }],
+    // the self-healing report (reports/healing/) and the baseline update (healing/fingerprints.json), docs/healing.md
+    ['./src/reporting/HealingReporter.ts'],
   ],
   use: {
     baseURL: env.baseUrl,

@@ -132,12 +132,13 @@ ${st.error ? `<pre class="error">${html(st.error)}</pre>` : ''}${st.images.map((
     )
     .join('');
   return `<details class="test ${s.status}" data-status="${s.status}" data-name="${html(`${s.title} ${s.feature} ${s.tags.join(' ')}`.toLowerCase())}">
-<summary><span class="badge ${s.status}">${s.status}</span><span class="t-title">${html(s.title)}</span><span class="time">${duration(s.durationMs)}</span></summary>
+<summary><span class="badge ${s.status}">${s.status}</span><span class="t-title">${html(s.title)}</span>${s.heals.length ? `<span class="healed">healed ${s.heals.length}</span>` : ''}<span class="time">${duration(s.durationMs)}</span></summary>
 <div class="body">
   <div class="muted">${html(s.feature)} · ${html(s.file)}:${s.line} · ${html(s.project)} · started ${html(new Date(s.startTime).toLocaleTimeString())}${s.retries ? ` · retry ${s.retries}` : ''}</div>
   <div class="tags">${s.tags.map((t) => `<span class="tag">${html(t)}</span>`).join('')}</div>
   ${s.error && !s.steps.some((st) => st.error) ? `<pre class="error">${html(s.error)}</pre>` : ''}
   <ol class="steps">${steps}</ol>
+  ${s.heals.length ? `<div class="heals"><h4>Locators healed - update the locator file</h4><ul>${s.heals.map((h) => `<li><b>${html(h.description)}</b> <span class="muted">(${html(h.file)})</span>: <code>${html(h.oldSelector)}</code> → <code>${html(h.newSelector)}</code> <span class="muted">score ${h.score.toFixed(2)}, runner-up ${h.runnerUp.toFixed(2)}</span></li>`).join('')}</ul></div>` : ''}
   ${s.images.length ? `<h4>Screenshots</h4>${s.images.map((i) => `<figure><img class="shot" src="${i.src}" alt="${html(i.name)}"><figcaption>${html(i.name)}</figcaption></figure>`).join('')}` : ''}
   ${s.log ? `<details class="log"><summary>Log</summary><pre>${html(s.log)}</pre></details>` : ''}
 </div></details>`;
@@ -231,6 +232,8 @@ details.test > summary { padding: 10px 14px; cursor: pointer; display: flex; gap
 .t-title { flex: 1; font-weight: 500; } .time { color: #6b7585; font-size: 12px; white-space: nowrap; }
 .badge { font-size: 10px; font-weight: 700; text-transform: uppercase; padding: 2px 7px; border-radius: 10px; color: #fff; background: #8a94a6; }
 .badge.passed { background: ${COLORS.passed}; } .badge.failed { background: ${COLORS.failed}; } .badge.flaky { background: ${COLORS.flaky}; }
+.healed { font-size: 10px; font-weight: 700; text-transform: uppercase; padding: 2px 7px; border-radius: 10px; color: #7a5200; background: #fff1c2; margin-right: 8px; }
+.heals { border: 1px solid #f0d58a; background: #fffbea; border-radius: 6px; padding: 4px 12px; margin: 8px 0; } .heals h4 { margin: 6px 0; } .heals ul { margin: 4px 0 6px; padding-left: 18px; }
 .body { padding: 0 14px 14px; } .tags { margin: 6px 0; } .tag { display: inline-block; background: #eef1f6; border-radius: 4px; padding: 1px 6px; margin: 0 4px 4px 0; font-size: 12px; }
 ol.steps { list-style: none; padding: 0; margin: 10px 0; }
 .step { padding: 6px 8px; border-bottom: 1px solid #f0f2f5; } .step .icon { display: inline-block; width: 18px; font-weight: 700; }

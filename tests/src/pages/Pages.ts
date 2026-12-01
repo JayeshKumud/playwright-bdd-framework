@@ -1,5 +1,4 @@
 import { Page } from '@playwright/test';
-import { CustomersAppPage } from './CustomersAppPage';
 import { CustomersPage } from './CustomersPage';
 import { GsnPage } from './GsnPage';
 import { HomePage } from './HomePage';
@@ -53,11 +52,6 @@ export class Pages {
   /** @return the customers page, on the scenario's first window */
   customers(): CustomersPage {
     return this.get(CustomersPage, this.windows.first);
-  }
-
-  /** @return the customers app (the demo frontend), on the scenario's first window */
-  customersApp(): CustomersAppPage {
-    return this.get(CustomersAppPage, this.windows.first);
   }
 
   /**

@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import type { FullConfig, Suite, TestCase, TestResult, TestStep } from '@playwright/test/reporter';
 import { env } from '../config/env';
+import { HealEvent, HEALS_ATTACHMENT } from '../healing/HealEvent';
 
 /**
  * The results of a run in the shape the framework's own reports need (ExtentReporter, SummaryReporter): one entry
@@ -107,6 +108,8 @@ export interface ScenarioResult {
   /** Screenshots not taken in a step: the failure screenshot of the current window. */
   images: Image[];
   log?: string;
+  /** Locators healed in the scenario (src/healing/), oldest first. */
+  heals: HealEvent[];
 }
 
 export interface RunResult {
@@ -174,12 +177,12 @@ export class ResultCollector {
     });
     markNotRun(steps);
     const log = attachments.find((a) => a.name === 'log');
-    const file = test.location.file.replace(/\\/g, '/').replace(/^.*\/\.features-gen\//, '').replace(/\.spec\.js$/, '');
+    const { file, line } = scenarioLocation(test);
     this.byTest.set(test, {
       testId: test.tags.find((t) => /^@PRGBATR-\d+/i.test(t))?.slice(1) ?? test.title,
       feature,
       file,
-      line: scenarioLine(file, test.title) ?? test.location.line,
+      line,
       title: test.title,
       project,
       tags: [...test.tags],
@@ -191,6 +194,7 @@ export class ResultCollector {
       steps,
       images: this.images(unclaimed),
       log: log ? text(log) : undefined,
+      heals: heals(result),
     });
   }
 
@@ -262,6 +266,23 @@ function markNotRun(steps: StepResult[]): void {
 }
 
 type Attachment = TestResult['attachments'][number];
+
+/** The heals of a test result, from the attachment the `healer` fixture adds; [] when nothing healed. */
+export function heals(result: TestResult): HealEvent[] {
+  const attachment = result.attachments.find((a) => a.name === HEALS_ATTACHMENT);
+  if (!attachment) return [];
+  try {
+    return JSON.parse(text(attachment)) as HealEvent[];
+  } catch {
+    return [];
+  }
+}
+
+/** Where a test's scenario is: its feature file relative to tests/, and its line there. */
+export function scenarioLocation(test: TestCase): { file: string; line: number } {
+  const file = test.location.file.replace(/\\/g, '/').replace(/^.*\/\.features-gen\//, '').replace(/\.spec\.js$/, '');
+  return { file, line: scenarioLine(file, test.title) ?? test.location.line };
+}
 
 /** Every image of a run, for {@link ImageStore.inline}. */
 export function allImages(run: RunResult): Image[] {

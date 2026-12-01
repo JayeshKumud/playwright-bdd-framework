@@ -52,12 +52,11 @@ declared once in `Keys`.
 
 | Key | Type | Written by | Read by |
 |---|---|---|---|
-| `SUFFIX` | `string` | `suffixOf(data)`, on first use | `scenarioName`, search steps, queue names |
+| `SUFFIX` | `string` | `suffixOf(data)`, on first use | `scenarioName`, search steps |
 | `CUSTOMER` | `Customer` | `Given a customer named {string} exists`, `I create a customer ... through the API`, `I add a customer named {string} through the form`, `I change the status ...` | every "that customer" step, API or GUI |
 | `RESPONSE` | `APIResponse` | every API step that checks a status | `Then the API responds with status {int}`, response checks |
-| `DESTINATIONS` | `Map<string, string>` | `Given a new queue/topic {string}` | every MQ step, to find the real queue name |
-| `MESSAGE` | `ReceivedMessage` | every "read a message" step | `the message text/field/property ...` |
-| `SUBSCRIPTIONS` | `Map<string, Subscription>` | `Given I subscribe to topic {string}` | `the subscription to topic ... receives ...` |
+| `REQUEST` | `RequestTemplate` | `I load the "..." request template` | the steps that change, check and send the request |
+| `VARIABLES` | `Map<string, string>` | `putVariable(data, ...)`, e.g. `I save the zone id as {string}` | every `${name}` in a feature ([request-templates.md](request-templates.md)) |
 
 ## Kinds of values
 
@@ -83,17 +82,17 @@ const ids = data.find(Keys.ORDER_IDS) ?? [];         // [] if no step added any
 
 ### Values looked up by name (a map)
 
-There is no map helper; create the map on first use with `find ?? put`, as the MQ steps do:
+There is no map helper; create the map on first use with `find ?? put`, as `core/variables.ts` does:
 
 ```ts
-DESTINATIONS: DataKey.of<Map<string, string>>('queues and topics'),
+VARIABLES: DataKey.of<Map<string, string>>('variables'),
 
-const names = data.find(Keys.DESTINATIONS) ?? data.put(Keys.DESTINATIONS, new Map());
-names.set('queue:orders', 'qa.orders.3f9c2a1b');
+const variables = data.find(Keys.VARIABLES) ?? data.put(Keys.VARIABLES, new Map());
+variables.set('firstZone', '4711');
 ```
 
 `get`, `find` and `add` return the stored object itself, not a copy. Changing a list or map you read changes
-what later steps see, which is what the MQ steps rely on.
+what later steps see, which is what `${variables}` rely on.
 
 ## Why there is no `clear()`
 

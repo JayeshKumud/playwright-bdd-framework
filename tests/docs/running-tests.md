@@ -7,7 +7,7 @@ All commands run in the `tests/` folder.
 ```bash
 npm install && npm run browsers:install        # once per machine
 npm test                                       # every scenario, dev environment
-npm run test:api                               # one tag: test:ui, test:api, test:mq, test:e2e, test:mock, test:smoke
+npm run test:api                               # one tag: test:ui, test:api, test:e2e, test:smoke
 TAGS="@api and not @smoke" npm test             # a Cucumber tag expression (PowerShell: $env:TAGS='...')
 npm test -- --grep "@api" --grep-invert "@smoke"   # the same with Playwright's --grep
 npm test -- --grep "Create a customer"         # by scenario name
@@ -66,7 +66,7 @@ Highest priority first:
 | `WORKERS` | 4 | 2 | scenarios at a time |
 | `RETRIES` | 0 | 1 | retries of a failed scenario |
 | `SCREENSHOT_EVERY_STEP` | `true` | `true` | screenshot after each GUI step |
-| `MQ_*` | local broker | local broker | see [messaging.md](messaging.md#broker-settings) |
+| `HEALING_*` | on, baseline updated | on, baseline not updated | self-healing locators, see [healing.md](healing.md#configuration) |
 
 A required setting that is missing fails at start-up with
 `Setting BASE_URL is missing: add it to env/dev.env or set it as an environment variable`. A number that is not
@@ -78,7 +78,7 @@ a whole number fails the same way.
 import { env } from '../config/env';
 
 env.baseUrl;            // typed: string
-env.mq.receiveTimeoutMs; // typed: number
+env.workers;            // typed: number
 ```
 
 `env` is the Java framework's `Settings`, and `env/<name>.env` its `config/env/<name>.properties`. There is no
@@ -118,8 +118,8 @@ What is shared between scenarios:
 
 | Scope | What |
 |---|---|
-| per scenario | browser context, pages, `data`, `cleanup`, API clients, mocks |
-| per worker | the browser process, the `mq` connection |
+| per scenario | browser context, pages, `data`, `cleanup`, API clients |
+| per worker | the browser process |
 | per run | nothing, unless you add `globalSetup` (see [hooks.md](hooks.md#once-per-worker-or-once-per-run)) |
 
 ## Tags
@@ -146,7 +146,7 @@ a scenario name; for combinations, prefer `TAGS`:
 |---|---|---|
 | `@api` | `TAGS=@api` | `--grep @api` |
 | `@api and @smoke` | `TAGS="@api and @smoke"` | `--grep "(?=.*@api)(?=.*@smoke)"` |
-| `@api or @mq` | `TAGS="@api or @mq"` | `--grep "@api\|@mq"` |
+| `@api or @ui` | `TAGS="@api or @ui"` | `--grep "@api\|@ui"` |
 | `not @slow` | `TAGS="not @slow"` | `--grep-invert @slow` |
 
 `--grep "@api and not @smoke"` matches nothing: `--grep` looks for that text as it is. `TAGS` and `--grep` can be
@@ -226,12 +226,9 @@ TEST_ENV=ci npm test
 ```
 
 Then publish `tests/reports` (HTML, Cucumber and Allure results, plus traces and videos of failures in
-`reports/test-results`). `@mq` scenarios need a broker reachable from the job,
-or run without them: `npm test -- --grep-invert @mq`.
+`reports/test-results`).
 
 ## Prerequisites
 
 - **The app under test** on `BASE_URL`. For the examples: `sample-target-app`,
   `uv run uvicorn app.main:app --port 8000`.
-- **A broker** for `@mq`: `npm run mq:start` (Docker) or your own ActiveMQ with AMQP on.
-- `@mock` scenarios need neither.

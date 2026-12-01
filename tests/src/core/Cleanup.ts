@@ -3,7 +3,7 @@ import { Logger } from './log';
 const log = Logger.of(__filename);
 
 /**
- * Clean-up actions a scenario registers while it creates data (a customer, a queue message, ...). They run after
+ * Clean-up actions a scenario registers while it creates data (a customer, a file, ...). They run after
  * the scenario, newest first, whether it passed or failed. A failing action is reported and the others still run,
  * so clean-up never hides the real test result.
  *

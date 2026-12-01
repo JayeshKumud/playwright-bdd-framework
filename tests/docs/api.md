@@ -175,7 +175,7 @@ own `request.newContext({ baseURL })`. Note that a new request context does **no
 
 - **API-only scenarios don't open a page.** `customersApi` needs `context`, so a browser context is created,
   but no page is opened and nothing is rendered.
-- **Routing doesn't affect API calls.** `backendMock` routes the browser's traffic; `context.request` calls go
-  to the real backend. See [backend-mock.md](backend-mock.md).
+- **Routing doesn't affect API calls.** `page.route(...)` only intercepts the browser's traffic;
+  `context.request` calls always go to the real backend.
 - **Test the API's errors with `...Response` methods.** `create` would fail the step on a 422 before your
   `Then` could check it.

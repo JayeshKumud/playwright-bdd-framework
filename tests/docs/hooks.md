@@ -14,13 +14,12 @@ The Java framework does its set-up and clean-up in `TestInitializeHooks` and `Se
 |---|---|---|
 | `@Before(order = 1) bindSession`: name the session, bind it to the thread | nothing: fixtures are passed in, there is no thread to bind | — |
 | browser context started lazily by `session.page()` | the `page` / `context` fixture, created on first use | built in |
-| `@After` attach heal events | — (no self-healing) | — |
+| `@After` attach heal events | `healer` fixture tear-down: `self-healing` attachments, and the element lookups when the scenario failed | fixture |
 | `@After` screenshot on failure | `windows` fixture tear-down: full-page screenshot of the **current** window | fixture |
 | screenshot after each step | `AfterStep` hook in `fixtures/test.ts` (`SCREENSHOT_EVERY_STEP`) | hook |
 | `@After(order = 4) closeBrowser`: stop tracing, save trace if failed, close context | `trace: 'retain-on-failure'`, `video: 'retain-on-failure'` in `playwright.config.ts`; Playwright closes the context | built in |
 | `@After(order = 2)` `ServiceCleanup`: delete what the scenario created | `customersApi` tear-down (tracked customers), `cleanup` tear-down (any action) | fixture |
 | API calls attached on failure | `apiLog` tear-down | fixture |
-| MQ connection closed at the end | `mq` worker fixture tear-down | fixture |
 
 ## The hooks
 
@@ -39,7 +38,7 @@ export const { Given, When, Then, Step, Before, After, BeforeStep, AfterStep } =
 | `After` (alias `AfterScenario`) | after the last step of each scenario, **before** fixture tear-down | any fixture | `@After` |
 | `BeforeStep` | before every step | any fixture, `$step` | `@BeforeStep` |
 | `AfterStep` | after every step | any fixture, `$step` | `@AfterStep` |
-| `BeforeAll` (alias `BeforeWorker`) | once per **worker process**, before its first scenario | worker fixtures only (`mq`, `browser`, ...) | `@BeforeAll` |
+| `BeforeAll` (alias `BeforeWorker`) | once per **worker process**, before its first scenario | worker fixtures only (`browser`, ...) | `@BeforeAll` |
 | `AfterAll` (alias `AfterWorker`) | once per worker process, after its last scenario | worker fixtures only | `@AfterAll` |
 
 Under the hood `Before` / `After` are Playwright `test.beforeEach` / `test.afterEach`, and `BeforeAll` /
@@ -50,7 +49,7 @@ Under the hood `Before` / `After` are Playwright `test.beforeEach` / `test.after
 ```ts
 /**
  * After every step: a screenshot of the window the scenario is on (not always the first window), when
- * SCREENSHOT_EVERY_STEP is on and the scenario has opened a page. API and MQ steps before any page get none.
+ * SCREENSHOT_EVERY_STEP is on and the scenario has opened a page. API steps before any page get none.
  */
 AfterStep(async ({ ui, $testInfo, $step }) => {
   if (!env.screenshotEveryStep || !ui.current || ui.current.isClosed()) return;
@@ -60,7 +59,7 @@ AfterStep(async ({ ui, $testInfo, $step }) => {
 });
 ```
 
-It asks for `ui`, not `page`: asking for `page` would open a browser in every API and MQ scenario.
+It asks for `ui`, not `page`: asking for `page` would open a browser in every API scenario.
 
 ## Writing a hook
 
@@ -83,7 +82,7 @@ After({ name: 'log out', timeout: 10_000 }, async ({ page }) => {
 });
 
 // once per worker (export BeforeAll from fixtures/test.ts first)
-BeforeAll(async ({ mq }) => {
+BeforeAll(async ({ browser }) => {
   ...
 });
 ```
@@ -118,7 +117,7 @@ There is no `order = n`. Instead:
 
 | Use a **fixture** when | Use a **hook** when |
 |---|---|
-| the clean-up belongs to one object you create (a client, a page object, a subscription) | the work is not about one object (logging, a check after every step) |
+| the clean-up belongs to one object you create (a client, a page object, a file) | the work is not about one object (logging, a check after every step) |
 | it should happen only if the scenario used that object | it should happen for every scenario, or for a tag |
 | other code needs the object | nothing needs a value from it |
 
@@ -130,7 +129,7 @@ tear-down cost nothing in scenarios that don't use it. A `Before` hook that asks
 
 | Need | Use |
 |---|---|
-| once per worker process (a connection, a login of a shared user) | a fixture with `{ scope: 'worker' }` (like `mq`), or `BeforeAll` / `AfterAll` |
+| once per worker process (a connection, a login of a shared user) | a fixture with `{ scope: 'worker' }` ([fixtures.md](fixtures.md#per-worker)), or `BeforeAll` / `AfterAll` |
 | once for the whole run, before any worker starts (seed a database, start a service, log in and save `storageState`) | Playwright's `globalSetup` / `globalTeardown` in `playwright.config.ts`, or a setup project |
 
 A worker restarts after a failed scenario, so worker-level set-up can run more often than `WORKERS` times.

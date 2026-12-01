@@ -80,7 +80,8 @@ export class GridLibrary {
     private readonly locators: LocatorFile = agGridLocators,
     pick: GridPick = chosenGrid(page),
   ) {
-    this.el = new PageElements(page, locators, 'grid locator file');
+    // never healed: rows, cells and an empty grid are legitimately missing at times (the same as Java's grid.json)
+    this.el = new PageElements(page, locators, 'grid locator file', { heal: false });
     const all = this.el.get('root');
     if (pick === undefined) {
       this.gridRoot = all;

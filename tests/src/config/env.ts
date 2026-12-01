@@ -9,7 +9,9 @@ import * as path from 'path';
  *   $env:TEST_ENV='ci'; npx playwright test  (PowerShell)
  */
 const envName = process.env.TEST_ENV ?? 'dev';
-const envDir = path.join(__dirname, '..', '..', 'env');
+/** The tests/ folder: relative paths in the settings start here. */
+const root = path.join(__dirname, '..', '..');
+const envDir = path.join(root, 'env');
 
 // dotenv never overwrites a variable that is already set, so load the highest priority file first.
 dotenv.config({ path: path.join(envDir, 'local.env'), quiet: true });
@@ -26,6 +28,12 @@ function text(key: string, fallback?: string): string {
 function int(key: string, fallback: number): number {
   const value = Number(process.env[key] ?? fallback);
   if (!Number.isInteger(value)) throw new Error(`Setting ${key} must be a whole number, got "${process.env[key]}"`);
+  return value;
+}
+
+function decimal(key: string, fallback: number): number {
+  const value = Number(process.env[key] || fallback);
+  if (!Number.isFinite(value)) throw new Error(`Setting ${key} must be a number, got "${process.env[key]}"`);
   return value;
 }
 
@@ -96,15 +104,22 @@ export const env = {
   guiOpenTimeoutMs: int('GUI_OPEN_TIMEOUT_MS', 60_000),
   /** Folder of the test data files ("the test data is"), relative to tests/. */
   testDataDir: process.env.TEST_DATA_DIR ?? 'testdata/',
-  mq: {
-    host: text('MQ_HOST', 'localhost'),
-    port: int('MQ_PORT', 5672),
-    username: text('MQ_USERNAME', 'admin'),
-    password: text('MQ_PASSWORD', 'admin'),
-    receiveTimeoutMs: int('MQ_RECEIVE_TIMEOUT_MS', 10_000),
-    /** Address prefixes that tell the broker queue or topic (ActiveMQ Classic: "" and "topic://"). */
-    queuePrefix: process.env.MQ_QUEUE_PREFIX ?? '',
-    topicPrefix: process.env.MQ_TOPIC_PREFIX ?? 'topic://',
+  /** Self-healing locators (src/healing/, docs/healing.md), the same keys as agentic-qa-java's healing.* settings. */
+  healing: {
+    /** false: every element is a plain Playwright locator; nothing is captured or healed. */
+    enabled: bool('HEALING_ENABLED', true),
+    /** How long an element's own selector may take to appear before healing starts (ms). */
+    probeTimeoutMs: int('HEALING_PROBE_TIMEOUT_MS', 2_000),
+    /** The lowest similarity (0..1) a replacement must reach. */
+    minScore: decimal('HEALING_MIN_SCORE', 0.6),
+    /** The best match must beat the second best by at least this much (0..1); 0.15 is hard-coded in Java. */
+    minMargin: decimal('HEALING_MIN_MARGIN', 0.15),
+    /** The baseline of fingerprints, relative to tests/. Keep it in git. */
+    fingerprintsFile: path.resolve(root, process.env.HEALING_FINGERPRINTS_FILE || 'healing/fingerprints.json'),
+    /** false: the run reads the baseline but never writes it (for pipelines that must not change files). */
+    updateBaseline: bool('HEALING_UPDATE_BASELINE', true),
+    /** heals.jsonl, the healing report and this run's captured fingerprints, relative to tests/. */
+    reportDir: path.resolve(root, process.env.HEALING_REPORT_DIR || 'reports/healing'),
   },
 } as const;
 

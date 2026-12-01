@@ -34,7 +34,8 @@ When the app changes an id, you fix it in the JSON file and the TypeScript stays
 | Field | Default | Meaning |
 |---|---|---|
 | `selector` | required | any Playwright selector: CSS, `text=...`, `role=button[name="Save"]`, `xpath=...`, chained with `>>` |
-| `description` | the name | readable name, from `el.describe(name)`, for failure messages |
+| `description` | the name | readable name, from `el.describe(name)`, for failure messages and heal reports |
+| `heal` | `true` | self-healing ([healing.md](healing.md)); `false` for elements that may legitimately be missing (result rows, a "nothing found" message, a closing dropdown) |
 
 A plain string (`"addButton": "#add-customer-button"`) is short for `{ "selector": "#add-customer-button" }`.
 
@@ -62,8 +63,8 @@ selector (`NAME`, not `a`).
 
 | Method | Returns |
 |---|---|
-| `get(name, params?)` | a Playwright `Locator` for the element, placeholders replaced |
-| `selector(name, params?)` | the selector string, for building other selectors (used by `GridLibrary`) |
+| `get(name, params?)` | a Playwright `Locator` for the element, placeholders replaced; self-healing unless `"heal": false` ([healing.md](healing.md)) |
+| `selector(name, params?)` | the selector string, for building other selectors (used by `GridLibrary`); never healed |
 | `describe(name)` | the description, or the name |
 
 - **Looked up on use.** `el.get('searchInput')` is called every time the element is used. A `Locator` is lazy
@@ -78,10 +79,10 @@ selector (`NAME`, not `a`).
 |---|---|
 | `src/main/resources/locators/<page>.json` | `src/pages/locators/<page>.json` |
 | `LocatorRepository` reads and caches the file | `import` of the JSON file (cached by Node) |
-| `new PageElements(page, healer, "customers")` | `new PageElements(page, locators, 'locators/customers.json')` |
+| `new PageElements(page, healer, "customers")` | `new PageElements(page, locators, 'locators/customers.json')`; the scenario's healer is found from the page |
 | `el.get(name)` → `Locator` | the same |
 | `el.within(parent, name)` | `parent.locator(this.el.selector(name))` |
-| `"heal": true / false` | — (no self-healing) |
+| `"heal": true / false` | the same (default true); see [healing.md](healing.md) |
 | placeholders | upper-case placeholders: `get('row', { NAME: ... })` |
 
 ## Adding elements

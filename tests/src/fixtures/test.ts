@@ -6,9 +6,8 @@ import { env } from '../config/env';
 import { endScenarioLog, Logger, startScenarioLog } from '../core/log';
 import { Cleanup } from '../core/Cleanup';
 import { ScenarioState } from '../core/ScenarioState';
-import { BackendMock } from '../mock/BackendMock';
-import { AmqpMessageClient } from '../mq/AmqpMessageClient';
-import { MessageClient } from '../mq/MessageClient';
+import { Healer } from '../healing/Healer';
+import { HEALS_ATTACHMENT, summary } from '../healing/HealEvent';
 import { Pages } from '../pages/Pages';
 import { UiState, WindowNavigator } from '../pages/WindowNavigator';
 
@@ -24,8 +23,13 @@ type TestFixtures = {
   data: ScenarioState;
   /** Clean-up actions for resources outside the browser (messages, files ...), run after the scenario. */
   cleanup: Cleanup;
-  /** Which window the scenario is on; no browser of its own, so hooks can read it in API/MQ-only scenarios. */
+  /** Which window the scenario is on; no browser of its own, so hooks can read it in API-only scenarios. */
   ui: UiState;
+  /**
+   * Self-healing of the scenario's locators (src/healing/, docs/healing.md): every page object's elements on any
+   * window of the scenario heal through it. Attaches the heals to the scenario's reports.
+   */
+  healer: Healer;
   /** Moves between the app's windows (popups). */
   windows: WindowNavigator;
   /** The scenario's page objects, the same as agentic-qa-java's Pages: `pages.customers()`, `await pages.price()`. */
@@ -36,23 +40,20 @@ type TestFixtures = {
   api: ApiClient;
   /** The customers API, on the scenario's browser context: same cookies and session as the GUI steps. */
   customersApi: CustomersApi;
-  /** Mocks the backend the frontend calls, for frontend tests before the backend is ready. */
-  backendMock: BackendMock;
 };
 
-type WorkerFixtures = {
-  /** ActiveMQ over AMQP 1.0; one connection per worker, opened on first use, closed when the worker ends. */
-  mq: MessageClient;
-};
+/** Fixtures shared by all the scenarios of one worker process (`{ scope: 'worker' }`): none of the framework's own yet. */
+type WorkerFixtures = {};
 
 const scenarioLogger = Logger.of('Scenario');
+const healingLogger = Logger.of('Healer');
 
 const failed = (info: { status?: string; expectedStatus: string }) => info.status !== info.expectedStatus;
 
 /**
  * The framework's test object: Playwright's test (via playwright-bdd) extended with the fixtures above. Each
  * scenario gets new instances, so parallel scenarios share nothing. A fixture is only created when a step or hook
- * asks for it: an API-only scenario never starts a browser page, an MQ-only one never opens a browser at all.
+ * asks for it: an API-only scenario never starts a browser page.
  */
 export const test = bddTest.extend<TestFixtures, WorkerFixtures>({
   scenarioLog: [
@@ -87,7 +88,28 @@ export const test = bddTest.extend<TestFixtures, WorkerFixtures>({
     await use(page);
   },
 
-  windows: async ({ page, ui }, use, testInfo) => {
+  healer: async ({ page }, use, testInfo) => {
+    const healer = new Healer().attachTo(page.context());
+    healer.scenario = testInfo.title;
+    await use(healer);
+    // Torn down before the page closes, so a failed scenario's lookups can be counted again on the page.
+    const heals = healer.events();
+    if (heals.length) {
+      const text = heals.map(summary).join('\n');
+      await testInfo.attach('self-healing', {
+        body: `Locators healed - update the locator file (src/pages/locators):\n${text}`,
+        contentType: 'text/plain',
+      });
+      await testInfo.attach(HEALS_ATTACHMENT, { body: JSON.stringify(heals, null, 2), contentType: 'application/json' });
+    }
+    if (failed(testInfo) && healer.lookups().length) {
+      const lookups = await healer.describeLookups();
+      healingLogger.info('Elements looked up last (newest first):\n{}', lookups);
+      await testInfo.attach('element lookups', { body: lookups, contentType: 'text/plain' });
+    }
+  },
+
+  windows: async ({ page, ui, healer: _healer }, use, testInfo) => {
     const windows = new WindowNavigator(page, ui);
     await use(windows);
     // Torn down before the page closes: a full-page screenshot of the window the scenario ended on.
@@ -97,7 +119,7 @@ export const test = bddTest.extend<TestFixtures, WorkerFixtures>({
     }
   },
 
-  pages: async ({ windows }, use) => {
+  pages: async ({ windows, healer: _healer }, use) => {
     await use(new Pages(windows));
   },
 
@@ -124,19 +146,6 @@ export const test = bddTest.extend<TestFixtures, WorkerFixtures>({
     const failures = await api.deleteTracked();
     if (failures.length) await testInfo.attach('clean-up failures', { body: failures.join('\n'), contentType: 'text/plain' });
   },
-
-  backendMock: async ({ context }, use) => {
-    await use(new BackendMock(context, env.baseUrl));
-  },
-
-  mq: [
-    async ({}, use) => {
-      const client = new AmqpMessageClient(env.mq);
-      await use(client);
-      await client.close();
-    },
-    { scope: 'worker' },
-  ],
 });
 
 export const { Given, When, Then, Step, Before, After, BeforeStep, AfterStep } = createBdd(test);
@@ -144,7 +153,7 @@ export { expect } from '@playwright/test';
 
 /**
  * After every step: a screenshot of the window the scenario is on (not always the first window), when
- * SCREENSHOT_EVERY_STEP is on and the scenario has opened a page. API and MQ steps before any page get none.
+ * SCREENSHOT_EVERY_STEP is on and the scenario has opened a page. API steps before any page get none.
  */
 AfterStep(async ({ ui, $testInfo, $step }) => {
   if (!env.screenshotEveryStep || !ui.current || ui.current.isClosed()) return;
