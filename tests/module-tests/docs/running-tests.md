@@ -70,6 +70,7 @@ Highest priority first:
 |---|---|---|---|
 | `BASE_URL` | `http://127.0.0.1:8000` | same | pages (`page.goto('/')`) and API calls (`/customers`) |
 | `HEADLESS` | `true` | `true` | browser visible or not |
+| `BROWSER_CHANNEL` | empty | empty | empty: Playwright's own Chromium (`npm run bdd:browsers:install`); `msedge` / `chrome`: the Edge or Chrome installed on the machine, nothing to download |
 | `VIEWPORT_WIDTH` / `_HEIGHT` | 1440 × 900 | same | browser size |
 | `ACTION_TIMEOUT_MS` | 10000 | 15000 | click, fill, locator waits |
 | `NAVIGATION_TIMEOUT_MS` | 30000 | 45000 | `goto`, load waits |

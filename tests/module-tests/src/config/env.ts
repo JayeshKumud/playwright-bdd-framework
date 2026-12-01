@@ -63,6 +63,12 @@ export const env = {
     name: envName,
     baseUrl: text('BASE_URL'),
     headless: bool('HEADLESS', true),
+    /**
+     * The browser: empty for Playwright's own Chromium (needs `npm run bdd:browsers:install`), `msedge` for the
+     * Microsoft Edge installed on the machine, `chrome` for the installed Google Chrome. The installed ones need no
+     * download, for machines that can't reach Playwright's download server.
+     */
+    browserChannel: oneOf('BROWSER_CHANNEL', ['', 'msedge', 'chrome'] as const, ''),
     viewport: { width: int('VIEWPORT_WIDTH', 1440), height: int('VIEWPORT_HEIGHT', 900) },
     actionTimeoutMs: int('ACTION_TIMEOUT_MS', 10_000),
     navigationTimeoutMs: int('NAVIGATION_TIMEOUT_MS', 30_000),
