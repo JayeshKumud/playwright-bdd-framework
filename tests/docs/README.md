@@ -39,5 +39,6 @@ How the framework works, and what each part of the Java framework (agentic-qa-ja
 |---|---|
 | [running-tests.md](running-tests.md) | commands, environments and settings, tags, parallel runs, retries, debugging, CI |
 | [execution-modes.md](execution-modes.md) | `@Parallel` / `@Sequential` per feature, `EXECUTION_MODE`, suites side by side (`SUITES`) |
+| [code-formatting.md](code-formatting.md) | Prettier and EditorConfig: the layout (4 spaces, 120 columns, like Java), plugins, every setting, format on save |
 | [intellij-setup.md](intellij-setup.md) | plugins for IntelliJ IDEA, run and debug configurations |
 | [reporting.md](reporting.md) | Allure, Extent-style, run summary, Cucumber and Playwright reports; step screenshots; logs (`Logger`) |

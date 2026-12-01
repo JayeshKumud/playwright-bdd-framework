@@ -4,3 +4,7 @@ reports/
 playwright/.auth/
 # local overrides and secrets, never committed (see env/README.md)
 env/local.env
+
+# IDE settings (personal); the shared editor settings are .editorconfig and .prettierrc.json
+.idea/
+*.iml

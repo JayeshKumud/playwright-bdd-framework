@@ -46,6 +46,7 @@ The examples test the sample app (`sample-target-app`, FastAPI) on `http://127.0
 | `npm run test:unit` | unit tests of the framework (healing engine), no app needed |
 | `SUITES=@CustomerSuite,@PriceSuite npm test` | suites at the same time, for pipelines ([execution-modes.md](docs/execution-modes.md)) |
 | `npm run typecheck` | TypeScript check of the whole framework |
+| `npm run format` / `format:check` | format the code with Prettier (4 spaces, 120 columns, like the Java framework), or check it; IDEs format on save ([code-formatting.md](docs/code-formatting.md)) |
 | `npm run allure:generate` then `allure:open` | static Allure report in `reports/allure` |
 | `npm run report:html` | Playwright's HTML report (traces open in it) |
 | `reports/extent/index.html`, `reports/run-summary.html` | the Extent-style report and the run summary ([reporting.md](docs/reporting.md)) |

@@ -1,0 +1,11 @@
+# Generated, never edited
+node_modules/
+/.features-gen/
+/reports/
+package-lock.json
+
+# Written by the framework itself (HealingReporter), in its own stable format
+/healing/
+
+# Documentation keeps its hand-made tables and line breaks
+*.md

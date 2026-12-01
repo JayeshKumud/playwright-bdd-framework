@@ -5,5 +5,15 @@
   "typescript.tsdk": "node_modules/typescript/lib",
   "files.exclude": {
     ".features-gen": true
+  },
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "prettier.requireConfig": true,
+  "[markdown]": {
+    "editor.formatOnSave": false
+  },
+  "[feature]": {
+    "editor.formatOnSave": false,
+    "editor.tabSize": 2
   }
 }

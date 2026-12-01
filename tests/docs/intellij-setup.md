@@ -28,9 +28,29 @@ from the npm tool window. Then `npx playwright install chromium` downloads the b
 |---|---|---|
 | **Test Automation** (JetBrains) | Marketplace, if your IDE version offers it | Playwright support from JetBrains: run and debug Playwright tests from the editor gutter, locator help |
 | **.env files support** | Marketplace | syntax colours and completion in `env/*.env` |
-| **JSON** | bundled | checks and formats the locator files (`src/pages/locators/*.json`) and the request templates (`testdata/requests/*.json`) |
+| **JSON** | bundled | checks the locator files (`src/pages/locators/*.json`) and the request templates (`testdata/requests/*.json`) |
 | **Git** | bundled | version control from the IDE |
 | **Markdown** | bundled | preview of the docs in `docs/` |
+| **Prettier**, **EditorConfig** | bundled (Ultimate) | format on save with the project's layout ([code-formatting.md](code-formatting.md)) |
+
+## Format code on save
+
+The code is formatted by **Prettier** with the layout of agentic-qa-java (IntelliJ's Java defaults): 4 spaces in
+TypeScript, lines up to 120 characters, single quotes; 2 spaces in JSON and Gherkin. The settings are in
+`tests/.prettierrc.json` and `tests/.editorconfig`, so every IDE and the command line format the same way.
+`.idea/` is not in git (it holds personal settings), so switch it on once per machine:
+
+1. `npm install` in `tests/` (Prettier is a dev dependency).
+2. **Settings → Languages & Frameworks → JavaScript → Prettier**: choose **Automatic Prettier configuration** and
+   tick **Run on save**. IntelliJ then finds `tests/node_modules/prettier` and `tests/.prettierrc.json`, and formats
+   `.ts`, `.js` and `.json` files when you save. Markdown is left as it is (`.prettierignore`).
+3. **Settings → Editor → Code Style**: keep **Enable EditorConfig support** ticked (the default), so indentation
+   while you type follows `tests/.editorconfig`, also in `.feature` files, which Prettier does not format.
+4. Optional, **Settings → Tools → Actions on Save**: tick **Optimize imports**. Leave **Reformat code** off: Prettier
+   already formats, and the two formatters would fight over the same file.
+
+From the command line: `npm run format` formats every file, `npm run format:check` lists the files that are not
+formatted (for a pipeline). Every setting, the plugins and the troubleshooting are in [code-formatting.md](code-formatting.md).
 
 ## Running
 
