@@ -6,11 +6,11 @@ const log = Logger.of(__filename);
 /** The environment where every module is the namespace's URL. */
 export const DEV_ENVIRONMENT = 'dev-z';
 
-/** The module whose URL is Playwright's base URL (`page.goto('/')`); its URL carries {@link FE_MODULE_QUERY}. */
+/** The module whose URL is Playwright's base URL (`page.goto('/')`); its URL carries {@link BASE_MODULE_QUERY}. */
 export const BASE_MODULE = 'feModule';
 
 /** What {@link BASE_MODULE}'s URL ends with, outside dev-z. */
-export const FE_MODULE_QUERY = '/?enableV=1&disableMultiMonitor=1';
+export const BASE_MODULE_QUERY = '/?enableV=1&disableMultiMonitor=1';
 
 /**
  * The URL of a module in the current environment (TEST_ENV), the same as Java's getUrl(moduleName).
@@ -51,7 +51,7 @@ export function getUrl(moduleName: string): string {
                 `Did not find the application url in the config properties for: FE_${moduleName.toUpperCase()} or BE_${moduleName.toUpperCase()} (env/common.env)`,
             );
         url = isBaseModule(moduleName)
-            ? `https://${module}-${env.name}${domain}${FE_MODULE_QUERY}`
+            ? `https://${module}-${env.name}${domain}${BASE_MODULE_QUERY}`
             : `https://${module}${env.name}${domain}`;
     }
     log.debug('Url of {} in {}: {}', moduleName, env.name, url);
