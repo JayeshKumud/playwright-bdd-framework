@@ -67,7 +67,7 @@ npm run bdd:clean   →   bddgen   →   playwright test
 |---|---|---|---|---|
 | 1 | Deletes `reports/` and `.features-gen/` | `scripts/clean.cjs` | **npm script**: `bdd:test` runs `npm run bdd:clean`, which is `node tests/module-tests/scripts/clean.cjs` | so the reports show only this run |
 | 2 | Starts the generator | playwright-bdd's `bddgen` command | **npm script**: the second command of `bdd:test` | |
-| 3 | Reads the settings | `src/config/env.ts` | **import**: `bddgen` loads `playwright.config.ts` (that's where `defineBddConfig` is), which imports `env.ts`; its top-level code reads the env files | the real environment first, then `env/local.env`, then `env/<TEST_ENV>.env` (`dev` by default) |
+| 3 | Reads the settings | `src/config/env.ts` | **import**: `bddgen` loads `playwright.config.ts` (that's where `defineBddConfig` is), which imports `env.ts`; its top-level code reads the env files | the real environment first, then `env/local.env`, then `env/<TEST_ENV>.env` (`dev-z` by default) |
 | 4 | Reads the features | `features/**/*.feature` | **playwright-bdd**, **config**: `defineBddConfig({ features, tags })` | only scenarios matching `TAGS` (a tag expression), if set |
 | 5 | Matches every line to a step | `src/fixtures/test.ts`, `src/steps/**/*.ts` | **playwright-bdd**, **config**: `defineBddConfig({ steps, missingSteps: 'fail-on-gen' })` | a line with no step **stops the run here**, with a snippet to paste; two matching steps also stop it |
 | 6 | Writes one Playwright test file per feature | `.features-gen/` | **playwright-bdd** | each scenario becomes a test; each line a call to its step, with the fixtures that step needs |

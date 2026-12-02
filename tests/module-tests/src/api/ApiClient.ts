@@ -23,8 +23,9 @@ export interface RequestOptions {
  *   const response = await api.send('POST', '/orders', { body: { item: 'book' } });
  *   api.deleteAfterScenario(`/orders/${(await response.json()).id}`);
  *
- * A path is relative to BASE_URL (`/orders`), or a full URL for another service (`https://orders.test/api/orders`,
- * or `${env:ORDERS_URL}/orders` in a feature). Resources registered with {@link deleteAfterScenario} are deleted
+ * A path is relative to the base URL (`/orders`, feModule's), or a full URL for another service: a backend module
+ * (`${getUrl('beModule1')}/orders` in code, `${url:beModule1}/orders` in a feature; src/config/urls.ts),
+ * or `${env:ORDERS_URL}/orders` in a feature. Resources registered with {@link deleteAfterScenario} are deleted
  * after the scenario, newest first, while its browser context is still open.
  *
  * A typed client is still worth writing for an API many steps use (see CustomersApi): it gives names and types.

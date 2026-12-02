@@ -207,25 +207,32 @@ The framework's `tests/module-tests/.gitignore` already keeps its `reports/` and
 
 ## 7. Point the settings at your application
 
-The settings are in `tests/module-tests/env/common.env` (shared by every environment), `env/dev.env` / `env/ci.env`
+The settings are in `tests/module-tests/env/common.env` (shared by every environment), `env/dev-z.env` / `env/kt-1.env`
 (what differs per environment), all committed, and `tests/module-tests/env/local.env` (yours, not committed).
 
-First the URL pieces ([running-tests.md](running-tests.md#application-urls)): in `env/common.env` set
-`BASE_DOMAIN` and `URL_APP` (plus `URL_KLM` / `URL_GSN` if you test those GUIs); in `env/dev.env` set `APP_CHUNK`
-and empty `BASE_URL=` (it points at the sample app). Then a run against your namespace is:
+First the module URLs ([running-tests.md](running-tests.md#module-urls)):
+
+- `env/common.env`: `URL_FEMODULE`, `URL_FEMODULE2`, `URL_BEMODULE1`, `URL_BEMODULE2`, each module's part of its
+  host name (like `app.xhau`), used in kt-1.
+- `env/dev-z.env`: `BASE_DOMAIN` is `.apps.dev.aviation`; empty `BASE_URL=` (it points at the sample app) so
+  feModule's URL is the base URL.
+- `env/kt-1.env`: `BASE_DOMAIN`, with its leading dot (`.app.kt-1.xx`).
+
+In dev-z every module is your namespace, `https://<NAMESPACE><BASE_DOMAIN>`:
 
 ```powershell
-$env:NAMESPACE="frondend-pr-component"; npm.cmd run bdd:test
+$env:NAMESPACE="frondend-pr-component"; npm.cmd run bdd:test       # dev-z, the default
+$env:TEST_ENV='kt-1'; npm.cmd run bdd:test                          # kt-1
 ```
 
 Create `tests/module-tests/env/local.env` for your own settings:
 
 ```properties
-# My own settings, not committed. Any key of env/common.env or env/dev.env can be set here.
+# My own settings, not committed. Any key of env/common.env or env/dev-z.env can be set here.
 HEADLESS=false
 ```
 
-Put user names and passwords only in `local.env`, never in `dev.env`.
+Put user names and passwords only in `local.env`, never in `dev-z.env`.
 
 **Check:**
 
@@ -322,7 +329,7 @@ Do not commit `tests/module-tests/env/local.env` (git ignores it), `node_modules
 - [ ] 4. `bdd:` scripts in the root `package.json`; `npm run` lists them
 - [ ] 5. only for `"type": "module"`: `tests/module-tests/package.json` with `"type": "commonjs"`
 - [ ] 6. the app's Playwright, TypeScript and ESLint skip `tests/module-tests`
-- [ ] 7. URL pieces in `env/common.env` / `env/dev.env`; `env/local.env` ignored by git
+- [ ] 7. `URL_<MODULE>` in `env/common.env`, `NAMESPACE` / `BASE_DOMAIN` per environment; `env/local.env` ignored by git
 - [ ] 8. typecheck, format check, unit tests, generation and the "zone id" scenarios pass
 - [ ] 9. example features understood (kept for now, or deleted)
 - [ ] 10. your first scenario runs

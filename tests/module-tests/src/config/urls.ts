@@ -1,49 +1,89 @@
+import { Logger } from '../core/log';
 import { env } from './env';
 
-/**
- * The URLs of the applications, built from the env files (getDefaultUrl(apiName) in Java):
- *
- *   dev, with NAMESPACE set   https://<NAMESPACE><BASE_DOMAIN>
- *   dev                       https://<ENVIRONMENT_CHUNK>-<APP_CHUNK><BASE_DOMAIN>
- *   any other environment     https://<URL_<APINAME>>-<ENVIRONMENT_CHUNK><BASE_DOMAIN>
- *
- * URL_<APINAME> and BASE_DOMAIN are in env/common.env; ENVIRONMENT_CHUNK and APP_CHUNK in env/<TEST_ENV>.env.
- *
- *   await page.goto(appUrl('klm'));
- */
+const log = Logger.of(__filename);
 
-/** The apiName of the application under test: its URL is Playwright's base URL. */
-export const MAIN_APP = 'app';
+/** The environment where every module is the namespace's URL. */
+export const DEV_ENVIRONMENT = 'dev-z';
 
-/** The URL of an application, by its apiName ('app', 'klm', 'gsn', ...: the URL_<APINAME> keys). */
-export function appUrl(apiName: string): string {
-    const { namespace, environmentChunk, domain } = env.urls;
-    const isDev = env.name === 'dev';
-    const app = appChunk(apiName);
-    if (!app) throw new Error(`No URL for "${apiName}": set ${appChunkKey(apiName)} in the env files`);
-    if (!environmentChunk) throw new Error(`No URL for "${apiName}": set ENVIRONMENT_CHUNK in env/${env.name}.env`);
-    if (!domain) throw new Error(`No URL for "${apiName}": set BASE_DOMAIN in env/common.env`);
+/** The module whose URL is Playwright's base URL (`page.goto('/')`); its URL carries {@link FE_MODULE_QUERY}. */
+export const FE_MODULE = 'feModule';
 
-    const host = !isDev ? `${app}-${environmentChunk}` : namespace || `${environmentChunk}-${app}`;
-    return `https://${host}${domain}`;
-}
-
-/** Whether appUrl(apiName) can be built: for skipping the scenarios of an application that is not configured. */
-export function hasAppUrl(apiName: string): boolean {
-    return !!(appChunk(apiName) && env.urls.environmentChunk && env.urls.domain);
-}
+/** What feModule's URL ends with, outside dev-z. */
+export const FE_MODULE_QUERY = '/?enableV=1&disableMultiMonitor=1';
 
 /**
- * The application under test (Playwright's baseURL, the API's base URL): BASE_URL when it is set and NAMESPACE is
- * not (the sample app, a one-off URL), else appUrl(MAIN_APP).
+ * The URL of a module in the current environment (TEST_ENV), the same as Java's getUrl(moduleName).
+ *
+ * | Environment | URL |
+ * |---|---|
+ * | dev-z | `https://<NAMESPACE><BASE_DOMAIN>`, for every module |
+ * | kt-1, feModule | `https://<URL_FEMODULE>-<TEST_ENV><BASE_DOMAIN>/?enableV=1&disableMultiMonitor=1` |
+ * | kt-1, any other module | `https://<URL_<MODULE>><TEST_ENV><BASE_DOMAIN>` |
+ *
+ * `URL_<MODULE>` is in env/common.env; NAMESPACE and BASE_DOMAIN are in env/<TEST_ENV>.env, and a real `NAMESPACE`
+ * environment variable wins over env/dev-z.env.
+ *
+ * @param moduleName - the module, as in its `URL_<MODULE>` key (any case): `feModule`, `feModule2`, `beModule1`, ...
+ * @returns the module's URL
+ * @throws Error in dev-z if NAMESPACE is not set; elsewhere if the module has no `URL_<MODULE>`; and if BASE_DOMAIN
+ *         is not set
+ *
+ * @example
+ * await page.goto(getUrl('feModule2'));
+ * await api.send('GET', `${getUrl('beModule1')}/orders`);
  */
-export const baseUrl = (!env.urls.namespace && env.urls.baseUrlOverride) || appUrl(MAIN_APP);
+export function getUrl(moduleName: string): string {
+    const { namespace, domain } = env.urls;
+    if (!domain) throw new Error(`Did not find BASE_DOMAIN in env/${env.name}.env, for the url of ${moduleName}`);
 
-/** The application's part of the host name: APP_CHUNK in dev without a namespace, else URL_<APINAME>. */
-function appChunk(apiName: string): string {
-    return appChunkKey(apiName) === 'APP_CHUNK' ? env.urls.appChunk : (env.urls.appChunks[apiName.toLowerCase()] ?? '');
+    let url: string;
+    if (env.name === DEV_ENVIRONMENT) {
+        if (!namespace)
+            throw new Error(
+                `Did not find NAMESPACE for the url of ${moduleName}: set it ($env:NAMESPACE="my-namespace") or add it to env/${DEV_ENVIRONMENT}.env`,
+            );
+        url = `https://${namespace}${domain}`;
+    } else {
+        const module = moduleChunk(moduleName);
+        if (!module)
+            throw new Error(
+                `Did not find the application url in the config properties for: URL_${moduleName.toUpperCase()} (env/common.env)`,
+            );
+        url = isFeModule(moduleName)
+            ? `https://${module}-${env.name}${domain}${FE_MODULE_QUERY}`
+            : `https://${module}${env.name}${domain}`;
+    }
+    log.debug('Url of {} in {}: {}', moduleName, env.name, url);
+    return url;
 }
 
-function appChunkKey(apiName: string): string {
-    return env.name === 'dev' && !env.urls.namespace ? 'APP_CHUNK' : `URL_${apiName.toUpperCase()}`;
+/**
+ * Whether {@link getUrl} can compose the module's URL, without throwing: for skipping the scenarios of a module that
+ * is not configured.
+ *
+ * @param moduleName - the module, as in its `URL_<MODULE>` key
+ * @returns true when its settings are there
+ */
+export function hasUrl(moduleName: string): boolean {
+    const { namespace, domain } = env.urls;
+    return !!domain && (env.name === DEV_ENVIRONMENT ? !!namespace : !!moduleChunk(moduleName));
+}
+
+/**
+ * Playwright's base URL (`page.goto('/')`, and API paths like `/customers`): feModule's URL, or BASE_URL when it is
+ * set and NAMESPACE is not (the sample app).
+ */
+export const baseUrl = (!env.urls.namespace && env.urls.baseUrlOverride) || getUrl(FE_MODULE);
+
+/**
+ * @param moduleName - the module
+ * @returns its `URL_<MODULE>` value; empty when it is not set
+ */
+function moduleChunk(moduleName: string): string {
+    return env.urls.modules[moduleName.toLowerCase()] ?? '';
+}
+
+function isFeModule(moduleName: string): boolean {
+    return moduleName.toLowerCase() === FE_MODULE.toLowerCase();
 }

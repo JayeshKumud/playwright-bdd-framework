@@ -37,8 +37,8 @@ This page lists every Java piece and what replaces it. The other pages explain e
 | `ScenarioRetry`, `retry.count`, `retry.tags` | `RETRIES` (env file), `--retries=N`, `@retries:N` tag | [running-tests.md](running-tests.md#retries) |
 | `-Dcucumber.filter.tags="@api and not @slow"` | `TAGS="@api and not @slow" npm run bdd:test`, or `--grep @api` / `--grep-invert @slow`, or the `test:*` scripts | [running-tests.md](running-tests.md#tags) |
 | `failed-scenarios.txt` rerun | `npx playwright test --last-failed` | [running-tests.md](running-tests.md#re-running-only-what-failed) |
-| `EnvConfig` + `Settings` + `config/common.properties` + `config/env/<env>.properties` | `env` in `config/env.ts` + `env/common.env` + `env/<TEST_ENV>.env` (+ `env/local.env`); `getDefaultUrl(apiName)` → `appUrl(apiName)` in `config/urls.ts` | [src/config/env.ts](../src/config/env.ts), [running-tests.md](running-tests.md#configuration) |
-| `-Denv=uat`, `-Dui.baseUrl=...`, `-Dnamespace=...` | `TEST_ENV=ci`, `BASE_URL=...`, `NAMESPACE=...` (environment variables) | [running-tests.md](running-tests.md) |
+| `EnvConfig` + `Settings` + `config/common.properties` + `config/env/<env>.properties` | `env` in `config/env.ts` + `env/common.env` + `env/<TEST_ENV>.env` (+ `env/local.env`); `getUrl(moduleName)` → `getUrl(moduleName)` in `config/urls.ts` | [src/config/env.ts](../src/config/env.ts), [running-tests.md](running-tests.md#configuration) |
+| `-Denv=uat`, `-Dui.baseUrl=...`, `-Dnamespace=...` | `TEST_ENV=kt-1`, `BASE_URL=...`, `NAMESPACE=...` (environment variables) | [running-tests.md](running-tests.md) |
 | `RunSummaryPlugin`, `ReportSetupPlugin`, Extent | Playwright `list` + HTML reporter, Allure, Cucumber HTML/JSON | [reporting.md](reporting.md) |
 | Screenshot and trace in `TestInitializeHooks.closeBrowser` | `windows` fixture teardown (screenshot on failure), `trace` / `video: 'retain-on-failure'` in the config | [reporting.md](reporting.md) |
 | Cleaning reports before a run (`cleanup.beforeRun`) | `scripts/clean.cjs`, run by `npm run bdd:test` | [running-tests.md](running-tests.md#clean-results-before-each-run) |
@@ -166,7 +166,7 @@ Every page object, step class and feature of agentic-qa-java has its counterpart
 | `windows/grid.feature` | `features/windows/grid.feature` | real application (`REAL_APP=true`) |
 | `ui/self_healing.feature` | `features/ui/self_healing.feature` (+ [`healing.steps.ts`](../src/steps/ui/healing.steps.ts)) | sample app |
 | — | `features/windows/home_login.feature`: roles, log out, sign in | real application (`REAL_APP=true`) |
-| — | `features/windows/klm_gsn.feature` | KLM / GSN GUIs (`URL_KLM`, `URL_GSN`) |
+| — | `features/windows/klm_gsn.feature` | KLM / GSN GUIs (`getUrl('klm')`, `getUrl('gsn')`) |
 
 The `@PRGBATR-` tags are kept on the scenarios ported from Java, so results can be matched to the same Jira test
 cases. Java's `@Parallel` / `@Sequential` are not needed: every scenario uses its own data.

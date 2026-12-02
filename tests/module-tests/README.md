@@ -61,11 +61,11 @@ The examples test the sample app (`sample-target-app`, FastAPI) on `http://127.0
 | `reports/healing/healing-report.html` | the self-healing report: which locators healed and what to change ([healing.md](docs/healing.md)) |
 | `npm run bdd:steps:list` | every step definition, to find an existing step |
 
-Settings come from `env/dev.env`, or from another file with `TEST_ENV=ci`
-(PowerShell: `$env:TEST_ENV='ci'; npm run bdd:test`), and from `env/common.env` for what every environment shares.
+Settings come from `env/dev-z.env`, or from another file with `TEST_ENV=kt-1`
+(PowerShell: `$env:TEST_ENV='kt-1'; npm run bdd:test`), and from `env/common.env` for what every environment shares.
 A real environment variable wins, then `env/local.env` (your own overrides, not committed), then the environment's
-file, then `env/common.env`. The application URLs are built from them, or from `NAMESPACE`
-([running-tests.md](docs/running-tests.md#application-urls)).
+file, then `env/common.env`. Module URLs come from `getUrl(moduleName)`: `https://<NAMESPACE><BASE_DOMAIN>` in dev-z
+([running-tests.md](docs/running-tests.md#module-urls)).
 
 ## Layout
 
@@ -84,7 +84,7 @@ tests/module-tests/
 │   └── config/env.ts             typed settings from env/*.env
 ├── testdata/requests/*.json      JSON request templates (docs/request-templates.md)
 ├── healing/fingerprints.json     the self-healing baseline (commit it; updated by local runs)
-├── env/                          dev.env, ci.env (local.env for your own, git-ignored)
+├── env/                          dev-z.env, kt-1.env, common.env (local.env for your own, git-ignored)
 └── playwright.config.ts          runner, reporters, browser settings
 ```
 
@@ -167,5 +167,5 @@ Things to check when merging:
   `tests/module-tests/package.json` with only `{ "type": "commonjs" }` in it, or the code fails to load (then run
   `npm run bdd:...` from the root, as npm would stop at that file).
 
-In CI, in the repository root: `npm ci && npx playwright install --with-deps chromium && TEST_ENV=ci npm run bdd:test`,
+In CI, in the repository root: `npm ci && npx playwright install --with-deps chromium && TEST_ENV=kt-1 npm run bdd:test`,
 then publish `tests/module-tests/reports`.

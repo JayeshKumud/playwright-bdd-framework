@@ -96,7 +96,7 @@ scenario name or tag), `bdd:test:smoke`, `bdd:test:headed`, `bdd:open` (UI mode)
 `bdd:steps:list`, the reports, and `npm install`. `Ctrl+Shift+B` → *Run Test Task* runs `bdd:test`.
 
 Or the integrated terminal (`` Ctrl+` ``), in the repository root: `npm run bdd:test -- --grep "@smoke"`. Settings
-go in front, in PowerShell: `$env:TEST_ENV='ci'; npm run bdd:test`.
+go in front, in PowerShell: `$env:TEST_ENV='kt-1'; npm run bdd:test`.
 
 ### 2. The Testing view (Playwright extension)
 
@@ -109,7 +109,7 @@ go in front, in PowerShell: `$env:TEST_ENV='ci'; npm run bdd:test`.
    element of the page ([locator-guide.md](locator-guide.md)).
 
 Settings for these runs: `env/*.env` as always; to choose another file, put
-`"playwright.env": { "TEST_ENV": "ci" }` in `.vscode/settings.json` (don't commit that change).
+`"playwright.env": { "TEST_ENV": "kt-1" }` in `.vscode/settings.json` (don't commit that change).
 
 ### 3. UI mode
 
@@ -193,6 +193,6 @@ in these files.
 | `npm install` fails in `node_modules\cypress`: *The Cypress App could not be downloaded … unable to get local issuer certificate* | the application's Cypress downloads its app from the internet, which the company network blocks. The task `npm install` skips that download (`CYPRESS_INSTALL_BINARY=0`); in a terminal: `$env:CYPRESS_INSTALL_BINARY='0'; npm.cmd install`. Don't switch off certificate checks |
 | `npm.ps1 cannot be loaded because running scripts is disabled on this system` in the terminal | PowerShell's execution policy (the tasks use `cmd.exe` and are not affected). Type `npm.cmd` instead of `npm`, switch the terminal to *Command Prompt* (`˅` next to `+`), or, if you are allowed to, `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
 | `Executable doesn't exist` at `...\ms-playwright\chromium-...` (no browser) | `BROWSER_CHANNEL` is empty, so Playwright's own Chromium is used: set `BROWSER_CHANNEL=msedge` (the `env/common.env` default) to use the installed Edge, or run `npx playwright install chromium` in the repository root |
-| `Executable doesn't exist` at `...\ms-playwright\ffmpeg-...\ffmpeg-win64.exe` | video recording needs Playwright's ffmpeg, which `npx playwright install chromium` downloads: keep `VIDEO=off` (the `env/dev.env` default), or run that |
+| `Executable doesn't exist` at `...\ms-playwright\ffmpeg-...\ffmpeg-win64.exe` | video recording needs Playwright's ffmpeg, which `npx playwright install chromium` downloads: keep `VIDEO=off` (the `env/dev-z.env` default), or run that |
 | `Chromium distribution 'msedge' is not found` | the machine has no Edge (Mac, Linux): put `BROWSER_CHANNEL=` in `env/local.env` and run `npx playwright install chromium` in the repository root |
 | VS Code warns about `typescript.tsdk` | remove it from your settings (see [TypeScript](#typescript)) |

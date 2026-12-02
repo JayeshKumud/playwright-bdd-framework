@@ -8,7 +8,7 @@
   "cucumber.features": ["features/**/*.feature"],
   "cucumber.glue": ["src/steps/**/*.ts", "src/fixtures/test.ts"],
 
-  // Playwright Test extension: extra environment variables for runs from the Testing view, e.g. { "TEST_ENV": "dev" }.
+  // Playwright Test extension: extra environment variables for runs from the Testing view, e.g. { "TEST_ENV": "dev-z" }.
   // The settings themselves come from env/*.env, as on the command line.
   "playwright.env": {},
 

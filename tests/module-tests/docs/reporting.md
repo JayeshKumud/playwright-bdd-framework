@@ -123,7 +123,7 @@ the start and result of each scenario with its error (`Scenario`).
 | `api calls`: every request with status and body | failed, and the scenario made API calls | `apiLog` fixture tear-down |
 | `clean-up failures` | a clean-up action or a delete failed | `cleanup` and `customersApi` tear-downs |
 | trace | failed (`trace: 'retain-on-failure'`) | Playwright |
-| video | failed (`VIDEO=retain-on-failure`, ci); none locally (`VIDEO=off` in `env/dev.env`: no ffmpeg download needed) | Playwright |
+| video | failed (`VIDEO=retain-on-failure`, kt-1); none in dev-z (`VIDEO=off` in `env/dev-z.env`: no ffmpeg download needed) | Playwright |
 
 Screenshots are of the window the scenario **is on** (`ui.current`), not always the first page. That is why
 Playwright's own `screenshot` option is `off` in the config: it only captures the first page.

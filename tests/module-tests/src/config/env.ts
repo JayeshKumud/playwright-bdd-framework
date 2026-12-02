@@ -1,31 +1,45 @@
 import * as dotenv from 'dotenv';
+import * as fs from 'fs';
 import * as path from 'path';
 
 /**
  * Test settings, read once per process. Precedence, highest first: a real environment variable, env/local.env
- * (personal overrides, not committed), env/<TEST_ENV>.env (what differs per environment; dev by default),
- * env/common.env (what every environment shares).
+ * (personal overrides, not committed), env/<TEST_ENV>.env (what differs per environment: dev-z, the default, or
+ * kt-1), env/common.env (what every environment shares).
  *
- *   TEST_ENV=ci npm run bdd:test             (bash, anywhere in the repository)
- *   $env:TEST_ENV='ci'; npm run bdd:test     (PowerShell)
+ * @example
+ * TEST_ENV=kt-1 npm run bdd:test               (bash, anywhere in the repository)
+ * $env:TEST_ENV='kt-1'; npm.cmd run bdd:test   (PowerShell)
  */
-const envName = process.env.TEST_ENV ?? 'dev';
+const envName = process.env.TEST_ENV || 'dev-z';
 /** The tests/module-tests/ folder: relative paths in the settings start here. */
 const root = path.join(__dirname, '..', '..');
 const envDir = path.join(root, 'env');
+if (!fs.existsSync(path.join(envDir, `${envName}.env`)))
+    throw new Error(`TEST_ENV=${envName}: there is no env/${envName}.env (the environments are dev-z and kt-1)`);
 
 // dotenv never overwrites a variable that is already set, so load the highest priority file first.
 dotenv.config({ path: path.join(envDir, 'local.env'), quiet: true });
 dotenv.config({ path: path.join(envDir, `${envName}.env`), quiet: true });
 dotenv.config({ path: path.join(envDir, 'common.env'), quiet: true });
 
-/** A text setting, trimmed; empty when not set. */
+/**
+ * A text setting.
+ *
+ * @param key - the setting's name, like `BASE_DOMAIN`
+ * @returns its value, trimmed; empty when it is not set
+ */
 function text(key: string): string {
     return (process.env[key] ?? '').trim();
 }
 
-/** The `URL_<APINAME>` settings (url.<apiName> in Java) by lower-case apiName: URL_KLM=klm-ui -> { klm: 'klm-ui' }. */
-function appChunks(): Record<string, string> {
+/**
+ * The modules' `URL_<MODULE>` settings (url.<moduleName> in Java).
+ *
+ * @returns each module's part of its host name, by lower-case module name: `URL_BEMODULE1=app.xhau` gives
+ *          `{ bemodule1: 'app.xhau' }`
+ */
+function modules(): Record<string, string> {
     return Object.fromEntries(
         Object.keys(process.env)
             .filter((key) => key.startsWith('URL_'))
@@ -70,21 +84,17 @@ function bool(key: string, fallback: boolean): boolean {
 export const env = {
     name: envName,
     /**
-     * The pieces of the application URLs, which src/config/urls.ts builds: use `appUrl(apiName)` and `baseUrl` from
-     * there, not these. NAMESPACE comes from the shell (`$env:NAMESPACE="my-namespace"`), the others from the env files.
+     * The pieces of the module URLs, which src/config/urls.ts composes: use `getUrl(moduleName)` and `baseUrl` from
+     * there, not these.
      */
     urls: {
-        /** dev only: the namespace whose application to test, https://<namespace><domain>. */
+        /** dev-z only: the namespace to test, from the shell (`$env:NAMESPACE="my-namespace"`) or env/dev-z.env. */
         namespace: text('NAMESPACE'),
-        /** The environment's part of the host name, like dev or ci. */
-        environmentChunk: text('ENVIRONMENT_CHUNK'),
-        /** dev only: the application's part of the host name (env/dev.env). */
-        appChunk: text('APP_CHUNK'),
-        /** What follows the host name's chunks, like `.apps.example.com` (baseUrl in Java). */
+        /** What follows the host name's other parts, with its dot, like `.apps.dev.aviation` (baseUrl in Java). */
         domain: text('BASE_DOMAIN'),
-        /** Each application's part of the host name, by apiName (`URL_<APINAME>`, env/common.env). */
-        appChunks: appChunks(),
-        /** A full URL of the application under test, used instead of the built one while NAMESPACE is not set. */
+        /** Each module's part of its host name, by lower-case module name (`URL_<MODULE>`, env/common.env). */
+        modules: modules(),
+        /** A full URL used as Playwright's base URL instead of feModule's, while NAMESPACE is empty (the sample app). */
         baseUrlOverride: text('BASE_URL'),
     },
     headless: bool('HEADLESS', true),

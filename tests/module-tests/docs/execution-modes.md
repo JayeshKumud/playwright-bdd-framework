@@ -97,7 +97,7 @@ In a pipeline, set `SUITES` in the job's environment, for example in GitHub Acti
 - run: npm run bdd:test
   working-directory: tests
   env:
-    TEST_ENV: ci
+    TEST_ENV: kt-1
     SUITES: '@CustomerSuite,@PriceSuite'
     SUITE_WORKERS: '2'
 ```

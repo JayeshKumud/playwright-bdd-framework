@@ -22,7 +22,7 @@
         "--timeout=0"
       ],
       "cwd": "${workspaceFolder}",
-      "env": { "TEST_ENV": "dev" },
+      "env": { "TEST_ENV": "dev-z" },
       "preLaunchTask": "bdd:gen",
       "console": "integratedTerminal",
       "skipFiles": ["<node_internals>/**"]
@@ -43,7 +43,7 @@
         "--timeout=0"
       ],
       "cwd": "${workspaceFolder}",
-      "env": { "TEST_ENV": "dev", "PWDEBUG": "1" },
+      "env": { "TEST_ENV": "dev-z", "PWDEBUG": "1" },
       "preLaunchTask": "bdd:gen",
       "console": "integratedTerminal",
       "skipFiles": ["<node_internals>/**"]

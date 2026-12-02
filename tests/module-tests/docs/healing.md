@@ -25,7 +25,7 @@ thresholds), so the [worked examples](#worked-examples) give the same scores in 
 
 ## Configuration
 
-In `env/common.env`, except `HEALING_UPDATE_BASELINE` (`env/dev.env`, `env/ci.env`); an environment variable or
+In `env/common.env`, except `HEALING_UPDATE_BASELINE` (`env/dev-z.env`, `env/kt-1.env`); an environment variable or
 `env/local.env` wins, as for every setting:
 
 | Setting | Default | What it does | Java |
@@ -35,7 +35,7 @@ In `env/common.env`, except `HEALING_UPDATE_BASELINE` (`env/dev.env`, `env/ci.en
 | `HEALING_MIN_SCORE` | `0.6` | the lowest similarity accepted for a replacement | `healing.minScore` |
 | `HEALING_MIN_MARGIN` | `0.15` | the best candidate must beat the second best by this much | `Healer.MIN_MARGIN` (hard-coded) |
 | `HEALING_FINGERPRINTS_FILE` | `healing/fingerprints.json` | the baseline (keep it in git) | `healing.fingerprintsFile` |
-| `HEALING_UPDATE_BASELINE` | `true` (dev), `false` (ci) | write the run's new fingerprints back to the baseline; with `false` they go to `reports/healing/fingerprints.updated.json` | — (always written) |
+| `HEALING_UPDATE_BASELINE` | `true` (dev-z), `false` (kt-1) | write the run's new fingerprints back to the baseline; with `false` they go to `reports/healing/fingerprints.updated.json` | — (always written) |
 | `HEALING_REPORT_DIR` | `reports/healing` | `heals.jsonl`, the healing report, the run's captured fingerprints | `healing.reportFile` |
 
 ## Turning it on for an element
@@ -152,7 +152,7 @@ processes, which must not write the same file, so:
 2. When a fingerprint differs from the one it knows, the worker uses it at once and writes it to its own file,
    `reports/healing/captures/worker-<pid>.json`.
 3. After the run, `HealingReporter` merges those files into `healing/fingerprints.json`: the newest capture of each
-   key wins, keys are sorted so the file diffs cleanly in git. With `HEALING_UPDATE_BASELINE=false` (the ci default)
+   key wins, keys are sorted so the file diffs cleanly in git. With `HEALING_UPDATE_BASELINE=false` (the kt-1 default)
    the merged baseline goes to `reports/healing/fingerprints.updated.json` instead, so a pipeline never changes the
    checked-in file but can publish the new one.
 

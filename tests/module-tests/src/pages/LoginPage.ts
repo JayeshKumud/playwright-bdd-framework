@@ -1,13 +1,18 @@
 import { expect, Locator, Page } from '@playwright/test';
+import { env } from '../config/env';
+import { FE_MODULE, getUrl } from '../config/urls';
 import { HomePage } from './HomePage';
 import { PageElements } from './PageElements';
 import locators from './locators/login.json';
 
 /**
- * Page object of the real application's login page (Keycloak), the same as agentic-qa-java's LoginPage: shown
- * before sign in and after log out (CommonActions.logout). Selectors live in locators/login.json.
+ * Page object of the real application's login page (Keycloak), the same as agentic-qa-java's LoginPage: shown when a
+ * front-end module is opened, before sign in and after log out (CommonActions.logout). Selectors live in
+ * locators/login.json.
  *
- *   const home = await pages.login().signIn(env.appUsername, env.appPassword);
+ * @example
+ * await pages.login().open('feModule2');
+ * const home = await pages.login().signIn(env.appUsername, env.appPassword);
  */
 export class LoginPage {
     /** The browser page title (the tab) of the login page. */
@@ -24,7 +29,23 @@ export class LoginPage {
         return this.el;
     }
 
-    /** Checks that the login page is shown: its title and its sign in button. */
+    /**
+     * Opens a front-end module at its URL ({@link getUrl}) and checks that its login page is shown.
+     *
+     * @param moduleName - the module, as in its `URL_<MODULE>` key: `feModule` (the default) or `feModule2`
+     * @returns this page, displayed
+     * @throws Error if the module's URL can't be composed, or the login page is not shown
+     */
+    async open(moduleName: string = FE_MODULE): Promise<this> {
+        await this.page.goto(getUrl(moduleName), { waitUntil: 'domcontentloaded', timeout: env.guiOpenTimeoutMs });
+        return this.verifyDisplayed();
+    }
+
+    /**
+     * Checks that the login page is shown: its title and its sign in button.
+     *
+     * @returns this page
+     */
     async verifyDisplayed(): Promise<this> {
         await expect(this.page).toHaveTitle(LoginPage.TITLE);
         await expect(this.el.get('signInButton'), 'the sign in button of the login page').toBeVisible();

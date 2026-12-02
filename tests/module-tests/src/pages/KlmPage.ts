@@ -1,11 +1,11 @@
 import { Page } from '@playwright/test';
 import { env } from '../config/env';
-import { appUrl } from '../config/urls';
+import { getUrl } from '../config/urls';
 import { PageElements } from './PageElements';
 import locators from './locators/klm.json';
 
 /**
- * Page object of the KLM GUI, the same as agentic-qa-java's KlmPage: a separate application at appUrl('klm') with a
+ * Page object of the KLM GUI, the same as agentic-qa-java's KlmPage: a separate application at getUrl('klm') with a
  * Keycloak login form. Selectors live in locators/klm.json.
  *
  *   await (await pages.klm().open()).login(env.appUsername, env.appPassword);
@@ -25,10 +25,10 @@ export class KlmPage {
     /**
      * Opens the KLM GUI and waits until its login form is shown (up to GUI_OPEN_TIMEOUT_MS).
      *
-     * @throws Error if its URL can't be built (URL_KLM, src/config/urls.ts)
+     * @throws Error if its URL can't be composed (URL_KLM, src/config/urls.ts)
      */
     async open(): Promise<this> {
-        await this.page.goto(appUrl('klm'), { waitUntil: 'domcontentloaded', timeout: env.guiOpenTimeoutMs });
+        await this.page.goto(getUrl('klm'), { waitUntil: 'domcontentloaded', timeout: env.guiOpenTimeoutMs });
         await this.el.get('loginInput').waitFor({ state: 'visible', timeout: env.guiOpenTimeoutMs });
         return this;
     }
