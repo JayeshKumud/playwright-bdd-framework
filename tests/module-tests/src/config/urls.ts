@@ -7,9 +7,9 @@ const log = Logger.of(__filename);
 export const DEV_ENVIRONMENT = 'dev-z';
 
 /** The module whose URL is Playwright's base URL (`page.goto('/')`); its URL carries {@link FE_MODULE_QUERY}. */
-export const FE_MODULE = 'feModule';
+export const BASE_MODULE = 'feModule';
 
-/** What feModule's URL ends with, outside dev-z. */
+/** What {@link BASE_MODULE}'s URL ends with, outside dev-z. */
 export const FE_MODULE_QUERY = '/?enableV=1&disableMultiMonitor=1';
 
 /**
@@ -50,7 +50,7 @@ export function getUrl(moduleName: string): string {
             throw new Error(
                 `Did not find the application url in the config properties for: FE_${moduleName.toUpperCase()} or BE_${moduleName.toUpperCase()} (env/common.env)`,
             );
-        url = isFeModule(moduleName)
+        url = isBaseModule(moduleName)
             ? `https://${module}-${env.name}${domain}${FE_MODULE_QUERY}`
             : `https://${module}${env.name}${domain}`;
     }
@@ -65,6 +65,7 @@ export function getUrl(moduleName: string): string {
  * @param moduleName - the module, as in its `FE_<MODULE>` / `BE_<MODULE>` key
  * @returns true when its settings are there
  */
+
 export function hasUrl(moduleName: string): boolean {
     const { namespace, domain } = env.urls;
     return !!domain && (env.name === DEV_ENVIRONMENT ? !!namespace : !!moduleChunk(moduleName));
@@ -74,7 +75,7 @@ export function hasUrl(moduleName: string): boolean {
  * Playwright's base URL (`page.goto('/')`, and API paths like `/customers`): feModule's URL, or BASE_URL when it is
  * set and NAMESPACE is not (the sample app).
  */
-export const baseUrl = (!env.urls.namespace && env.urls.baseUrlOverride) || getUrl(FE_MODULE);
+export const baseUrl = (!env.urls.namespace && env.urls.baseUrlOverride) || getUrl(BASE_MODULE);
 
 /**
  * @param moduleName - the module
@@ -84,6 +85,6 @@ function moduleChunk(moduleName: string): string {
     return env.urls.modules[moduleName.toLowerCase()] ?? '';
 }
 
-function isFeModule(moduleName: string): boolean {
-    return moduleName.toLowerCase() === FE_MODULE.toLowerCase();
+function isBaseModule(moduleName: string): boolean {
+    return moduleName.toLowerCase() === BASE_MODULE.toLowerCase();
 }

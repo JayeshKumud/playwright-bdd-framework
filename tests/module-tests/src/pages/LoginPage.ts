@@ -1,6 +1,6 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { env } from '../config/env';
-import { FE_MODULE, getUrl } from '../config/urls';
+import { BASE_MODULE, getUrl } from '../config/urls';
 import { HomePage } from './HomePage';
 import { PageElements } from './PageElements';
 import locators from './locators/login.json';
@@ -36,7 +36,7 @@ export class LoginPage {
      * @returns this page, displayed
      * @throws Error if the module's URL can't be composed, or the login page is not shown
      */
-    async open(moduleName: string = FE_MODULE): Promise<this> {
+    async open(moduleName: string = BASE_MODULE): Promise<this> {
         await this.page.goto(getUrl(moduleName), { waitUntil: 'domcontentloaded', timeout: env.guiOpenTimeoutMs });
         return this.verifyDisplayed();
     }
