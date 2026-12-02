@@ -31,7 +31,7 @@ Feature: A zone id set in one step and read in the next steps
     ...
 ```
 
-Change the default in `env/dev.env` (or `env/local.env`, or as an environment variable):
+Change the default in `env/common.env` (or `env/local.env`, or as an environment variable):
 
 ```properties
 EXECUTION_MODE=sequential   # untagged features run one at a time (the default)

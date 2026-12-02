@@ -1,5 +1,6 @@
 import { Page } from '@playwright/test';
 import { env } from '../../config/env';
+import { hasAppUrl } from '../../config/urls';
 import { CommonActions } from '../../pages/CommonActions';
 import { HomePage } from '../../pages/HomePage';
 import { LoginPage } from '../../pages/LoginPage';
@@ -30,11 +31,11 @@ Before({ tags: '@windows' }, async ({ page, pages }) => {
 });
 
 Before({ tags: '@klm' }, async ({ $test }) => {
-    $test.skip(!env.klmUrl, '@klm needs the KLM GUI: set KLM_URL (env/local.env)');
+    $test.skip(!hasAppUrl('klm'), '@klm needs the KLM GUI: set URL_KLM and BASE_DOMAIN (env/common.env)');
 });
 
 Before({ tags: '@gsn' }, async ({ $test }) => {
-    $test.skip(!env.gsnUrl, '@gsn needs the GSN GUI: set GSN_URL (env/local.env)');
+    $test.skip(!hasAppUrl('gsn'), '@gsn needs the GSN GUI: set URL_GSN and BASE_DOMAIN (env/common.env)');
 });
 
 When('I open help', async ({ windows }) => {

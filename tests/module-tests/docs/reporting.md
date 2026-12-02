@@ -159,7 +159,7 @@ the network calls, console messages and the source line. Open it from the HTML r
 
 ```ts
 ['allure-playwright', { resultsDir: 'reports/allure-results', detail: true, suiteTitle: true,
-  environmentInfo: { env: env.name, baseUrl: env.baseUrl } }],
+  environmentInfo: { env: env.name, baseUrl } }],
 ```
 
 - Every Gherkin step is an Allure step; attachments show under the step or the test.

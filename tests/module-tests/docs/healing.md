@@ -25,7 +25,8 @@ thresholds), so the [worked examples](#worked-examples) give the same scores in 
 
 ## Configuration
 
-In `env/dev.env` and `env/ci.env`; an environment variable or `env/local.env` wins, as for every setting:
+In `env/common.env`, except `HEALING_UPDATE_BASELINE` (`env/dev.env`, `env/ci.env`); an environment variable or
+`env/local.env` wins, as for every setting:
 
 | Setting | Default | What it does | Java |
 |---|---|---|---|

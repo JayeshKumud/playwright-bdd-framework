@@ -208,12 +208,21 @@ The framework's `tests/module-tests/.gitignore` already keeps its `reports/` and
 
 ## 7. Point the settings at your application
 
-The settings are in `tests/module-tests/env/dev.env` (committed) and `tests/module-tests/env/local.env` (yours, not
-committed). Create `tests/module-tests/env/local.env`:
+The settings are in `tests/module-tests/env/common.env` (shared by every environment), `env/dev.env` / `env/ci.env`
+(what differs per environment), all committed, and `tests/module-tests/env/local.env` (yours, not committed).
+
+First the URL pieces ([running-tests.md](running-tests.md#application-urls)): in `env/common.env` set
+`BASE_DOMAIN` and `URL_APP` (plus `URL_KLM` / `URL_GSN` if you test those GUIs); in `env/dev.env` set `APP_CHUNK`
+and empty `BASE_URL=` (it points at the sample app). Then a run against your namespace is:
+
+```powershell
+$env:NAMESPACE="frondend-pr-component"; npm.cmd run bdd:test
+```
+
+Create `tests/module-tests/env/local.env` for your own settings:
 
 ```properties
-# My own settings, not committed. Any key of env/dev.env can be set here.
-BASE_URL=https://<the url of the application under test>
+# My own settings, not committed. Any key of env/common.env or env/dev.env can be set here.
 HEADLESS=false
 ```
 
@@ -259,7 +268,7 @@ If `npm run bdd:browsers:install` cannot download (blocked network), ask your JF
 for the Playwright browsers and set `$env:PLAYWRIGHT_DOWNLOAD_HOST='<its URL>'` before the command. If the
 application already installs Playwright's Chromium, this step may not be needed at all. Or skip the download and
 run the tests in the Microsoft Edge installed on the machine: `BROWSER_CHANNEL=msedge`, the default in
-`env/dev.env`.
+`env/common.env`.
 
 ## 9. The example scenarios
 
@@ -302,7 +311,7 @@ Do not commit `tests/module-tests/env/local.env` (git ignores it), `node_modules
 | The application's `npx playwright test` runs `.feature.spec.js` or `Healer.test.ts` files | its config collects `tests/module-tests` | step 6, `testIgnore` |
 | The application's `tsc` or ESLint reports errors in `tests/module-tests` | its settings include the folder | step 6, `exclude` / ignores |
 | `bddgen` fails with "Missing step definitions" | a feature line has no step | write the step, or check the text against `npm run bdd:steps:list` |
-| `Setting BASE_URL is missing` | no `BASE_URL` in the env files | step 7 |
+| `No URL for "app": set ... in the env files` | the URL pieces are not set, nor `BASE_URL` | step 7 |
 | `ECONNREFUSED` / `net::ERR_CONNECTION_REFUSED` | `BASE_URL` is not reachable (or it is the sample app's address) | step 7; step 9 |
 | `bdd:format:check` lists files (for example `src/config/execution.ts`) right after the copy | the application has another Prettier version, which lays out some lines differently | `npm run bdd:format` once, then commit the result |
 | `bdd:format:check` says "No files matching the pattern" for `.gitignore` | the application root has no `.gitignore` | remove `--ignore-path .gitignore` from the two `bdd:format` scripts |
@@ -316,7 +325,7 @@ Do not commit `tests/module-tests/env/local.env` (git ignores it), `node_modules
 - [ ] 4. `bdd:` scripts in the root `package.json`; `npm run` lists them
 - [ ] 5. only for `"type": "module"`: `tests/module-tests/package.json` with `"type": "commonjs"`
 - [ ] 6. the app's Playwright, TypeScript and ESLint skip `tests/module-tests`
-- [ ] 7. `env/local.env` with your `BASE_URL`, ignored by git
+- [ ] 7. URL pieces in `env/common.env` / `env/dev.env`; `env/local.env` ignored by git
 - [ ] 8. typecheck, format check, unit tests, generation and the "zone id" scenarios pass
 - [ ] 9. example features understood (kept for now, or deleted)
 - [ ] 10. your first scenario runs

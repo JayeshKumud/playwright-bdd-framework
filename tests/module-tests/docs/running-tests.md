@@ -56,21 +56,23 @@ generated files from the last `bddgen`, so run `npx bddgen` first after changing
 
 ## Configuration
 
-Settings come from [src/config/env.ts](../src/config/env.ts), which reads a `.env` file once per process.
+Settings come from [src/config/env.ts](../src/config/env.ts), which reads the `.env` files once per process.
 Highest priority first:
 
 | Source | Example | Use |
 |---|---|---|
-| a real environment variable | `BASE_URL=https://uat.example.com npm run bdd:test` | CI secrets, one-off overrides |
+| a real environment variable | `NAMESPACE=my-namespace npm run bdd:test` | CI secrets, one-off overrides |
 | `env/local.env` | your own `HEADLESS=false` | personal settings, git-ignored |
-| `env/<TEST_ENV>.env` | `env/ci.env` | the environment's settings; `TEST_ENV` defaults to `dev` |
+| `env/<TEST_ENV>.env` | `env/ci.env` | what differs per environment (timeouts, workers, URL chunks); `TEST_ENV` defaults to `dev` |
+| `env/common.env` | `BROWSER_CHANNEL=msedge` | what every environment shares: browser, folders, `URL_<APINAME>`, logs, healing |
 | the default in `env.ts` | `WORKERS` → 4 | everything not set above |
 
 | Setting | dev | ci | Used for |
 |---|---|---|---|
-| `BASE_URL` | `http://127.0.0.1:8000` | same | pages (`page.goto('/')`) and API calls (`/customers`) |
-| `HEADLESS` | `true` | `true` | browser visible or not |
-| `BROWSER_CHANNEL` | `msedge` | empty | `msedge` / `chrome`: the Edge or Chrome installed on the machine, nothing to download; empty: Playwright's own Chromium (`npm run bdd:browsers:install`). On a machine without Edge, put `BROWSER_CHANNEL=` in `env/local.env` |
+| `BASE_URL` | `http://127.0.0.1:8000` | same | a full URL of the app under test, instead of the built one ([Application URLs](#application-urls)); here the sample app |
+| `ENVIRONMENT_CHUNK` / `APP_CHUNK` | `dev` / empty | `ci` / — | pieces of the built URLs ([Application URLs](#application-urls)) |
+| `HEADLESS` | `false` | `true` | browser visible or not |
+| `BROWSER_CHANNEL` | `msedge` (common) | same | `msedge` / `chrome`: the Edge or Chrome installed on the machine, nothing to download; empty: Playwright's own Chromium (`npm run bdd:browsers:install`). On a machine without Edge, put `BROWSER_CHANNEL=` in `env/local.env` |
 | `VIDEO` | `off` | `retain-on-failure` | video of the scenarios: `retain-on-failure` (failed ones), `on` (all) or `off`. Recording needs Playwright's ffmpeg (`npm run bdd:browsers:install`); the trace of a failed scenario is kept either way |
 | `VIEWPORT_WIDTH` / `_HEIGHT` | 1440 × 900 | same | browser size |
 | `ACTION_TIMEOUT_MS` | 10000 | 15000 | click, fill, locator waits |
@@ -82,25 +84,54 @@ Highest priority first:
 | `SCREENSHOT_EVERY_STEP` | `true` | `true` | screenshot after each GUI step |
 | `HEALING_*` | on, baseline updated | on, baseline not updated | self-healing locators, see [healing.md](healing.md#configuration) |
 
-A required setting that is missing fails at start-up with
-`Setting BASE_URL is missing: add it to env/dev.env or set it as an environment variable`. A number that is not
-a whole number fails the same way.
+A URL that can't be built fails at start-up, naming the missing key, for example
+`No URL for "app": set APP_CHUNK in the env files`. A number that is not a whole number fails the same way.
+
+### Application URLs
+
+[src/config/urls.ts](../src/config/urls.ts) builds each application's URL from its *apiName* (`getDefaultUrl(apiName)`
+in Java):
+
+| When | URL |
+|---|---|
+| `TEST_ENV=dev` and `NAMESPACE` set | `https://<NAMESPACE><BASE_DOMAIN>` |
+| `TEST_ENV=dev` | `https://<ENVIRONMENT_CHUNK>-<APP_CHUNK><BASE_DOMAIN>` |
+| any other environment | `https://<URL_<APINAME>>-<ENVIRONMENT_CHUNK><BASE_DOMAIN>` |
+
+`URL_<APINAME>` (Java's `url.<apiName>`) and `BASE_DOMAIN` (Java's `baseUrl`, like `.apps.example.com`) are in
+`env/common.env`; `ENVIRONMENT_CHUNK` and `APP_CHUNK` in `env/<TEST_ENV>.env`; `NAMESPACE` comes from the shell:
+
+```powershell
+$env:NAMESPACE="frondend-pr-component"; npm.cmd run bdd:test
+```
+
+| apiName | Setting | Used by |
+|---|---|---|
+| `app` | `URL_APP` | Playwright's `baseURL`: pages (`page.goto('/')`) and API calls (`/customers`) |
+| `klm` | `URL_KLM` | `KlmPage`; `@klm` scenarios are skipped while the URL can't be built |
+| `gsn` | `URL_GSN` | `GsnPage`; `@gsn` likewise |
+
+`BASE_URL`, when set, is used for `app` instead of the built URL, unless `NAMESPACE` is set. The env files set it to
+the sample app; empty it in your application's repository. Another application: add `URL_<APINAME>` to
+`env/common.env` and call `appUrl('<apiName>')`.
 
 ### Reading settings in code
 
 ```ts
 import { env } from '../config/env';
+import { appUrl, baseUrl } from '../config/urls';
 
-env.baseUrl;            // typed: string
 env.workers;            // typed: number
+baseUrl;                // the app under test
+appUrl('klm');          // https://klm-ui-ci.apps.example.com
 ```
 
-`env` is the Java framework's `Settings`, and `env/<name>.env` its `config/env/<name>.properties`. There is no
-`common.properties`: every env file lists all keys, and `env.ts` holds the defaults.
+`env` is the Java framework's `Settings`, `env/<name>.env` its `config/env/<name>.properties` and `env/common.env`
+its `common.properties`; `env.ts` holds the defaults.
 
 ### Adding an environment
 
-1. Copy `env/ci.env` to `env/uat.env` and change what differs (`BASE_URL`, timeouts, `RETRIES`).
+1. Copy `env/ci.env` to `env/uat.env` and change what differs (`ENVIRONMENT_CHUNK`, timeouts, `RETRIES`).
 2. Run with `TEST_ENV=uat npm run bdd:test`.
 3. Keep passwords out of the file: set them as environment variables (CI secrets).
 
@@ -186,9 +217,9 @@ report, unless their settings are there:
 
 | Tag | Runs when | Settings (put them in `env/local.env`) |
 |---|---|---|
-| `@windows` | `REAL_APP=true` | `BASE_URL` of the real application, `APP_USERNAME`, `APP_PASSWORD` |
-| `@klm` | `KLM_URL` is set | `KLM_URL`, `APP_USERNAME`, `APP_PASSWORD` |
-| `@gsn` | `GSN_URL` is set | `GSN_URL`, `APP_USERNAME`, `APP_PASSWORD` |
+| `@windows` | `REAL_APP=true` | the real application's URL ([Application URLs](#application-urls)), `APP_USERNAME`, `APP_PASSWORD` |
+| `@klm` | `appUrl('klm')` can be built | `URL_KLM`, `BASE_DOMAIN`, `APP_USERNAME`, `APP_PASSWORD` |
+| `@gsn` | `appUrl('gsn')` can be built | `URL_GSN`, `BASE_DOMAIN`, `APP_USERNAME`, `APP_PASSWORD` |
 
 ```bash
 npm run bdd:test:windows        # with REAL_APP=true in env/local.env

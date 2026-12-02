@@ -168,7 +168,7 @@ The pages of the real application, the same as agentic-qa-java's:
 |---|---|---|
 | [`HomePage`](../src/pages/HomePage.ts) | `pages.home()` | `verifyDisplayed`, `selectRole`, `selectByName`, `grid()` |
 | [`LoginPage`](../src/pages/LoginPage.ts) | `pages.login()` | `verifyDisplayed`, `signIn` (returns the home page) |
-| [`KlmPage`](../src/pages/KlmPage.ts), [`GsnPage`](../src/pages/GsnPage.ts) | `pages.klm()`, `pages.gsn()` | `open` (KLM_URL / GSN_URL), `login`, `verifyLoggedIn` |
+| [`KlmPage`](../src/pages/KlmPage.ts), [`GsnPage`](../src/pages/GsnPage.ts) | `pages.klm()`, `pages.gsn()` | `open` (`appUrl('klm')` / `appUrl('gsn')`), `login`, `verifyLoggedIn` |
 | [`CommonActions`](../src/pages/CommonActions.ts) | `CommonActions.openHelp(window)` | help, keyboard shortcuts, log out; the current window stays the same |
 
 [`UniquePage`](../src/pages/UniquePage.ts) is the Unique window, as in agentic-qa-java; its locators go in

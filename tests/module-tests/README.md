@@ -63,8 +63,10 @@ The examples test the sample app (`sample-target-app`, FastAPI) on `http://127.0
 | `npm run bdd:steps:list` | every step definition, to find an existing step |
 
 Settings come from `env/dev.env`, or from another file with `TEST_ENV=ci`
-(PowerShell: `$env:TEST_ENV='ci'; npm run bdd:test`). A real environment variable wins, then `env/local.env`
-(your own overrides, not committed), then the env file.
+(PowerShell: `$env:TEST_ENV='ci'; npm run bdd:test`), and from `env/common.env` for what every environment shares.
+A real environment variable wins, then `env/local.env` (your own overrides, not committed), then the environment's
+file, then `env/common.env`. The application URLs are built from them, or from `NAMESPACE`
+([running-tests.md](docs/running-tests.md#application-urls)).
 
 ## Layout
 

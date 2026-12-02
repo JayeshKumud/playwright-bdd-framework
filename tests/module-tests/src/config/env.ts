@@ -2,8 +2,9 @@ import * as dotenv from 'dotenv';
 import * as path from 'path';
 
 /**
- * Test settings, read once per process from env/<TEST_ENV>.env (dev by default). Precedence, highest first:
- * a real environment variable, env/local.env (personal overrides, not committed), env/<TEST_ENV>.env.
+ * Test settings, read once per process. Precedence, highest first: a real environment variable, env/local.env
+ * (personal overrides, not committed), env/<TEST_ENV>.env (what differs per environment; dev by default),
+ * env/common.env (what every environment shares).
  *
  *   TEST_ENV=ci npm run bdd:test             (bash, anywhere in the repository)
  *   $env:TEST_ENV='ci'; npm run bdd:test     (PowerShell)
@@ -16,13 +17,20 @@ const envDir = path.join(root, 'env');
 // dotenv never overwrites a variable that is already set, so load the highest priority file first.
 dotenv.config({ path: path.join(envDir, 'local.env'), quiet: true });
 dotenv.config({ path: path.join(envDir, `${envName}.env`), quiet: true });
+dotenv.config({ path: path.join(envDir, 'common.env'), quiet: true });
 
-function text(key: string, fallback?: string): string {
-    const value = process.env[key] ?? fallback;
-    if (value === undefined || value === '') {
-        throw new Error(`Setting ${key} is missing: add it to env/${envName}.env or set it as an environment variable`);
-    }
-    return value;
+/** A text setting, trimmed; empty when not set. */
+function text(key: string): string {
+    return (process.env[key] ?? '').trim();
+}
+
+/** The `URL_<APINAME>` settings (url.<apiName> in Java) by lower-case apiName: URL_KLM=klm-ui -> { klm: 'klm-ui' }. */
+function appChunks(): Record<string, string> {
+    return Object.fromEntries(
+        Object.keys(process.env)
+            .filter((key) => key.startsWith('URL_'))
+            .map((key) => [key.slice('URL_'.length).toLowerCase(), text(key)]),
+    );
 }
 
 function int(key: string, fallback: number): number {
@@ -61,7 +69,24 @@ function bool(key: string, fallback: boolean): boolean {
 /** The settings of this run. */
 export const env = {
     name: envName,
-    baseUrl: text('BASE_URL'),
+    /**
+     * The pieces of the application URLs, which src/config/urls.ts builds: use `appUrl(apiName)` and `baseUrl` from
+     * there, not these. NAMESPACE comes from the shell (`$env:NAMESPACE="my-namespace"`), the others from the env files.
+     */
+    urls: {
+        /** dev only: the namespace whose application to test, https://<namespace><domain>. */
+        namespace: text('NAMESPACE'),
+        /** The environment's part of the host name, like dev or ci. */
+        environmentChunk: text('ENVIRONMENT_CHUNK'),
+        /** dev only: the application's part of the host name (env/dev.env). */
+        appChunk: text('APP_CHUNK'),
+        /** What follows the host name's chunks, like `.apps.example.com` (baseUrl in Java). */
+        domain: text('BASE_DOMAIN'),
+        /** Each application's part of the host name, by apiName (`URL_<APINAME>`, env/common.env). */
+        appChunks: appChunks(),
+        /** A full URL of the application under test, used instead of the built one while NAMESPACE is not set. */
+        baseUrlOverride: text('BASE_URL'),
+    },
     headless: bool('HEADLESS', true),
     /**
      * The browser: empty for Playwright's own Chromium (needs `npm run bdd:browsers:install`), `msedge` for the
@@ -110,9 +135,6 @@ export const env = {
     /** Sign-in of the real application's login page (LoginPage.signIn); empty unless set. */
     appUsername: process.env.APP_USERNAME ?? '',
     appPassword: process.env.APP_PASSWORD ?? '',
-    /** The KLM and GSN GUIs (KlmPage, GsnPage); scenarios tagged @klm / @gsn are skipped while these are empty. */
-    klmUrl: process.env.KLM_URL ?? '',
-    gsnUrl: process.env.GSN_URL ?? '',
     /** How long the KLM / GSN login form may take to show. */
     guiOpenTimeoutMs: int('GUI_OPEN_TIMEOUT_MS', 60_000),
     /** Folder of the test data files ("the test data is"), relative to tests/module-tests/. */

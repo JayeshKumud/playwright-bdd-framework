@@ -3,6 +3,7 @@ import { cucumberReporter, defineBddConfig } from 'playwright-bdd';
 import * as path from 'path';
 import { env } from './src/config/env';
 import { executionProjects } from './src/config/execution';
+import { baseUrl } from './src/config/urls';
 
 /**
  * The Cucumber features (features/**) are turned into Playwright tests by `bddgen` (into .features-gen) and run by
@@ -47,7 +48,7 @@ export default defineConfig({
                 suiteTitle: true,
                 environmentInfo: {
                     env: env.name,
-                    baseUrl: env.baseUrl,
+                    baseUrl,
                     execution: execution.description,
                     node: process.version,
                 },
@@ -90,7 +91,7 @@ export default defineConfig({
         ['./src/reporting/HealingReporter.ts'],
     ],
     use: {
-        baseURL: env.baseUrl,
+        baseURL: baseUrl,
         headless: env.headless,
         viewport: env.viewport,
         actionTimeout: env.actionTimeoutMs,

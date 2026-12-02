@@ -3,6 +3,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import type { FullConfig, Suite, TestCase, TestResult, TestStep } from '@playwright/test/reporter';
 import { env } from '../config/env';
+import { baseUrl } from '../config/urls';
 import { HealEvent, HEALS_ATTACHMENT } from '../healing/HealEvent';
 
 /**
@@ -227,7 +228,7 @@ export class ResultCollector {
             totals,
             environment: {
                 Environment: env.name,
-                'Base URL': env.baseUrl,
+                'Base URL': baseUrl,
                 Browser: `${env.browserChannel || 'chromium'}${env.headless ? ' (headless)' : ''}`,
                 Workers: String(this.workers),
                 Execution: env.suites.length

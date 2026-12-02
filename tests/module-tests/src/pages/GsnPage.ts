@@ -1,10 +1,11 @@
 import { Page } from '@playwright/test';
 import { env } from '../config/env';
+import { appUrl } from '../config/urls';
 import { PageElements } from './PageElements';
 import locators from './locators/gsn.json';
 
 /**
- * Page object of the GSN GUI, the same as agentic-qa-java's GsnPage: a separate application at GSN_URL with a
+ * Page object of the GSN GUI, the same as agentic-qa-java's GsnPage: a separate application at appUrl('gsn') with a
  * Keycloak login form. Selectors live in locators/gsn.json.
  *
  *   await (await pages.gsn().open()).login(env.appUsername, env.appPassword);
@@ -24,11 +25,10 @@ export class GsnPage {
     /**
      * Opens the GSN GUI and waits until its login form is shown (up to GUI_OPEN_TIMEOUT_MS).
      *
-     * @throws Error if GSN_URL is not set
+     * @throws Error if its URL can't be built (URL_GSN, src/config/urls.ts)
      */
     async open(): Promise<this> {
-        if (!env.gsnUrl) throw new Error('GSN_URL is not set: add it to env/<env>.env or env/local.env');
-        await this.page.goto(env.gsnUrl, { waitUntil: 'domcontentloaded', timeout: env.guiOpenTimeoutMs });
+        await this.page.goto(appUrl('gsn'), { waitUntil: 'domcontentloaded', timeout: env.guiOpenTimeoutMs });
         await this.el.get('loginInput').waitFor({ state: 'visible', timeout: env.guiOpenTimeoutMs });
         return this;
     }
