@@ -9,6 +9,6 @@ Feature: Login page of the front-end modules
     Then the login page is displayed
 
     Examples:
-      | module    |
-      | feModule  |
-      | feModule2 |
+      | module     |
+      | FE_MODULE  |
+      | FE_MODULE2 |

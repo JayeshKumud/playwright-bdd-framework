@@ -14,7 +14,7 @@ share cookies and session: log in through the GUI and call the API as that user,
 | `ApiLog` | `src/api/ApiLog.ts` | Records every call of the scenario; attached to the report when the scenario fails |
 | `customersApi` fixture | `src/fixtures/test.ts` | Creates the client on `context.request`; deletes tracked customers after the scenario |
 | Steps | `src/steps/api/customers.steps.ts` | Call the client and store results in `data` |
-| Base URL | feModule's URL, `getUrl('feModule')` (or `BASE_URL`), [running-tests.md](running-tests.md#module-urls) | `use.baseURL` in `playwright.config.ts`; paths like `/customers` are relative to it. A backend module: `${getUrl('beModule1')}/orders`, or `${url:beModule1}/orders` in a feature |
+| Base URL | FE_MODULE's URL, `getUrl('FE_MODULE')` (or `BASE_URL`), [running-tests.md](running-tests.md#module-urls) | `use.baseURL` in `playwright.config.ts`; paths like `/customers` are relative to it. A backend module: `${getUrl('BE_MODULE1')}/orders`, or `${url:BE_MODULE1}/orders` in a feature |
 
 ## Compared with the Java API classes
 

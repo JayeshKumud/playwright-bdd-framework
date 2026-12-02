@@ -212,10 +212,10 @@ The settings are in `tests/module-tests/env/common.env` (shared by every environ
 
 First the module URLs ([running-tests.md](running-tests.md#module-urls)):
 
-- `env/common.env`: `FE_FEMODULE`, `FE_FEMODULE2`, `BE_BEMODULE1`, `BE_BEMODULE2`, each module's part of its
+- `env/common.env`: `FE_MODULE`, `FE_MODULE2`, `BE_MODULE1`, `BE_MODULE2`, each module's part of its
   host name (like `app.xhau`), used in kt-1.
 - `env/dev-z.env`: `BASE_DOMAIN` is `.apps.dev.aviation`; empty `BASE_URL=` (it points at the sample app) so
-  feModule's URL is the base URL.
+  FE_MODULE's URL is the base URL.
 - `env/kt-1.env`: `BASE_DOMAIN`, with its leading dot (`.app.kt-1.xx`).
 
 In dev-z every module is your namespace, `https://<NAMESPACE><BASE_DOMAIN>`:

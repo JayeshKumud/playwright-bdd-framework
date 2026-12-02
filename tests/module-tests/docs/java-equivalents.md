@@ -166,7 +166,7 @@ Every page object, step class and feature of agentic-qa-java has its counterpart
 | `windows/grid.feature` | `features/windows/grid.feature` | real application (`REAL_APP=true`) |
 | `ui/self_healing.feature` | `features/ui/self_healing.feature` (+ [`healing.steps.ts`](../src/steps/ui/healing.steps.ts)) | sample app |
 | — | `features/windows/home_login.feature`: roles, log out, sign in | real application (`REAL_APP=true`) |
-| — | `features/windows/klm_gsn.feature` | KLM / GSN GUIs (`getUrl('klm')`, `getUrl('gsn')`) |
+| — | `features/windows/klm_gsn.feature` | KLM / GSN GUIs (`getUrl('FE_KLM')`, `getUrl('FE_GSN')`) |
 
 The `@PRGBATR-` tags are kept on the scenarios ported from Java, so results can be matched to the same Jira test
 cases. Java's `@Parallel` / `@Sequential` are not needed: every scenario uses its own data.

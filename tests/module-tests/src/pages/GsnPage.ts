@@ -5,7 +5,7 @@ import { PageElements } from './PageElements';
 import locators from './locators/gsn.json';
 
 /**
- * Page object of the GSN GUI, the same as agentic-qa-java's GsnPage: a separate application at getUrl('gsn') with a
+ * Page object of the GSN GUI, the same as agentic-qa-java's GsnPage: a separate application at getUrl('FE_GSN') with a
  * Keycloak login form. Selectors live in locators/gsn.json.
  *
  *   await (await pages.gsn().open()).login(env.appUsername, env.appPassword);
@@ -28,7 +28,7 @@ export class GsnPage {
      * @throws Error if its URL can't be composed (FE_GSN, src/config/urls.ts)
      */
     async open(): Promise<this> {
-        await this.page.goto(getUrl('gsn'), { waitUntil: 'domcontentloaded', timeout: env.guiOpenTimeoutMs });
+        await this.page.goto(getUrl('FE_GSN'), { waitUntil: 'domcontentloaded', timeout: env.guiOpenTimeoutMs });
         await this.el.get('loginInput').waitFor({ state: 'visible', timeout: env.guiOpenTimeoutMs });
         return this;
     }

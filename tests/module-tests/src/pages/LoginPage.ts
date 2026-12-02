@@ -11,7 +11,7 @@ import locators from './locators/login.json';
  * locators/login.json.
  *
  * @example
- * await pages.login().open('feModule2');
+ * await pages.login().open('FE_MODULE2');
  * const home = await pages.login().signIn(env.appUsername, env.appPassword);
  */
 export class LoginPage {
@@ -32,7 +32,7 @@ export class LoginPage {
     /**
      * Opens a front-end module at its URL ({@link getUrl}) and checks that its login page is shown.
      *
-     * @param moduleName - the module, as in its `FE_<MODULE>` / `BE_<MODULE>` key: `feModule` (the default) or `feModule2`
+     * @param moduleName - the module's key in env/common.env: `FE_MODULE` (the default) or `FE_MODULE2`
      * @returns this page, displayed
      * @throws Error if the module's URL can't be composed, or the login page is not shown
      */

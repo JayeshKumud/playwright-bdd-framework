@@ -5,7 +5,7 @@ import { PageElements } from './PageElements';
 import locators from './locators/klm.json';
 
 /**
- * Page object of the KLM GUI, the same as agentic-qa-java's KlmPage: a separate application at getUrl('klm') with a
+ * Page object of the KLM GUI, the same as agentic-qa-java's KlmPage: a separate application at getUrl('FE_KLM') with a
  * Keycloak login form. Selectors live in locators/klm.json.
  *
  *   await (await pages.klm().open()).login(env.appUsername, env.appPassword);
@@ -28,7 +28,7 @@ export class KlmPage {
      * @throws Error if its URL can't be composed (FE_KLM, src/config/urls.ts)
      */
     async open(): Promise<this> {
-        await this.page.goto(getUrl('klm'), { waitUntil: 'domcontentloaded', timeout: env.guiOpenTimeoutMs });
+        await this.page.goto(getUrl('FE_KLM'), { waitUntil: 'domcontentloaded', timeout: env.guiOpenTimeoutMs });
         await this.el.get('loginInput').waitFor({ state: 'visible', timeout: env.guiOpenTimeoutMs });
         return this;
     }

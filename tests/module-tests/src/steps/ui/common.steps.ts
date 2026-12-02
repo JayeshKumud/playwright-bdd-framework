@@ -32,14 +32,14 @@ Before({ tags: '@windows' }, async ({ page, pages }) => {
 
 Before({ tags: '@klm' }, async ({ $test }) => {
     $test.skip(
-        !hasUrl('klm'),
+        !hasUrl('FE_KLM'),
         `@klm needs the KLM GUI: no URL in ${env.name} (NAMESPACE in dev-z, FE_KLM and BASE_DOMAIN)`,
     );
 });
 
 Before({ tags: '@gsn' }, async ({ $test }) => {
     $test.skip(
-        !hasUrl('gsn'),
+        !hasUrl('FE_GSN'),
         `@gsn needs the GSN GUI: no URL in ${env.name} (NAMESPACE in dev-z, FE_GSN and BASE_DOMAIN)`,
     );
 });
@@ -76,7 +76,7 @@ Then('the home page is displayed', async ({ pages }) => {
 When('I open the login page of {string}', async ({ $test, pages }, moduleName: string) => {
     $test.skip(
         !hasUrl(moduleName),
-        `${moduleName} has no URL in ${env.name}: set NAMESPACE (dev-z), or FE_${moduleName.toUpperCase()} or BE_${moduleName.toUpperCase()} (env/common.env), and BASE_DOMAIN`,
+        `${moduleName} has no URL in ${env.name}: set NAMESPACE (dev-z), or ${moduleName.toUpperCase()} (env/common.env), and BASE_DOMAIN`,
     );
     await pages.login().open(moduleName);
 });

@@ -26,7 +26,7 @@ export function variable(data: ScenarioState, name: string): string | undefined 
  * @param data - the scenario's state, which holds its saved variables
  * @param text - the text: `${name}` is a saved variable, `${env:NAME}` the setting NAME (an environment variable or a
  *               key of env/*.env), `${url:moduleName}` the module's URL ({@link getUrl}), for example
- *               `${url:beModule1}/orders`
+ *               `${url:BE_MODULE1}/orders`
  * @returns the text with every placeholder replaced
  * @throws Error if a `${name}` was never saved in this scenario, a `${env:NAME}` is not set, or a `${url:...}` can't
  *         be composed
