@@ -17,7 +17,7 @@ npm install
 ## Quick reference
 
 ```bash
-npm install && npm run bdd:browsers:install               # once per machine, in the repository root
+npm install                                               # once per machine, in the repository root
 npm run bdd:test                                          # every scenario, dev environment
 npm run bdd:test:api                                      # one tag: bdd:test:ui, bdd:test:api, bdd:test:e2e, bdd:test:smoke
 TAGS="@api and not @smoke" npm run bdd:test               # a Cucumber tag expression (PowerShell: $env:TAGS='...')
@@ -72,8 +72,8 @@ Highest priority first:
 | `BASE_URL` | `http://127.0.0.1:8000` | same | a full URL of the app under test, instead of the built one ([Application URLs](#application-urls)); here the sample app |
 | `ENVIRONMENT_CHUNK` / `APP_CHUNK` | `dev` / empty | `ci` / — | pieces of the built URLs ([Application URLs](#application-urls)) |
 | `HEADLESS` | `false` | `true` | browser visible or not |
-| `BROWSER_CHANNEL` | `msedge` (common) | same | `msedge` / `chrome`: the Edge or Chrome installed on the machine, nothing to download; empty: Playwright's own Chromium (`npm run bdd:browsers:install`). On a machine without Edge, put `BROWSER_CHANNEL=` in `env/local.env` |
-| `VIDEO` | `off` | `retain-on-failure` | video of the scenarios: `retain-on-failure` (failed ones), `on` (all) or `off`. Recording needs Playwright's ffmpeg (`npm run bdd:browsers:install`); the trace of a failed scenario is kept either way |
+| `BROWSER_CHANNEL` | `msedge` (common) | same | `msedge` / `chrome`: the Edge or Chrome installed on the machine, nothing to download; empty: Playwright's own Chromium (`npx playwright install chromium`). On a machine without Edge, put `BROWSER_CHANNEL=` in `env/local.env` |
+| `VIDEO` | `off` | `retain-on-failure` | video of the scenarios: `retain-on-failure` (failed ones), `on` (all) or `off`. Recording needs Playwright's ffmpeg (`npx playwright install chromium`); the trace of a failed scenario is kept either way |
 | `VIEWPORT_WIDTH` / `_HEIGHT` | 1440 × 900 | same | browser size |
 | `ACTION_TIMEOUT_MS` | 10000 | 15000 | click, fill, locator waits |
 | `NAVIGATION_TIMEOUT_MS` | 30000 | 45000 | `goto`, load waits |

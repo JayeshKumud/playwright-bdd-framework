@@ -89,14 +89,14 @@ export const env = {
     },
     headless: bool('HEADLESS', true),
     /**
-     * The browser: empty for Playwright's own Chromium (needs `npm run bdd:browsers:install`), `msedge` for the
+     * The browser: empty for Playwright's own Chromium (needs `npx playwright install chromium`), `msedge` for the
      * Microsoft Edge installed on the machine, `chrome` for the installed Google Chrome. The installed ones need no
      * download, for machines that can't reach Playwright's download server.
      */
     browserChannel: oneOf('BROWSER_CHANNEL', ['', 'msedge', 'chrome'] as const, ''),
     /**
      * Video of the scenario: `retain-on-failure` keeps it for failed scenarios, `on` for all, `off` records none.
-     * Recording needs Playwright's ffmpeg, downloaded by `npm run bdd:browsers:install`: use `off` where that
+     * Recording needs Playwright's ffmpeg, downloaded by `npx playwright install chromium`: use `off` where that
      * download is blocked. The trace of a failed scenario is kept either way.
      */
     video: oneOf('VIDEO', ['retain-on-failure', 'on', 'off'] as const, 'retain-on-failure'),

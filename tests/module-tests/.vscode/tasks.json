@@ -114,12 +114,6 @@
         "env": { "CYPRESS_INSTALL_BINARY": "0" }
       },
       "problemMatcher": []
-    },
-    {
-      "label": "bdd:browsers:install",
-      "type": "shell",
-      "command": "npm run bdd:browsers:install",
-      "problemMatcher": []
     }
   ],
   "inputs": [

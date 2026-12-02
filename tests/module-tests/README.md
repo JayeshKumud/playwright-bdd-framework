@@ -34,7 +34,6 @@ application's own `test`, `format`, ... scripts.
 
 ```bash
 npm install                         # in the repository root, once (uses the root .npmrc, for example JFrog)
-npm run bdd:browsers:install        # Chromium for Playwright, once per machine
 npm run bdd:test                    # all scenarios
 npm run bdd:allure:serve            # open the Allure report of the last run
 ```

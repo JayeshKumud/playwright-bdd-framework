@@ -20,7 +20,7 @@ switched on. Using VS Code instead? See [vscode-setup.md](vscode-setup.md).
 | **Cucumber.js** plugin | Marketplace (Ultimate) | links Gherkin steps to their step definitions: highlights steps that have none, Ctrl+click from a step to its code |
 
 After installing: open the repository root (or the `tests/module-tests/` folder) and run `npm install` in the repository root once in the terminal or
-from the npm tool window. Then `npx playwright install chromium` downloads the browser.
+from the npm tool window. The scenarios run in the installed Microsoft Edge (`BROWSER_CHANNEL=msedge`): no browser download.
 
 ## Useful
 
