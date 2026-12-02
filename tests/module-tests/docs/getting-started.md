@@ -11,7 +11,6 @@ you work.
 
 ```bash
 npm install                       # the libraries, in the repository root (the shared package.json)
-npx playwright install chromium   # the browser
 ```
 
 Start the sample application the tests run against (another terminal, in `sample-target-app`):

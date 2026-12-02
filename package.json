@@ -23,7 +23,6 @@
     "bdd:allure:open": "allure open tests/module-tests/reports/allure",
     "bdd:allure:serve": "allure serve tests/module-tests/reports/allure-results",
     "bdd:report:html": "playwright show-report tests/module-tests/reports/html",
-    "bdd:browsers:install": "playwright install chromium",
     "bdd:format": "prettier --write tests/module-tests --ignore-path tests/module-tests/.prettierignore --ignore-path .gitignore",
     "bdd:format:check": "prettier --check tests/module-tests --ignore-path tests/module-tests/.prettierignore --ignore-path .gitignore"
   },

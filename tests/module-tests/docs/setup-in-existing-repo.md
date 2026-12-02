@@ -139,7 +139,6 @@ application's last script. Put a comma after the script that was last before.
     "bdd:allure:open": "allure open tests/module-tests/reports/allure",
     "bdd:allure:serve": "allure serve tests/module-tests/reports/allure-results",
     "bdd:report:html": "playwright show-report tests/module-tests/reports/html",
-    "bdd:browsers:install": "playwright install chromium",
     "bdd:format": "prettier --write tests/module-tests --ignore-path tests/module-tests/.prettierignore --ignore-path .gitignore",
     "bdd:format:check": "prettier --check tests/module-tests --ignore-path tests/module-tests/.prettierignore --ignore-path .gitignore"
 ```
@@ -246,10 +245,10 @@ npm run bdd:gen                # generates the tests from the features; fails on
 npm run bdd:steps:list         # lists every step definition
 ```
 
-Then the browser and a first scenario run:
+Then a first scenario run, in the Microsoft Edge installed on the machine (`BROWSER_CHANNEL=msedge`, the default
+in `env/common.env`): nothing to download:
 
 ```powershell
-npm run bdd:browsers:install                # Chromium, once per machine
 npm run bdd:test -- --grep "zone id"        # "3 passed": scenarios that need no application
 ```
 
@@ -264,11 +263,9 @@ cd ..\..
 **Check:** all of the above pass, and the reports are in `tests/module-tests/reports/`
 (`tests/module-tests/reports/run-summary.html`), not in the root.
 
-If `npm run bdd:browsers:install` cannot download (blocked network), ask your JFrog admin for a remote repository
-for the Playwright browsers and set `$env:PLAYWRIGHT_DOWNLOAD_HOST='<its URL>'` before the command. If the
-application already installs Playwright's Chromium, this step may not be needed at all. Or skip the download and
-run the tests in the Microsoft Edge installed on the machine: `BROWSER_CHANNEL=msedge`, the default in
-`env/common.env`.
+Only a machine without Edge (`BROWSER_CHANNEL=` in `env/local.env`) or a run with video needs Playwright's own
+Chromium and ffmpeg: `npx playwright install chromium` in the repository root. On a blocked network, ask your JFrog
+admin for a remote repository for the Playwright browsers and set `$env:PLAYWRIGHT_DOWNLOAD_HOST='<its URL>'` first.
 
 ## 9. The example scenarios
 
