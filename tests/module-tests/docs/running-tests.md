@@ -64,14 +64,14 @@ Highest priority first:
 | a real environment variable | `NAMESPACE=my-namespace npm run bdd:test` | secrets, one-off overrides |
 | `env/local.env` | your own `HEADLESS=false` | personal settings, git-ignored |
 | `env/<TEST_ENV>.env` | `env/kt-1.env` | what differs per environment (`NAMESPACE`, `BASE_DOMAIN`, timeouts, workers); `TEST_ENV` is `dev-z` (the default) or `kt-1` |
-| `env/common.env` | `URL_FEMODULE=app.xhau` | what every environment shares: the modules (`URL_<MODULE>`), browser, folders, logs, healing |
+| `env/common.env` | `FE_FEMODULE=app.xhau` | what every environment shares: the modules (`FE_<MODULE>` / `BE_<MODULE>`), browser, folders, logs, healing |
 | the default in `env.ts` | `WORKERS` → 4 | everything not set above |
 
 | Setting | dev-z | kt-1 | Used for |
 |---|---|---|---|
 | `NAMESPACE` | empty (set it in the shell) | — | every module's URL in dev-z ([Module URLs](#module-urls)) |
 | `BASE_DOMAIN` | `.apps.dev.aviation` | `.app.kt-1.xx` | the end of every module's URL |
-| `URL_<MODULE>` | (common) | same | each module's part of the host name, used outside dev-z |
+| `FE_<MODULE>` / `BE_<MODULE>` | (common) | same | each module's part of the host name, used outside dev-z |
 | `BASE_URL` | `http://127.0.0.1:8000` | — | Playwright's base URL instead of feModule's while `NAMESPACE` is empty; here the sample app |
 | `HEADLESS` | `false` | `true` | browser visible or not |
 | `BROWSER_CHANNEL` | `msedge` (common) | same | `msedge` / `chrome`: the Edge or Chrome installed on the machine, nothing to download; empty: Playwright's own Chromium (`npx playwright install chromium`). On a machine without Edge, put `BROWSER_CHANNEL=` in `env/local.env` |
@@ -87,7 +87,7 @@ Highest priority first:
 | `HEALING_*` | on, baseline updated | on, baseline not updated | self-healing locators, see [healing.md](healing.md#configuration) |
 
 A URL that can't be composed fails, naming the missing key, for example
-`Did not find the application url in the config properties for: URL_FEMODULE (env/common.env)`. feModule's fails at
+`Did not find the application url in the config properties for: FE_FEMODULE (env/common.env)`. feModule's fails at
 start-up, since it is Playwright's base URL. A number that is not a whole number fails the same way. An unknown
 `TEST_ENV` fails with `there is no env/<name>.env`.
 
@@ -99,8 +99,8 @@ start-up, since it is Playwright's base URL. A number that is not a whole number
 | Environment | Module | URL |
 |---|---|---|
 | dev-z | any | `https://<NAMESPACE><BASE_DOMAIN>` |
-| kt-1 | `feModule` | `https://<URL_FEMODULE>-kt-1<BASE_DOMAIN>/?enableV=1&disableMultiMonitor=1` |
-| kt-1 | any other | `https://<URL_<MODULE>>kt-1<BASE_DOMAIN>` (no hyphen) |
+| kt-1 | `feModule` | `https://<FE_FEMODULE>-kt-1<BASE_DOMAIN>/?enableV=1&disableMultiMonitor=1` |
+| kt-1 | any other | `https://<FE_/BE_<MODULE>>kt-1<BASE_DOMAIN>` (no hyphen) |
 
 The modules are `feModule`, `feModule2` (front ends), `beModule1` and `beModule2` (back ends, for API calls), in
 `env/common.env`. In dev-z a real `NAMESPACE` environment variable wins over the one in `env/dev-z.env`:
@@ -116,7 +116,7 @@ $env:NAMESPACE="frondend-pr-component"; npm.cmd run bdd:test
 | a feature | `When I open the login page of "feModule"` (skipped while the URL can't be composed); `${url:beModule1}/orders` in an API step |
 | code | `getUrl('beModule1')`; `hasUrl('beModule1')` says whether it can be composed |
 
-Another module: add `URL_<MODULE>` to `env/common.env` and call `getUrl('<module>')`.
+Another module: add `FE_<MODULE>` / `BE_<MODULE>` to `env/common.env` and call `getUrl('<module>')`.
 
 ### Reading settings in code
 
@@ -222,9 +222,9 @@ report, unless their settings are there:
 | Tag | Runs when | Settings (put them in `env/local.env`) |
 |---|---|---|
 | `@windows` | `REAL_APP=true` | the real application's URL ([Module URLs](#module-urls)), `APP_USERNAME`, `APP_PASSWORD` |
-| `@login` | the module's URL can be composed | `NAMESPACE` (dev-z) or `URL_FEMODULE` / `URL_FEMODULE2` (kt-1), `BASE_DOMAIN` |
-| `@klm` | `getUrl('klm')` can be composed | `NAMESPACE` (dev-z) or `URL_KLM`, `BASE_DOMAIN`, `APP_USERNAME`, `APP_PASSWORD` |
-| `@gsn` | `getUrl('gsn')` can be composed | `NAMESPACE` (dev-z) or `URL_GSN`, `BASE_DOMAIN`, `APP_USERNAME`, `APP_PASSWORD` |
+| `@login` | the module's URL can be composed | `NAMESPACE` (dev-z) or `FE_FEMODULE` / `FE_FEMODULE2` (kt-1), `BASE_DOMAIN` |
+| `@klm` | `getUrl('klm')` can be composed | `NAMESPACE` (dev-z) or `FE_KLM`, `BASE_DOMAIN`, `APP_USERNAME`, `APP_PASSWORD` |
+| `@gsn` | `getUrl('gsn')` can be composed | `NAMESPACE` (dev-z) or `FE_GSN`, `BASE_DOMAIN`, `APP_USERNAME`, `APP_PASSWORD` |
 
 ```bash
 npm run bdd:test:windows        # with REAL_APP=true in env/local.env

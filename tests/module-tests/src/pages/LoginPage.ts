@@ -32,7 +32,7 @@ export class LoginPage {
     /**
      * Opens a front-end module at its URL ({@link getUrl}) and checks that its login page is shown.
      *
-     * @param moduleName - the module, as in its `URL_<MODULE>` key: `feModule` (the default) or `feModule2`
+     * @param moduleName - the module, as in its `FE_<MODULE>` / `BE_<MODULE>` key: `feModule` (the default) or `feModule2`
      * @returns this page, displayed
      * @throws Error if the module's URL can't be composed, or the login page is not shown
      */

@@ -18,15 +18,15 @@ export const FE_MODULE_QUERY = '/?enableV=1&disableMultiMonitor=1';
  * | Environment | URL |
  * |---|---|
  * | dev-z | `https://<NAMESPACE><BASE_DOMAIN>`, for every module |
- * | kt-1, feModule | `https://<URL_FEMODULE>-<TEST_ENV><BASE_DOMAIN>/?enableV=1&disableMultiMonitor=1` |
- * | kt-1, any other module | `https://<URL_<MODULE>><TEST_ENV><BASE_DOMAIN>` |
+ * | kt-1, feModule | `https://<FE_FEMODULE>-<TEST_ENV><BASE_DOMAIN>/?enableV=1&disableMultiMonitor=1` |
+ * | kt-1, any other module | `https://<FE_/BE_<MODULE>><TEST_ENV><BASE_DOMAIN>` |
  *
- * `URL_<MODULE>` is in env/common.env; NAMESPACE and BASE_DOMAIN are in env/<TEST_ENV>.env, and a real `NAMESPACE`
+ * `FE_<MODULE>` / `BE_<MODULE>` is in env/common.env; NAMESPACE and BASE_DOMAIN are in env/<TEST_ENV>.env, and a real `NAMESPACE`
  * environment variable wins over env/dev-z.env.
  *
- * @param moduleName - the module, as in its `URL_<MODULE>` key (any case): `feModule`, `feModule2`, `beModule1`, ...
+ * @param moduleName - the module, as in its `FE_<MODULE>` / `BE_<MODULE>` key (any case): `feModule`, `feModule2`, `beModule1`, ...
  * @returns the module's URL
- * @throws Error in dev-z if NAMESPACE is not set; elsewhere if the module has no `URL_<MODULE>`; and if BASE_DOMAIN
+ * @throws Error in dev-z if NAMESPACE is not set; elsewhere if the module has no `FE_<MODULE>` / `BE_<MODULE>`; and if BASE_DOMAIN
  *         is not set
  *
  * @example
@@ -48,7 +48,7 @@ export function getUrl(moduleName: string): string {
         const module = moduleChunk(moduleName);
         if (!module)
             throw new Error(
-                `Did not find the application url in the config properties for: URL_${moduleName.toUpperCase()} (env/common.env)`,
+                `Did not find the application url in the config properties for: FE_${moduleName.toUpperCase()} or BE_${moduleName.toUpperCase()} (env/common.env)`,
             );
         url = isFeModule(moduleName)
             ? `https://${module}-${env.name}${domain}${FE_MODULE_QUERY}`
@@ -62,7 +62,7 @@ export function getUrl(moduleName: string): string {
  * Whether {@link getUrl} can compose the module's URL, without throwing: for skipping the scenarios of a module that
  * is not configured.
  *
- * @param moduleName - the module, as in its `URL_<MODULE>` key
+ * @param moduleName - the module, as in its `FE_<MODULE>` / `BE_<MODULE>` key
  * @returns true when its settings are there
  */
 export function hasUrl(moduleName: string): boolean {
@@ -78,7 +78,7 @@ export const baseUrl = (!env.urls.namespace && env.urls.baseUrlOverride) || getU
 
 /**
  * @param moduleName - the module
- * @returns its `URL_<MODULE>` value; empty when it is not set
+ * @returns its `FE_<MODULE>` / `BE_<MODULE>` value; empty when it is not set
  */
 function moduleChunk(moduleName: string): string {
     return env.urls.modules[moduleName.toLowerCase()] ?? '';

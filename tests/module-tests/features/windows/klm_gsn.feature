@@ -1,6 +1,6 @@
 Feature: KLM and GSN GUIs
   The KLM GUI (KlmPage) and the GSN GUI (GsnPage) are separate applications with a Keycloak login form. They use
-  the sign in of APP_USERNAME / APP_PASSWORD (env/local.env). Skipped while their URL can't be composed (getUrl('klm') / getUrl('gsn'): NAMESPACE in dev-z, URL_KLM / URL_GSN elsewhere).
+  the sign in of APP_USERNAME / APP_PASSWORD (env/local.env). Skipped while their URL can't be composed (getUrl('klm') / getUrl('gsn'): NAMESPACE in dev-z, FE_KLM / FE_GSN elsewhere).
 
   @klm
   Scenario: Log in to the KLM GUI

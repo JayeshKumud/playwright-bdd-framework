@@ -34,16 +34,18 @@ function text(key: string): string {
 }
 
 /**
- * The modules' `URL_<MODULE>` settings (url.<moduleName> in Java).
+ * The modules' `FE_<MODULE>` / `BE_<MODULE>` settings (url.<moduleName> in Java).
  *
- * @returns each module's part of its host name, by lower-case module name: `URL_BEMODULE1=app.xhau` gives
+ * @returns each module's part of its host name, by lower-case module name: `BE_BEMODULE1=app.xhau` gives
  *          `{ bemodule1: 'app.xhau' }`
  */
 function modules(): Record<string, string> {
+    // FE_ for a front-end module (a GUI), BE_ for a back-end one (an API).
+    const MODULE_KEY = /^(FE|BE)_/;
     return Object.fromEntries(
         Object.keys(process.env)
-            .filter((key) => key.startsWith('URL_'))
-            .map((key) => [key.slice('URL_'.length).toLowerCase(), text(key)]),
+            .filter((key) => MODULE_KEY.test(key))
+            .map((key) => [key.replace(MODULE_KEY, '').toLowerCase(), text(key)]),
     );
 }
 
@@ -92,7 +94,7 @@ export const env = {
         namespace: text('NAMESPACE'),
         /** What follows the host name's other parts, with its dot, like `.apps.dev.aviation` (baseUrl in Java). */
         domain: text('BASE_DOMAIN'),
-        /** Each module's part of its host name, by lower-case module name (`URL_<MODULE>`, env/common.env). */
+        /** Each module's part of its host name, by lower-case module name (`FE_<MODULE>` / `BE_<MODULE>`, env/common.env). */
         modules: modules(),
         /** A full URL used as Playwright's base URL instead of feModule's, while NAMESPACE is empty (the sample app). */
         baseUrlOverride: text('BASE_URL'),

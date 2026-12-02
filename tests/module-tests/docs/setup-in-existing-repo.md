@@ -212,7 +212,7 @@ The settings are in `tests/module-tests/env/common.env` (shared by every environ
 
 First the module URLs ([running-tests.md](running-tests.md#module-urls)):
 
-- `env/common.env`: `URL_FEMODULE`, `URL_FEMODULE2`, `URL_BEMODULE1`, `URL_BEMODULE2`, each module's part of its
+- `env/common.env`: `FE_FEMODULE`, `FE_FEMODULE2`, `BE_BEMODULE1`, `BE_BEMODULE2`, each module's part of its
   host name (like `app.xhau`), used in kt-1.
 - `env/dev-z.env`: `BASE_DOMAIN` is `.apps.dev.aviation`; empty `BASE_URL=` (it points at the sample app) so
   feModule's URL is the base URL.
@@ -329,7 +329,7 @@ Do not commit `tests/module-tests/env/local.env` (git ignores it), `node_modules
 - [ ] 4. `bdd:` scripts in the root `package.json`; `npm run` lists them
 - [ ] 5. only for `"type": "module"`: `tests/module-tests/package.json` with `"type": "commonjs"`
 - [ ] 6. the app's Playwright, TypeScript and ESLint skip `tests/module-tests`
-- [ ] 7. `URL_<MODULE>` in `env/common.env`, `NAMESPACE` / `BASE_DOMAIN` per environment; `env/local.env` ignored by git
+- [ ] 7. `FE_<MODULE>` / `BE_<MODULE>` in `env/common.env`, `NAMESPACE` / `BASE_DOMAIN` per environment; `env/local.env` ignored by git
 - [ ] 8. typecheck, format check, unit tests, generation and the "zone id" scenarios pass
 - [ ] 9. example features understood (kept for now, or deleted)
 - [ ] 10. your first scenario runs

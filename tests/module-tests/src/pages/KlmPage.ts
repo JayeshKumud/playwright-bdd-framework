@@ -25,7 +25,7 @@ export class KlmPage {
     /**
      * Opens the KLM GUI and waits until its login form is shown (up to GUI_OPEN_TIMEOUT_MS).
      *
-     * @throws Error if its URL can't be composed (URL_KLM, src/config/urls.ts)
+     * @throws Error if its URL can't be composed (FE_KLM, src/config/urls.ts)
      */
     async open(): Promise<this> {
         await this.page.goto(getUrl('klm'), { waitUntil: 'domcontentloaded', timeout: env.guiOpenTimeoutMs });
