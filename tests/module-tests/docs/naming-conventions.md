@@ -9,7 +9,7 @@ constants).
 
 | What | Case | Example |
 |---|---|---|
-| folders | `lowercase`, kebab-case for two words | `src/pages/app/`, `features/api/` |
+| folders | `lowercase`, kebab-case for two words | `src/pages/fe-module/`, `features/api/` |
 | a file named after its class or object | `PascalCase.ts` | `LoginPage.ts`, `GridLibrary.ts`, `Window.ts` |
 | a file of functions or settings | `lowercase.ts` | `urls.ts`, `env.ts`, `unique.ts` |
 | step definitions | `<area>.steps.ts`, kebab-case | `customers.steps.ts`, `test-data.steps.ts` |
@@ -33,7 +33,8 @@ Folders are lowercase nouns, in the plural when they hold many things of a kind 
 
 | Folder | What goes there | Named after |
 |---|---|---|
-| `src/pages/<group>/` | page objects | the application or module: `app/`, `sample/`, `module01/`; framework parts by role: `core/`, `windows/`, `grid/` ([page-objects.md](page-objects.md#where-the-files-are)) |
+| `src/pages/<module>/` | page objects | the module: `fe-module/`, `klm/`, `module01/`, `sample/`; what the modules share: `shared/` ([page-objects.md](page-objects.md#where-the-files-are)) |
+| `src/ui/` | the framework's UI building blocks | — |
 | `src/steps/<layer>/` | step definitions | the layer: `api/`, `ui/`, `core/` (steps that are neither) |
 | `features/<layer>/` | feature files | the layer or test type: `api/`, `ui/`, `e2e/`, `windows/` (the real application) |
 | `testdata/requests/` | request templates | — |

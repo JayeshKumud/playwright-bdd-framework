@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { expect, Page, test } from '@playwright/test';
-import { LocatorFile, PageElements } from '../pages/core/PageElements';
+import { LocatorFile, PageElements } from '../ui/PageElements';
 import { FingerprintStore } from './FingerprintStore';
 import { HealingSettings, Healer } from './Healer';
 

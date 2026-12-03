@@ -1,43 +1,43 @@
 import { Page } from '@playwright/test';
 import { env } from '../../config/env';
 import { getUrl } from '../../config/urls';
-import { PageElements } from '../core/PageElements';
-import locators from '../locators/klm.json';
+import { PageElements } from '../../ui/PageElements';
+import locators from '../locators/gsn.json';
 
 /**
- * Page object of the KLM GUI, the same as agentic-qa-java's KlmPage: a separate application at getUrl('FE_KLM')
- * with a Keycloak login form. Selectors live in locators/klm.json.
+ * Page object of the GSN GUI, the same as agentic-qa-java's GsnPage: a separate application at getUrl('FE_GSN')
+ * with a Keycloak login form. Selectors live in locators/gsn.json.
  *
  * @example
- * await (await pages.klm().open()).login(env.appUsername, env.appPassword);
+ * await (await pages.gsn().open()).login(env.appUsername, env.appPassword);
  */
-export class KlmPage {
+export class GsnPage {
     private readonly el: PageElements;
 
     /**
-     * @param page - the window the KLM GUI is opened in
+     * @param page - the window the GSN GUI is opened in
      */
     constructor(readonly page: Page) {
-        this.el = new PageElements(page, locators, 'locators/klm.json');
+        this.el = new PageElements(page, locators, 'locators/gsn.json');
     }
 
     /**
      * The page's elements.
      *
-     * @returns its elements, by their name in locators/klm.json
+     * @returns its elements, by their name in locators/gsn.json
      */
     elements(): PageElements {
         return this.el;
     }
 
     /**
-     * Opens the KLM GUI and waits until its login form is shown (up to GUI_OPEN_TIMEOUT_MS).
+     * Opens the GSN GUI and waits until its login form is shown (up to GUI_OPEN_TIMEOUT_MS).
      *
      * @returns this page
-     * @throws Error if its URL can't be composed (FE_KLM, src/config/urls.ts), or the login form is not shown
+     * @throws Error if its URL can't be composed (FE_GSN, src/config/urls.ts), or the login form is not shown
      */
     async open(): Promise<this> {
-        await this.page.goto(getUrl('FE_KLM'), { waitUntil: 'domcontentloaded', timeout: env.guiOpenTimeoutMs });
+        await this.page.goto(getUrl('FE_GSN'), { waitUntil: 'domcontentloaded', timeout: env.guiOpenTimeoutMs });
         await this.el.get('loginInput').waitFor({ state: 'visible', timeout: env.guiOpenTimeoutMs });
         return this;
     }

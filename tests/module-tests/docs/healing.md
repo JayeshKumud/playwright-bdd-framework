@@ -19,7 +19,7 @@ thresholds), so the [worked examples](#worked-examples) give the same scores in 
 | [`healing/HealingScorer.ts`](../src/healing/HealingScorer.ts) | Pure scoring, no browser: how similar a page element is to the stored fingerprint (0..1). Unit tested. |
 | [`healing/FingerprintStore.ts`](../src/healing/FingerprintStore.ts) | The baseline, [`healing/fingerprints.json`](../healing/fingerprints.json): read by every worker, merged after the run. |
 | [`healing/HealEvent.ts`](../src/healing/HealEvent.ts) | The record of one heal: element, locator file, old and new selector, score, runner-up score, URL, time, scenario. |
-| [`pages/core/PageElements.ts`](../src/pages/core/PageElements.ts) | `el.get(name)` returns a self-healing locator, unless the locator file says `"heal": false`. |
+| [`ui/PageElements.ts`](../src/ui/PageElements.ts) | `el.get(name)` returns a self-healing locator, unless the locator file says `"heal": false`. |
 | [`reporting/HealingReporter.ts`](../src/reporting/HealingReporter.ts) | Writes the healing report and merges the run's fingerprints into the baseline. |
 | [`steps/ui/healing.steps.ts`](../src/steps/ui/healing.steps.ts), [`features/ui/self_healing.feature`](../features/ui/self_healing.feature) | The steps and scenarios that show healing working (tagged `@healing`). |
 

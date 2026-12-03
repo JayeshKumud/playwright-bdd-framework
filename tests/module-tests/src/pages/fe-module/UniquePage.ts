@@ -1,5 +1,5 @@
 import { expect, Page } from '@playwright/test';
-import { PageElements } from '../core/PageElements';
+import { PageElements } from '../../ui/PageElements';
 import locators from '../locators/unique.json';
 
 /**

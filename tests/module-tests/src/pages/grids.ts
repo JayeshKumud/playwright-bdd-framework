@@ -1,6 +1,6 @@
-import { CustomersPage } from '../sample/CustomersPage';
-import { LocatorFile } from '../core/PageElements';
-import tableLocators from '../locators/grid.customers-table.json';
+import { CustomersPage } from './sample/CustomersPage';
+import { LocatorFile } from '../ui/PageElements';
+import tableLocators from './locators/grid.customers-table.json';
 
 /**
  * The grid of a page that is not an AG Grid. The grid steps (steps/ui/grid.steps.ts) work on the grid of the window

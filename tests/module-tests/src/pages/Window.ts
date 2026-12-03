@@ -1,10 +1,10 @@
 import { Page } from '@playwright/test';
-import { HomePage } from '../app/HomePage';
-import { LocatorFile } from '../core/PageElements';
-import { PricePage } from '../app/PricePage';
-import { UniquePage } from '../app/UniquePage';
-import priceLocators from '../locators/price.json';
-import uniqueLocators from '../locators/unique.json';
+import { HomePage } from './fe-module/HomePage';
+import { LocatorFile } from '../ui/PageElements';
+import { PricePage } from './fe-module/PricePage';
+import { UniquePage } from './fe-module/UniquePage';
+import priceLocators from './locators/price.json';
+import uniqueLocators from './locators/unique.json';
 
 /**
  * One of the app's windows. Every window except HOME is opened by the dropdown option with its `text`, and that
@@ -72,7 +72,7 @@ export function windowOf(text: string): AppWindow {
     const found = allWindows.find((w) => w.text === text);
     if (!found) {
         const known = JSON.stringify(allWindows.map((w) => w.text));
-        throw new Error(`No window "${text}". Known: ${known}. Add it to Window in src/pages/windows/Window.ts.`);
+        throw new Error(`No window "${text}". Known: ${known}. Add it to Window in src/pages/Window.ts.`);
     }
     return found;
 }

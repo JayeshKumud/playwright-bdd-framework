@@ -1,7 +1,7 @@
 # Several grids on one page
 
 Some windows of the real application show two AG Grids at once, both visible and side by side or one above the
-other. The grid steps and [`GridLibrary`](../src/pages/grid/GridLibrary.ts) work on **one grid at a time**, and on such
+other. The grid steps and [`GridLibrary`](../src/ui/GridLibrary.ts) work on **one grid at a time**, and on such
 a window you say which one: by a column that only that grid has, or, when the grids show the same columns, by the
 element the grid is in. The same as agentic-qa-java (its `docs/multiple-grids.md`).
 
@@ -138,7 +138,7 @@ grids and nothing picked, `price.grid().root()` finds both, so pick one first.
 The step stores the choice for the window; code can do the same:
 
 ```ts
-import { chosenGridColumn, chosenGridContainer, useGrid, useGridIn } from '../../pages/grid/GridLibrary';
+import { chosenGridColumn, chosenGridContainer, useGrid, useGridIn } from '../../ui/GridLibrary';
 
 useGrid(windows.current, 'Booking');      // like I use the grid with column "Booking"
 useGridIn(windows.current, 'bookingsGrid', '#bookings'); // like I use the grid in "bookingsGrid" (name, selector)
@@ -175,14 +175,14 @@ The locator can point at the element **around** the grid (a panel, a tab, a `div
 the **grid element itself** (`#bookings .ag-root-wrapper`); either way the grid is the one in it.
 
 The step finds the locator file by the current window's title: the `locators` of its entry in
-[`Window.ts`](../src/pages/windows/Window.ts) (Price Booking: `price.json`, Unique Window: `unique.json`). For another
+[`Window.ts`](../src/pages/Window.ts) (Price Booking: `price.json`, Unique Window: `unique.json`). For another
 window, add `locators` and `locatorsFile` to its entry. Unlike agentic-qa-java, where every page object has its
 locator file, the TS steps work on windows (Playwright `Page`s), so this mapping is needed.
 
 | Message | Means | Fix |
 |---|---|---|
 | `"bookingGrid" is not in the locators/price.json; add it there` | the name is not in the window's locator file | check the spelling, or add the locator |
-| `No locator file is known for the window "<title>": add \`locators\` to its entry in src/pages/windows/Window.ts ...` | the current window has no locator file in `Window.ts` | add it, or switch to the right window first |
+| `No locator file is known for the window "<title>": add \`locators\` to its entry in src/pages/Window.ts ...` | the current window has no locator file in `Window.ts` | add it, or switch to the right window first |
 | `the grid in "bookingsGrid" is shown` (expect timeout) | the element has no grid in it (yet), or the locator finds nothing | check the selector; open the tab or panel that shows the grid first |
 | `2 grids in "bookingsGrid" on <url>: make its locator match the element around one grid only` | the element holds both grids, or the locator finds several elements | make the selector narrower |
 

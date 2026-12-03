@@ -1,6 +1,6 @@
 import { expect, Locator, Page } from '@playwright/test';
-import { GridLibrary, RowMatch, sameValue } from '../grid/GridLibrary';
-import { PageElements } from '../core/PageElements';
+import { GridLibrary, RowMatch, sameValue } from '../../ui/GridLibrary';
+import { PageElements } from '../../ui/PageElements';
 import locators from '../locators/price.json';
 
 /**

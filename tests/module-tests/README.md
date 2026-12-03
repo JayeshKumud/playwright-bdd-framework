@@ -75,8 +75,10 @@ tests/module-tests/
 ├── src/
 │   ├── fixtures/test.ts          test.extend: every fixture, Given/When/Then, step screenshot hook
 │   ├── steps/                    step definitions, by area
-│   ├── pages/                    page objects, GridLibrary, WindowNavigator, PageElements
+│   ├── pages/                    page objects, one folder per module; Pages, Window, grids (the lists)
+│   │   ├── shared/               SharedElements, CommonActions, WindowNavigator
 │   │   └── locators/*.json       selectors, one file per page or grid
+│   ├── ui/                       PageElements (locator files), GridLibrary: the building blocks of pages
 │   ├── api/                      API clients (CustomersApi) and the scenario's API log
 │   ├── healing/                  self-healing locators: Healer, fingerprints, scoring (docs/healing.md)
 │   ├── reporting/                Extent-style report, run summary, healing report (Playwright reporters)
@@ -123,9 +125,9 @@ browser context is still open.
 ### Adding a page
 
 1. `src/pages/locators/orders.json`: `{ "submit": "#submit", "row": "tr:has(td:text-is('ID'))" }`.
-2. `src/pages/app/OrdersPage.ts` (a module's page: `src/pages/module01/`): `this.el = new PageElements(page, locators)`, then `this.el.get('submit')` and
+2. `src/pages/<module>/OrdersPage.ts` (for example `src/pages/fe-module/`): `this.el = new PageElements(page, locators)`, then `this.el.get('submit')` and
    `this.el.get('row', { ID: '42' })`.
-3. Add a method to `src/pages/core/Pages.ts`: `orders(): OrdersPage { return this.get(OrdersPage, this.windows.first); }`,
+3. Add a method to `src/pages/Pages.ts`: `orders(): OrdersPage { return this.get(OrdersPage, this.windows.first); }`,
    then use `pages.orders()` in the steps.
 
 ### Grids

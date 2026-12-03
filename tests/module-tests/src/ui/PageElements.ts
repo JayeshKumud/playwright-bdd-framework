@@ -1,6 +1,6 @@
 import { Locator, Page } from '@playwright/test';
-import { ElementDefinition, Healer } from '../../healing/Healer';
-import { healingLocator } from '../../healing/HealingLocator';
+import { ElementDefinition, Healer } from '../healing/Healer';
+import { healingLocator } from '../healing/HealingLocator';
 
 /**
  * One entry of a locator file: a selector, or a selector with a description and `heal`. `heal` (default true) makes

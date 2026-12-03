@@ -1,14 +1,14 @@
 import { Page } from '@playwright/test';
-import { CustomersPage } from '../sample/CustomersPage';
-import { GsnPage } from '../app/GsnPage';
-import { HomePage } from '../app/HomePage';
-import { KlmPage } from '../app/KlmPage';
-import { LoginPage } from '../app/LoginPage';
-import { Module01Page } from '../module01/Module01Page';
-import { Module02Page } from '../module02/Module02Page';
-import { PricePage } from '../app/PricePage';
-import { UniquePage } from '../app/UniquePage';
-import { WindowNavigator } from '../windows/WindowNavigator';
+import { CustomersPage } from './sample/CustomersPage';
+import { GsnPage } from './gsn/GsnPage';
+import { HomePage } from './fe-module/HomePage';
+import { KlmPage } from './klm/KlmPage';
+import { LoginPage } from './fe-module/LoginPage';
+import { Module01Page } from './module01/Module01Page';
+import { Module02Page } from './module02/Module02Page';
+import { PricePage } from './fe-module/PricePage';
+import { UniquePage } from './fe-module/UniquePage';
+import { WindowNavigator } from './shared/WindowNavigator';
 
 /** A page object class: anything built from the window it works on. */
 export type PageType<T> = new (page: Page) => T;

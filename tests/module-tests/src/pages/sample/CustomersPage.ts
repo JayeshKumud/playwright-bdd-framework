@@ -1,6 +1,6 @@
 import { expect, Locator, Page } from '@playwright/test';
-import { GridLibrary } from '../grid/GridLibrary';
-import { PageElements } from '../core/PageElements';
+import { GridLibrary } from '../../ui/GridLibrary';
+import { PageElements } from '../../ui/PageElements';
 import locators from '../locators/customers.json';
 import tableLocators from '../locators/grid.customers-table.json';
 

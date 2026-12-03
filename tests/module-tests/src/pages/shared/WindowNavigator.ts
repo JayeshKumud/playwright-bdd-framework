@@ -1,9 +1,9 @@
 import { expect, Page } from '@playwright/test';
 import { env } from '../../config/env';
 import { Logger } from '../../core/log';
-import { useGrid } from '../grid/GridLibrary';
-import { SharedElements } from '../core/SharedElements';
-import { allWindows, AppWindow, Window } from './Window';
+import { useGrid } from '../../ui/GridLibrary';
+import { SharedElements } from './SharedElements';
+import { allWindows, AppWindow, Window } from '../Window';
 
 const log = Logger.of(__filename);
 

@@ -1,6 +1,6 @@
 import { Page } from '@playwright/test';
-import { HomePage } from '../app/HomePage';
-import { LoginPage } from '../app/LoginPage';
+import { HomePage } from '../fe-module/HomePage';
+import { LoginPage } from '../fe-module/LoginPage';
 import { SharedElements } from './SharedElements';
 
 /**

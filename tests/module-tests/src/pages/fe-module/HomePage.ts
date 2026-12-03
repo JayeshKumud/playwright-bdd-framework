@@ -1,7 +1,7 @@
 import { expect, Locator, Page } from '@playwright/test';
-import { GridLibrary } from '../grid/GridLibrary';
-import { PageElements } from '../core/PageElements';
-import { SharedElements } from '../core/SharedElements';
+import { GridLibrary } from '../../ui/GridLibrary';
+import { PageElements } from '../../ui/PageElements';
+import { SharedElements } from '../shared/SharedElements';
 import locators from '../locators/home.json';
 
 /**

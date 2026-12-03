@@ -1,6 +1,6 @@
 import { expect, Locator, Page } from '@playwright/test';
-import { LocatorFile, PageElements } from '../core/PageElements';
-import agGridLocators from '../locators/grid.ag-grid.json';
+import { LocatorFile, PageElements } from './PageElements';
+import agGridLocators from '../pages/locators/grid.ag-grid.json';
 
 /** The element types {@link GridLibrary.elements} knows; anything else is used as a CSS selector. */
 export const ELEMENT_TYPES = ['checkbox', 'radio', 'button', 'link', 'input', 'dropdown', 'image'] as const;

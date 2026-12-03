@@ -1,11 +1,11 @@
 import { Page } from '@playwright/test';
 import { env } from '../../config/env';
 import { hasUrl, missingUrlReason } from '../../config/urls';
-import { CommonActions } from '../../pages/core/CommonActions';
-import { HomePage } from '../../pages/app/HomePage';
-import { LoginPage } from '../../pages/app/LoginPage';
-import { Pages } from '../../pages/core/Pages';
-import { Window } from '../../pages/windows/Window';
+import { CommonActions } from '../../pages/shared/CommonActions';
+import { HomePage } from '../../pages/fe-module/HomePage';
+import { LoginPage } from '../../pages/fe-module/LoginPage';
+import { Pages } from '../../pages/Pages';
+import { Window } from '../../pages/Window';
 import { Before, expect, Given, Then, When } from '../../fixtures/test';
 
 // Steps every window of the real application has, the same as agentic-qa-java's CommonSteps, and the sign in /

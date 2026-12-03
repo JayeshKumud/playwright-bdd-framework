@@ -59,7 +59,7 @@ selector (`NAME`, not `a`).
 
 ## `PageElements`
 
-[`PageElements`](../src/pages/core/PageElements.ts) binds one locator file to one `Page`:
+[`PageElements`](../src/ui/PageElements.ts) binds one locator file to one `Page`:
 
 | Method | Returns |
 |---|---|

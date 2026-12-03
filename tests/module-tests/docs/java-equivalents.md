@@ -135,14 +135,14 @@ Every page object, step class and feature of agentic-qa-java has its counterpart
 
 | Java page object | Here | Locators |
 |---|---|---|
-| `HomePage` | [`HomePage`](../src/pages/app/HomePage.ts), `pages.home()` | `locators/home.json` |
-| `LoginPage` | [`LoginPage`](../src/pages/app/LoginPage.ts), `pages.login()` | `locators/login.json` |
+| `HomePage` | [`HomePage`](../src/pages/fe-module/HomePage.ts), `pages.home()` | `locators/home.json` |
+| `LoginPage` | [`LoginPage`](../src/pages/fe-module/LoginPage.ts), `pages.login()` | `locators/login.json` |
 | `CustomersPage` | [`CustomersPage`](../src/pages/sample/CustomersPage.ts), `pages.customers()` | `locators/customers.json` |
-| `PricePage` | [`PricePage`](../src/pages/app/PricePage.ts), `await pages.price()` | `locators/price.json` |
-| `UniquePage` | [`UniquePage`](../src/pages/app/UniquePage.ts), `await pages.unique()` | `locators/unique.json` |
-| `KlmPage` | [`KlmPage`](../src/pages/app/KlmPage.ts), `pages.klm()` | `locators/klm.json` |
-| `GsnPage` | [`GsnPage`](../src/pages/app/GsnPage.ts), `pages.gsn()` | `locators/gsn.json` |
-| `CommonActions`, `SharedElements` | [`CommonActions`](../src/pages/core/CommonActions.ts), [`SharedElements`](../src/pages/core/SharedElements.ts) | `locators/common.json` |
+| `PricePage` | [`PricePage`](../src/pages/fe-module/PricePage.ts), `await pages.price()` | `locators/price.json` |
+| `UniquePage` | [`UniquePage`](../src/pages/fe-module/UniquePage.ts), `await pages.unique()` | `locators/unique.json` |
+| `KlmPage` | [`KlmPage`](../src/pages/klm/KlmPage.ts), `pages.klm()` | `locators/klm.json` |
+| `GsnPage` | [`GsnPage`](../src/pages/gsn/GsnPage.ts), `pages.gsn()` | `locators/gsn.json` |
+| `CommonActions`, `SharedElements` | [`CommonActions`](../src/pages/shared/CommonActions.ts), [`SharedElements`](../src/pages/shared/SharedElements.ts) | `locators/common.json` |
 
 | Java step class | Here |
 |---|---|

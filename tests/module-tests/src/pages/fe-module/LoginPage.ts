@@ -2,7 +2,7 @@ import { expect, Locator, Page } from '@playwright/test';
 import { env } from '../../config/env';
 import { BASE_MODULE, getUrl } from '../../config/urls';
 import { HomePage } from './HomePage';
-import { PageElements } from '../core/PageElements';
+import { PageElements } from '../../ui/PageElements';
 import locators from '../locators/login.json';
 
 /**

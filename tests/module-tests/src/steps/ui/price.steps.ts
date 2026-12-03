@@ -1,5 +1,5 @@
 import { DataTable } from 'playwright-bdd';
-import { RowMatch, sameValue } from '../../pages/grid/GridLibrary';
+import { RowMatch, sameValue } from '../../ui/GridLibrary';
 import { expect, Then, When } from '../../fixtures/test';
 
 // Steps for the grid of the Price window, the same as agentic-qa-java's PriceSteps. They always work on the Price

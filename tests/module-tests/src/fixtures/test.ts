@@ -8,8 +8,8 @@ import { Cleanup } from '../core/Cleanup';
 import { ScenarioState } from '../core/ScenarioState';
 import { Healer } from '../healing/Healer';
 import { HEALS_ATTACHMENT, summary } from '../healing/HealEvent';
-import { Pages } from '../pages/core/Pages';
-import { UiState, WindowNavigator } from '../pages/windows/WindowNavigator';
+import { Pages } from '../pages/Pages';
+import { UiState, WindowNavigator } from '../pages/shared/WindowNavigator';
 
 /**
  * What a scenario's steps can ask for, besides Playwright's own fixtures (page, context, ...): the test-scoped

@@ -1,5 +1,5 @@
 import { Locator, Page } from '@playwright/test';
-import { PageElements } from './PageElements';
+import { PageElements } from '../../ui/PageElements';
 import locators from '../locators/common.json';
 
 /**
