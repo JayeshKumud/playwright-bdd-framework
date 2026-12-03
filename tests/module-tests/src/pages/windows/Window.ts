@@ -1,10 +1,10 @@
 import { Page } from '@playwright/test';
-import { HomePage } from './HomePage';
-import { LocatorFile } from './PageElements';
-import { PricePage } from './PricePage';
-import { UniquePage } from './UniquePage';
-import priceLocators from './locators/price.json';
-import uniqueLocators from './locators/unique.json';
+import { HomePage } from '../app/HomePage';
+import { LocatorFile } from '../core/PageElements';
+import { PricePage } from '../app/PricePage';
+import { UniquePage } from '../app/UniquePage';
+import priceLocators from '../locators/price.json';
+import uniqueLocators from '../locators/unique.json';
 
 /**
  * One of the app's windows. Every window except HOME is opened by the dropdown option with its `text`, and that
@@ -22,15 +22,14 @@ export interface AppWindow {
 }
 
 /**
- * The app's windows, the same as agentic-qa-java's Window enum. `windows.switchToWindow` takes these:
+ * The app's windows, the same as agentic-qa-java's Window enum; `windows.switchToWindow` takes these. Adding a
+ * window: add an entry with its exact option text and, if it has one, its page object's check and locator file.
  *
- *   await windows.switchToWindow(Window.PRICE_BOOKING);     // opens it from the current window's dropdown
- *   await windows.switchToWindow(Window.CUSTOMER_WINDOW);   // from the Price Booking window's dropdown
- *   await windows.switchToWindow(Window.UNIQUE_WINDOW);     // from Price Booking; replaces it in the same window
- *   await windows.switchToWindow(Window.HOME);              // the scenario's first window
- *
- * Adding a window: add an entry with its exact option text and, if it has one, its page object's check and locator
- * file.
+ * @example
+ * await windows.switchToWindow(Window.PRICE_BOOKING);     // opens it from the current window's dropdown
+ * await windows.switchToWindow(Window.CUSTOMER_WINDOW);   // from the Price Booking window's dropdown
+ * await windows.switchToWindow(Window.UNIQUE_WINDOW);     // from Price Booking; replaces it in the same window
+ * await windows.switchToWindow(Window.HOME);              // the scenario's first window
  */
 export const Window = {
     /** The scenario's first window. Not a dropdown option; it is never opened, only switched to. */
@@ -60,15 +59,20 @@ export const Window = {
 export const allWindows: readonly AppWindow[] = Object.values(Window);
 
 /**
- * The window with this exact text, for steps that get it from a feature file: `windowOf('Price Booking')`.
+ * A window by its text, for steps that get it from a feature file.
  *
+ * @param text - the window's dropdown option text, exactly as shown, like `Price Booking`
+ * @returns the window
  * @throws Error if no window has that text (the message lists the known ones)
+ *
+ * @example
+ * await windows.switchToWindow(windowOf('Price Booking'));
  */
 export function windowOf(text: string): AppWindow {
     const found = allWindows.find((w) => w.text === text);
     if (!found) {
         const known = JSON.stringify(allWindows.map((w) => w.text));
-        throw new Error(`No window "${text}". Known: ${known}. Add it to Window in src/pages/Window.ts.`);
+        throw new Error(`No window "${text}". Known: ${known}. Add it to Window in src/pages/windows/Window.ts.`);
     }
     return found;
 }

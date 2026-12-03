@@ -24,7 +24,7 @@ export interface RequestOptions {
  *   api.deleteAfterScenario(`/orders/${(await response.json()).id}`);
  *
  * A path is relative to the base URL (`/orders`, FE_MODULE's), or a full URL for another service: a backend module
- * (`${getUrl('BE_MODULE1')}/orders` in code, `${url:BE_MODULE1}/orders` in a feature; src/config/urls.ts),
+ * (`${getUrl('BE_MODULE01')}/orders` in code, `${url:BE_MODULE01}/orders` in a feature; src/config/urls.ts),
  * or `${env:ORDERS_URL}/orders` in a feature. Resources registered with {@link deleteAfterScenario} are deleted
  * after the scenario, newest first, while its browser context is still open.
  *

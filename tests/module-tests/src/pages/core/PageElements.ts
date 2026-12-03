@@ -1,6 +1,6 @@
 import { Locator, Page } from '@playwright/test';
-import { ElementDefinition, Healer } from '../healing/Healer';
-import { healingLocator } from '../healing/HealingLocator';
+import { ElementDefinition, Healer } from '../../healing/Healer';
+import { healingLocator } from '../../healing/HealingLocator';
 
 /**
  * One entry of a locator file: a selector, or a selector with a description and `heal`. `heal` (default true) makes
@@ -14,28 +14,28 @@ export type LocatorFile = Record<string, LocatorDefinition>;
 
 /**
  * The elements of one page object, looked up by name in its locator file (src/pages/locators/<page>.json), so
- * selectors live in one place and never in steps:
- *
- *   private readonly el = new PageElements(page, locators, 'locators/customers.json');
- *   await this.el.get('searchInput').fill(name);
- *   await this.el.get('row', { NAME: name }).click();   // "tr:has(td:text-is('NAME'))" with NAME replaced
- *
- * A selector can hold placeholders in upper case; get() replaces each with the given value.
+ * selectors live in one place and never in steps. A selector can hold placeholders in upper case; get() replaces
+ * each with the given value.
  *
  * **Self-healing.** `get()` returns a Locator that heals itself (src/healing/): when its selector stops matching,
  * the element that best matches its last known fingerprint is used, and the heal is reported so the locator file
  * gets updated. Elements with `"heal": false`, and selectors from `selector()`, are plain Playwright locators.
+ *
+ * @example
+ * private readonly el = new PageElements(page, locators, 'locators/customers.json');
+ * await this.el.get('searchInput').fill(name);
+ * await this.el.get('row', { NAME: name }).click();   // "tr:has(td:text-is('NAME'))" with NAME replaced
  */
 export class PageElements {
     /** The locator file's name without folder and .json ("customers"), the first part of every element key. */
     private readonly pageName: string;
 
     /**
-     * @param page     the window the elements are on
-     * @param locators the locator file
-     * @param fileName its name, for messages and element keys ("locators/customers.json")
-     * @param options  `heal`: the default for entries that do not say (true; GridLibrary passes false, because grid
-     *                 rows and cells may legitimately be missing)
+     * @param page - the window the elements are on
+     * @param locators - the locator file
+     * @param fileName - its name, for messages and element keys (`locators/customers.json`)
+     * @param options - `heal`: the default for entries that do not say (true; GridLibrary passes false, because grid
+     *                  rows and cells may legitimately be missing)
      */
     constructor(
         readonly page: Page,
@@ -47,9 +47,11 @@ export class PageElements {
     }
 
     /**
-     * @param name   the element's name in the locator file
-     * @param params placeholder values, for example { OPTION: 'Price Booking' }
-     * @return the element's locator, self-healing unless the file says `"heal": false`
+     * An element of the page.
+     *
+     * @param name - the element's name in the locator file
+     * @param params - placeholder values, for example `{ OPTION: 'Price Booking' }`
+     * @returns the element's locator, self-healing unless the file says `"heal": false`
      * @throws Error if the file has no such element
      */
     get(name: string, params: Record<string, string> = {}): Locator {
@@ -69,7 +71,14 @@ export class PageElements {
         return healingLocator(this.page.locator(element.selector), (mode) => healer.resolve(this.page, element, mode));
     }
 
-    /** The selector of an element, placeholders replaced. Never healed: use it to build other selectors. */
+    /**
+     * The selector of an element. Never healed: use it to build other selectors.
+     *
+     * @param name - the element's name in the locator file
+     * @param params - placeholder values, for example `{ OPTION: 'Price Booking' }`
+     * @returns the selector, placeholders replaced
+     * @throws Error if the file has no such element
+     */
     selector(name: string, params: Record<string, string> = {}): string {
         let selector = this.entry(name).selector;
         for (const [placeholder, value] of Object.entries(params)) {
@@ -78,7 +87,13 @@ export class PageElements {
         return selector;
     }
 
-    /** The description of an element, for readable failure messages. */
+    /**
+     * The description of an element, for readable failure messages.
+     *
+     * @param name - the element's name in the locator file
+     * @returns its `description`, or the name when it has none
+     * @throws Error if the file has no such element
+     */
     describe(name: string): string {
         return this.entry(name).description ?? name;
     }
@@ -86,6 +101,11 @@ export class PageElements {
     /**
      * An element as the healer sees it. The key includes the placeholder values (`common.dropdownOption.Price
      * Booking`), so each value keeps its own fingerprint and a heal can never return another option's element.
+     *
+     * @param name - the element's name in the locator file
+     * @param params - placeholder values, for example `{ OPTION: 'Price Booking' }`
+     * @returns its key, description, selector, file and whether it heals
+     * @throws Error if the file has no such element
      */
     definition(name: string, params: Record<string, string> = {}): ElementDefinition {
         const entry = this.entry(name);
@@ -102,6 +122,11 @@ export class PageElements {
         };
     }
 
+    /**
+     * @param name - the element's name in the locator file
+     * @returns its entry, a plain selector turned into `{ selector }`
+     * @throws Error if the file has no such element, or the name is a comment (starts with `_`)
+     */
     private entry(name: string): { selector: string; description?: string; heal?: boolean } {
         const definition = this.locators[name];
         if (definition === undefined || name.startsWith('_')) {

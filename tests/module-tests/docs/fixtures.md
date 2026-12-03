@@ -57,11 +57,11 @@ this `test`, so every step can use these fixtures with full type checking. Steps
 |---|---|---|---|---|
 | `data` | [`ScenarioState`](../src/core/ScenarioState.ts) | — | new empty store | — (thrown away) |
 | `cleanup` | [`Cleanup`](../src/core/Cleanup.ts) | — | empty list of actions | runs the actions newest first; attaches failures as `clean-up failures` |
-| `ui` | [`UiState`](../src/pages/WindowNavigator.ts) | — | `{ current: undefined }` | — |
+| `ui` | [`UiState`](../src/pages/windows/WindowNavigator.ts) | — | `{ current: undefined }` | — |
 | `page` | Playwright `Page` (overridden) | Playwright's `page`, `ui` | registers the page as `ui.current` | Playwright closes it |
-| `windows` | [`WindowNavigator`](../src/pages/WindowNavigator.ts) | `page`, `ui` | first window = `page` | on failure: full-page screenshot of the **current** window, as `failure screenshot` |
+| `windows` | [`WindowNavigator`](../src/pages/windows/WindowNavigator.ts) | `page`, `ui` | first window = `page` | on failure: full-page screenshot of the **current** window, as `failure screenshot` |
 | `healer` | [`Healer`](../src/healing/Healer.ts) | `page` | registered for the scenario's browser context, so every page object on any window heals through it | attaches `self-healing` / `self-healing.json` when something healed, and `element lookups` when the scenario failed ([healing.md](healing.md)) |
-| `pages` | [`Pages`](../src/pages/Pages.ts) | `windows`, `healer` | no page object yet: each is created on first use (`pages.customers()`, `await pages.price()`) | — |
+| `pages` | [`Pages`](../src/pages/core/Pages.ts) | `windows`, `healer` | no page object yet: each is created on first use (`pages.customers()`, `await pages.price()`) | — |
 | `apiLog` | [`ApiLog`](../src/api/ApiLog.ts) | — | empty log | on failure: attaches every API call as `api calls` |
 | `customersApi` | [`CustomersApi`](../src/api/CustomersApi.ts) | `context`, `apiLog` | client on `context.request` | deletes every tracked customer, newest first; attaches failures |
 
@@ -127,7 +127,7 @@ it was built from is still open.
 2. Add the fixture function to `bddTest.extend({...})`: set-up, `await use(value)`, tear-down.
 3. Ask for it by name in a step: `async ({ ordersApi, data }) => { ... }`.
 
-A page object is not a fixture of its own: add a method to [`Pages`](../src/pages/Pages.ts) (see
+A page object is not a fixture of its own: add a method to [`Pages`](../src/pages/core/Pages.ts) (see
 [page-objects.md](page-objects.md#adding-a-page)).
 
 ```ts

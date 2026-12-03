@@ -225,12 +225,12 @@ real page.)
 
 Upper-case words like `ITEM` are placeholders: `get('orderRow', { ITEM: 'book' })` fills them in.
 
-**b) Page object** – `src/pages/OrdersPage.ts`, one method per thing a user does, plus `verifyDisplayed`:
+**b) Page object** – `src/pages/app/OrdersPage.ts` (a module's page: `src/pages/module01/`), one method per thing a user does, plus `verifyDisplayed`:
 
 ```ts
 import { expect, Locator, Page } from '@playwright/test';
-import { PageElements } from './PageElements';
-import locators from './locators/orders.json';
+import { PageElements } from '../core/PageElements';
+import locators from '../locators/orders.json';
 
 export class OrdersPage {
   static readonly PATH = '/orders';
@@ -282,7 +282,7 @@ orders(): OrdersPage {
 a **popup** window is looked up by its title instead: see `price()` in `Pages.ts` and
 [page-objects.md](page-objects.md#windows-popups-windows).
 
-**d) If the page has a table** that is not an AG Grid, add one line to `src/pages/grids.ts` so the grid steps work on
+**d) If the page has a table** that is not an AG Grid, add one line to `src/pages/grid/grids.ts` so the grid steps work on
 it: `[OrdersPage.TITLE]: { locators: ordersTableLocators }`.
 
 ## 9. Test data

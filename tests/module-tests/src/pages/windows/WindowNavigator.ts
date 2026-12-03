@@ -1,8 +1,8 @@
 import { expect, Page } from '@playwright/test';
-import { env } from '../config/env';
-import { Logger } from '../core/log';
-import { useGrid } from './GridLibrary';
-import { SharedElements } from './SharedElements';
+import { env } from '../../config/env';
+import { Logger } from '../../core/log';
+import { useGrid } from '../grid/GridLibrary';
+import { SharedElements } from '../core/SharedElements';
 import { allWindows, AppWindow, Window } from './Window';
 
 const log = Logger.of(__filename);
@@ -19,18 +19,20 @@ export class UiState {
  * Moves a scenario between the app's windows (popups). Steps and the screenshot hooks act on `current`: the first
  * window, or the window the last switch went to.
  *
- *   const price = new PricePage(await windows.switchToWindow(Window.PRICE_BOOKING));   // via the dropdown
- *   const unique = new UniquePage(await windows.switchToWindow(Window.UNIQUE_WINDOW)); // from Price, same window
- *   await windows.switchToWindow(Window.HOME);                                         // the first window
- *   await windows.open(() => someLink.click(), 'Report');    // a window opened by any other action
- *   await windows.switchTo('Customer Window');               // an open window, by its title
+ * @example
+ * const price = new PricePage(await windows.switchToWindow(Window.PRICE_BOOKING));   // via the dropdown
+ * const unique = new UniquePage(await windows.switchToWindow(Window.UNIQUE_WINDOW)); // from Price, same window
+ * await windows.switchToWindow(Window.HOME);                                         // the first window
+ * await windows.open(() => someLink.click(), 'Report');    // a window opened by any other action
+ * await windows.switchTo('Customer Window');               // an open window, by its title
  */
 export class WindowNavigator {
+    /** The windows opened in this scenario, by their title. */
     private readonly windows = new Map<string, Page>();
 
     /**
-     * @param first the scenario's first window (Playwright's page fixture)
-     * @param ui    the scenario's window state, updated on every switch
+     * @param first - the scenario's first window (Playwright's page fixture)
+     * @param ui - the scenario's window state, updated on every switch
      */
     constructor(
         readonly first: Page,
@@ -39,7 +41,11 @@ export class WindowNavigator {
         ui.current = first;
     }
 
-    /** @return the window the scenario is on */
+    /**
+     * The window the scenario is on.
+     *
+     * @returns the window of the last switch, or the first window
+     */
     get current(): Page {
         return this.ui.current ?? this.first;
     }
@@ -58,13 +64,18 @@ export class WindowNavigator {
      * 3. the action runs before the current window is ready, or the app opens the window only after a slow call:
      *    pass `ready` (for example `() => price.verifyDisplayed()`), and the wait lasts up to NAVIGATION_TIMEOUT_MS.
      *
-     *   await windows.open(() => new SharedElements(price.page).selectDropdownOption('Unique Window'), UniquePage.TITLE, () => price.verifyDisplayed());
+     * @param openAction - what opens the window, for example a click
+     * @param title - the window's expected page title; it is also its name for switchTo
+     * @param ready - checks the current window is ready before the action runs
+     * @returns the window that opened
+     * @throws Error if no window shows up in time (the message lists the open windows), or its title is not `title`
      *
-     * @param openAction what opens the window, for example a click
-     * @param title      the window's expected page title; it is also its name for switchTo
-     * @param ready      checks the current window is ready before the action runs
-     * @return the window that opened
-     * @throws Error if no window shows up in time; the message lists the open windows
+     * @example
+     * await windows.open(
+     *     () => new SharedElements(price.page).selectDropdownOption('Unique Window'),
+     *     UniquePage.TITLE,
+     *     () => price.verifyDisplayed(),
+     * );
      */
     async open(openAction: () => Promise<unknown>, title?: string, ready?: () => Promise<unknown>): Promise<Page> {
         if (ready) await ready();
@@ -91,6 +102,13 @@ export class WindowNavigator {
      * The window the action opened: the first page that was not in the browser context before it, else (with a
      * title) an open window other than `source` with that title, else `source` itself once its title is `title`.
      * Checks every 250 ms, up to NAVIGATION_TIMEOUT_MS.
+     *
+     * @param source - the window the action ran on
+     * @param sourceTitle - its title before the action, for messages
+     * @param before - the pages of the browser context before the action
+     * @param title - the expected title of the window
+     * @returns the window the action opened
+     * @throws Error if none shows up within NAVIGATION_TIMEOUT_MS
      */
     private async findOpened(source: Page, sourceTitle: string, before: Set<Page>, title?: string): Promise<Page> {
         const context = source.context();
@@ -135,7 +153,12 @@ export class WindowNavigator {
      *   dropdown button), the dropdown button is clicked, then the option `window.text`; the window is found
      *   however the app opens it ({@link open}), its title must be `window.text`, then its own check runs.
      *
-     * @return the window, for its page object: `new PricePage(await windows.switchToWindow(Window.PRICE_BOOKING))`
+     * @param window - the window to switch to, one of {@link Window}
+     * @returns the window, for its page object
+     * @throws Error if the window can't be opened, or its own check fails
+     *
+     * @example
+     * const price = new PricePage(await windows.switchToWindow(Window.PRICE_BOOKING));
      */
     async switchToWindow(window: AppWindow): Promise<Page> {
         if (window === Window.HOME) return this.backToFirst();
@@ -157,25 +180,47 @@ export class WindowNavigator {
         return page;
     }
 
-    /** Switches to an open window by its page title. */
+    /**
+     * Switches to an open window.
+     *
+     * @param title - the window's page title
+     * @returns the window, now the current one
+     * @throws Error if no open window has that title
+     */
     async switchTo(title: string): Promise<Page> {
         return this.makeCurrent(await this.window(title));
     }
 
     /**
-     * An open window by its page title, without switching to it: for a page object that always works on one window,
-     * such as `new PricePage(await windows.window(PricePage.TITLE))`.
+     * An open window, without switching to it: for a page object that always works on one window.
+     *
+     * @param title - the window's page title
+     * @returns the window
+     * @throws Error if no open window has that title
+     *
+     * @example
+     * const price = new PricePage(await windows.window(PricePage.TITLE));
      */
     async window(title: string): Promise<Page> {
         const known = this.windows.get(title);
         return known && !known.isClosed() ? known : findByTitle(this.current.context().pages(), title);
     }
 
-    /** Switches back to the first window. */
+    /**
+     * Switches back to the first window.
+     *
+     * @returns the first window, now the current one
+     */
     async backToFirst(): Promise<Page> {
         return this.makeCurrent(this.first);
     }
 
+    /**
+     * Brings a window to the front and makes it the current one.
+     *
+     * @param page - the window
+     * @returns the same window
+     */
     private async makeCurrent(page: Page): Promise<Page> {
         await page.bringToFront();
         this.ui.current = page;
@@ -184,11 +229,20 @@ export class WindowNavigator {
     }
 }
 
-/** The page's title, or "" while it is loading or closing. */
+/**
+ * @param page - a window
+ * @returns its title, or "" while it is loading or closing
+ */
 async function titleOf(page: Page): Promise<string> {
     return page.isClosed() ? '' : page.title().catch(() => '');
 }
 
+/**
+ * @param pages - the windows to search
+ * @param title - the page title wanted
+ * @returns the first window with that title
+ * @throws Error if none has it
+ */
 async function findByTitle(pages: Page[], title: string): Promise<Page> {
     for (const page of pages) {
         if ((await titleOf(page)) === title) return page;

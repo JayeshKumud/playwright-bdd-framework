@@ -63,16 +63,18 @@ Highest priority first:
 |---|---|---|
 | a real environment variable | `NAMESPACE=my-namespace npm run bdd:test` | secrets, one-off overrides |
 | `env/local.env` | your own `HEADLESS=false` | personal settings, git-ignored |
-| `env/<TEST_ENV>.env` | `env/kt-1.env` | what differs per environment (`NAMESPACE`, `BASE_DOMAIN`, timeouts, workers); `TEST_ENV` is `dev-z` (the default) or `kt-1` |
-| `env/common.env` | `FE_MODULE=app.xhau` | what every environment shares: the modules (`FE_<MODULE>` / `BE_<MODULE>`), browser, folders, logs, healing |
+| `env/<TEST_ENV>.env` | `env/kt-1.env` | what differs per environment (`NAMESPACE`, `BASE_DOMAIN`, the front-end modules, `BASE_MODULE`, timeouts, workers); `TEST_ENV` is `dev-z` (the default) or `kt-1` |
+| `env/common.env` | `BE_MODULE01=app.xhau` | what every environment shares: the back-end modules, browser, folders, logs, healing |
 | the default in `env.ts` | `WORKERS` → 4 | everything not set above |
 
 | Setting | dev-z | kt-1 | Used for |
 |---|---|---|---|
 | `NAMESPACE` | empty (set it in the shell) | — | every module's URL in dev-z ([Module URLs](#module-urls)) |
 | `BASE_DOMAIN` | `.apps.dev.aviation` | `.app.kt-1.xx` | the end of every module's URL |
-| `FE_<MODULE>` / `BE_<MODULE>` | (common) | same | each module's part of the host name, used outside dev-z |
-| `BASE_URL` | `http://127.0.0.1:8000` | — | Playwright's base URL instead of FE_MODULE's while `NAMESPACE` is empty; here the sample app |
+| `FE_...` (front ends) | `FE_MODULE01=`, `FE_MODULE02=` | `FE_MODULE=fe-module-app` | the environment's front-end modules; the value is the module's part of the host name, used outside dev-z ([Module URLs](#module-urls)) |
+| `BE_...` (back ends) | `BE_MODULE01`, `BE_MODULE02` (common) | same | the APIs, in every environment |
+| `BASE_MODULE` | `FE_MODULE01` | `FE_MODULE` | the module whose URL is Playwright's base URL |
+| `BASE_URL` | `http://127.0.0.1:8000` | — | Playwright's base URL instead of BASE_MODULE's while `NAMESPACE` is empty; here the sample app |
 | `HEADLESS` | `false` | `true` | browser visible or not |
 | `BROWSER_CHANNEL` | `msedge` (common) | same | `msedge` / `chrome`: the Edge or Chrome installed on the machine, nothing to download; empty: Playwright's own Chromium (`npx playwright install chromium`). On a machine without Edge, put `BROWSER_CHANNEL=` in `env/local.env` |
 | `VIDEO` | `off` | `retain-on-failure` | video of the scenarios: `retain-on-failure` (failed ones), `on` (all) or `off`. Recording needs Playwright's ffmpeg (`npx playwright install chromium`); the trace of a failed scenario is kept either way |
@@ -87,8 +89,8 @@ Highest priority first:
 | `HEALING_*` | on, baseline updated | on, baseline not updated | self-healing locators, see [healing.md](healing.md#configuration) |
 
 A URL that can't be composed fails, naming the missing key, for example
-`Did not find the application url in the config properties for: FE_MODULE (env/common.env)`. FE_MODULE's fails at
-start-up, since it is Playwright's base URL. A number that is not a whole number fails the same way. An unknown
+`Did not find the application url in the config properties for: FE_MODULE`, or `FE_MODULE01 is not a module of kt-1`.
+BASE_MODULE's fails at start-up, since it is Playwright's base URL. A number that is not a whole number fails the same way. An unknown
 `TEST_ENV` fails with `there is no env/<name>.env`.
 
 ### Module URLs
@@ -99,11 +101,19 @@ start-up, since it is Playwright's base URL. A number that is not a whole number
 | Environment | Module | URL |
 |---|---|---|
 | dev-z | any | `https://<NAMESPACE><BASE_DOMAIN>` |
-| kt-1 | `FE_MODULE` | `https://<FE_MODULE>-kt-1<BASE_DOMAIN>/?enableV=1&disableMultiMonitor=1` |
+| kt-1 | `BASE_MODULE` (`FE_MODULE`) | `https://<FE_MODULE>-kt-1<BASE_DOMAIN>/?enableV=1&disableMultiMonitor=1` |
 | kt-1 | any other | `https://<its key's value>kt-1<BASE_DOMAIN>` (no hyphen) |
 
-The modules are `FE_MODULE`, `FE_MODULE2` (front ends), `BE_MODULE1` and `BE_MODULE2` (back ends, for API calls), in
-`env/common.env`. In dev-z a real `NAMESPACE` environment variable wins over the one in `env/dev-z.env`:
+A module exists only in the environments whose files have its key, even with an empty value:
+
+| Module | dev-z | kt-1 | Opens on |
+|---|---|---|---|
+| `FE_MODULE` | — | `env/kt-1.env` | the login page (sign in with `APP_USERNAME` / `APP_PASSWORD`) |
+| `FE_MODULE01`, `FE_MODULE02` | `env/dev-z.env` (empty: the URL is the namespace's) | — | their own page, no sign in (individual components) |
+| `BE_MODULE01`, `BE_MODULE02` | `env/common.env` | `env/common.env` | — (APIs) |
+
+The same features run in both environments: a scenario for a module the environment does not have is skipped, with
+the reason in the report. In dev-z a real `NAMESPACE` environment variable wins over the one in `env/dev-z.env`:
 
 ```powershell
 $env:NAMESPACE="frondend-pr-component"; npm.cmd run bdd:test
@@ -111,12 +121,14 @@ $env:NAMESPACE="frondend-pr-component"; npm.cmd run bdd:test
 
 | Where | How |
 |---|---|
-| Playwright's base URL (`page.goto('/')`, API paths like `/customers`) | `baseUrl`: FE_MODULE's URL, or `BASE_URL` while `NAMESPACE` is empty |
-| a page object | `pages.login().open('FE_MODULE2')`: opens the module and checks its login page is shown |
-| a feature | `When I open the login page of "FE_MODULE"` (skipped while the URL can't be composed); `${url:BE_MODULE1}/orders` in an API step |
-| code | `getUrl('BE_MODULE1')`; `hasUrl('BE_MODULE1')` says whether it can be composed |
+| Playwright's base URL (`page.goto('/')`, API paths like `/customers`) | `baseUrl`: BASE_MODULE's URL, or `BASE_URL` while `NAMESPACE` is empty |
+| a page object | `pages.login().open('FE_MODULE')` (kt-1: checks the login page); `pages.module01().open()` (dev-z: checks its page title) |
+| a feature | `When I open the login page of "FE_MODULE"`; `When I open the module "FE_MODULE01"` / `Then the page of the module "FE_MODULE01" is displayed`; `Given the module "BE_MODULE01" is available` then `${url:BE_MODULE01}/orders` in an API step. Each skips where the module is not available |
+| code | `getUrl('BE_MODULE01')`; `hasUrl('BE_MODULE01')` says whether it can be composed, `missingUrlReason` why not |
 
-Another module: add `FE_<MODULE>` / `BE_<MODULE>` to `env/common.env` and call `getUrl('<module>')`.
+Another module: add its key to `env/<TEST_ENV>.env` of each environment that has it (or `env/common.env` if they
+all have it, with the same value) and call `getUrl('<KEY>')`. A front end that opens on its own page also needs a
+page object (see `Module01Page`) and an entry in `Pages.module()`.
 
 ### Reading settings in code
 
@@ -125,8 +137,8 @@ import { env } from '../config/env';
 import { baseUrl, getUrl } from '../config/urls';
 
 env.workers;            // typed: number
-baseUrl;                 // Playwright's base URL: FE_MODULE's
-getUrl('BE_MODULE1');    // https://app.xhaukt-1.app.kt-1.xx in kt-1
+baseUrl;                 // Playwright's base URL: BASE_MODULE's
+getUrl('BE_MODULE01');   // https://app.xhaukt-1.app.kt-1.xx in kt-1
 ```
 
 `env` is the Java framework's `Settings`, `env/<name>.env` its `config/env/<name>.properties` and `env/common.env`
@@ -222,7 +234,8 @@ report, unless their settings are there:
 | Tag | Runs when | Settings (put them in `env/local.env`) |
 |---|---|---|
 | `@windows` | `REAL_APP=true` | the real application's URL ([Module URLs](#module-urls)), `APP_USERNAME`, `APP_PASSWORD` |
-| `@login` | the module's URL can be composed | `NAMESPACE` (dev-z) or `FE_MODULE` / `FE_MODULE2` (kt-1), `BASE_DOMAIN` |
+| `@login` | kt-1: `FE_MODULE` | `FE_MODULE`, `BASE_DOMAIN` (`env/kt-1.env`) |
+| `@modules` | dev-z: `FE_MODULE01` / `FE_MODULE02` | `NAMESPACE`, `BASE_DOMAIN` (`env/dev-z.env`); the real page titles in `Module01Page` / `Module02Page` |
 | `@klm` | `getUrl('FE_KLM')` can be composed | `NAMESPACE` (dev-z) or `FE_KLM`, `BASE_DOMAIN`, `APP_USERNAME`, `APP_PASSWORD` |
 | `@gsn` | `getUrl('FE_GSN')` can be composed | `NAMESPACE` (dev-z) or `FE_GSN`, `BASE_DOMAIN`, `APP_USERNAME`, `APP_PASSWORD` |
 

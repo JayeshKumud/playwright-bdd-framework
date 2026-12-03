@@ -1,7 +1,7 @@
 # Page objects, windows and grids
 
 Steps never use selectors. They call **page objects** (`CustomersPage`, `PricePage`, ...), which look up
-their elements by name in a [locator file](locators.md). Steps get them from the `pages` fixture ([`Pages`](../src/pages/Pages.ts)), the
+their elements by name in a [locator file](locators.md). Steps get them from the `pages` fixture ([`Pages`](../src/pages/core/Pages.ts)), the
 same as agentic-qa-java's `Pages`: every step of a scenario gets the same instance and a new scenario gets a new one.
 
 ```ts
@@ -10,6 +10,18 @@ When('I search the customers page for that customer', async ({ pages, data }) =>
   await pages.customers().search(data.get(Keys.CUSTOMER).name);
 });
 ```
+
+## Where the files are
+
+| Folder of `src/pages/` | What | Files |
+|---|---|---|
+| `core/` | what every page object uses | `Pages` (the `pages` fixture), `PageElements` (locator file + self-healing), `SharedElements`, `CommonActions` |
+| `windows/` | the application's windows | `Window` (the list of windows), `WindowNavigator` (switching between them) |
+| `grid/` | data grids | `GridLibrary`, `grids` (the grids that are not AG Grid) |
+| `app/` | page objects of the real application | `HomePage`, `LoginPage`, `PricePage`, `UniquePage`, `KlmPage`, `GsnPage` |
+| `sample/` | page objects of the sample app | `CustomersPage` |
+| `module01/`, `module02/` | page objects of dev-z's front-end modules, one folder per module | `Module01Page`, `Module02Page`, and the module's next pages |
+| `locators/` | every locator file, in one folder: their names are the self-healing baseline's keys, so they stay unique | `login.json`, `customers.json`, ... (a module's: `module01.<page>.json`) |
 
 ## Compared with the Java framework
 
@@ -25,7 +37,7 @@ When('I search the customers page for that customer', async ({ pages, data }) =>
 ## A page object
 
 ```ts
-import locators from './locators/customers.json';
+import locators from '../locators/customers.json';
 
 export class CustomersPage {
   static readonly PATH = '/';
@@ -71,7 +83,7 @@ await pages.unique();       // UniquePage, on the open Unique window
 pages.get(OrdersPage);      // any page object, on the window the scenario is on
 ```
 
-[`Pages`](../src/pages/Pages.ts) creates a page object the first time it is asked for and returns the same
+[`Pages`](../src/pages/core/Pages.ts) creates a page object the first time it is asked for and returns the same
 instance after that, per window. Asking for `pages` creates `windows`, which creates `page`, which opens the
 browser context and the page, so API-only scenarios that never ask for `pages` open no browser.
 `price()` and `unique()` are async because they look the window up by its title; open the window first
@@ -79,7 +91,7 @@ browser context and the page, so API-only scenarios that never ask for `pages` o
 
 ## Windows (popups): `windows`
 
-[`WindowNavigator`](../src/pages/WindowNavigator.ts) keeps track of which window the scenario is on. The
+[`WindowNavigator`](../src/pages/windows/WindowNavigator.ts) keeps track of which window the scenario is on. The
 `AfterStep` screenshot and the failure screenshot use that window, not always the first one.
 
 ```ts
@@ -93,7 +105,7 @@ windows.current;                                        // the window the scenar
 
 | Method | Does |
 |---|---|
-| `switchToWindow(window)` | one of the app's windows ([`Window`](../src/pages/Window.ts)): `HOME` is the first window; one opened earlier and still showing is brought to the front; otherwise it is opened from the current window's dropdown (below) |
+| `switchToWindow(window)` | one of the app's windows ([`Window`](../src/pages/windows/Window.ts)): `HOME` is the first window; one opened earlier and still showing is brought to the front; otherwise it is opened from the current window's dropdown (below) |
 | `open(action, title?, ready?)` | runs `ready` (if given), then the action; finds the window that opened (see below), waits for it to load, checks its title, makes it current |
 | `switchTo(title)` | makes an open window current, by title; fails with `No open window has the title "..."` |
 | `window(title)` | an open window by title, without making it current (for page objects of one window) |
@@ -121,7 +133,7 @@ Opened "Unique Window" from "Price Booking", but within 30000 ms no new window o
 
 ### The app's windows and the dropdown
 
-[`Window`](../src/pages/Window.ts) lists the app's windows, the same as agentic-qa-java's `Window` enum. Each
+[`Window`](../src/pages/windows/Window.ts) lists the app's windows, the same as agentic-qa-java's `Window` enum. Each
 has the text of its dropdown option, which is also its title, and the check of its page object:
 
 | Window | Text | Opened from | Check |
@@ -132,7 +144,7 @@ has the text of its dropdown option, which is also its title, and the check of i
 | `UNIQUE_WINDOW` | Unique Window | the Price window's dropdown; replaces the Price window | `UniquePage.verifyDisplayed` (title) |
 
 `switchToWindow` opens a window like this: it checks that the current window is ready (its own check and its
-dropdown button), then [`SharedElements.selectDropdownOption`](../src/pages/SharedElements.ts) clicks the dropdown
+dropdown button), then [`SharedElements.selectDropdownOption`](../src/pages/core/SharedElements.ts) clicks the dropdown
 button and the option (`dropdownButton` and `dropdownOption` in `locators/common.json`; if the list closes before
 the option is clicked, it tries once more). `open` then finds the window, checks its title, and the new window's
 own check runs. Adding a window: add an entry to `Window` with its exact option text.
@@ -166,18 +178,18 @@ The pages of the real application, the same as agentic-qa-java's:
 
 | Page | Get it | Does |
 |---|---|---|
-| [`HomePage`](../src/pages/HomePage.ts) | `pages.home()` | `verifyDisplayed`, `selectRole`, `selectByName`, `grid()` |
-| [`LoginPage`](../src/pages/LoginPage.ts) | `pages.login()` | `verifyDisplayed`, `signIn` (returns the home page) |
-| [`KlmPage`](../src/pages/KlmPage.ts), [`GsnPage`](../src/pages/GsnPage.ts) | `pages.klm()`, `pages.gsn()` | `open` (`getUrl('FE_KLM')` / `getUrl('FE_GSN')`), `login`, `verifyLoggedIn` |
-| [`CommonActions`](../src/pages/CommonActions.ts) | `CommonActions.openHelp(window)` | help, keyboard shortcuts, log out; the current window stays the same |
+| [`HomePage`](../src/pages/app/HomePage.ts) | `pages.home()` | `verifyDisplayed`, `selectRole`, `selectByName`, `grid()` |
+| [`LoginPage`](../src/pages/app/LoginPage.ts) | `pages.login()` | `verifyDisplayed`, `signIn` (returns the home page) |
+| [`KlmPage`](../src/pages/app/KlmPage.ts), [`GsnPage`](../src/pages/app/GsnPage.ts) | `pages.klm()`, `pages.gsn()` | `open` (`getUrl('FE_KLM')` / `getUrl('FE_GSN')`), `login`, `verifyLoggedIn` |
+| [`CommonActions`](../src/pages/core/CommonActions.ts) | `CommonActions.openHelp(window)` | help, keyboard shortcuts, log out; the current window stays the same |
 
-[`UniquePage`](../src/pages/UniquePage.ts) is the Unique window, as in agentic-qa-java; its locators go in
+[`UniquePage`](../src/pages/app/UniquePage.ts) is the Unique window, as in agentic-qa-java; its locators go in
 `locators/unique.json` (empty for now).
 
 A page object for a popup comes from `pages` once the popup is open (`await pages.price()`): the popup does
 not exist when the fixtures are set up, so `Pages` looks it up by its title when a step asks for it.
 
-[`PricePage`](../src/pages/PricePage.ts) is the Price window (AG Grid), as in agentic-qa-java. Its steps,
+[`PricePage`](../src/pages/app/PricePage.ts) is the Price window (AG Grid), as in agentic-qa-java. Its steps,
 [`price.steps.ts`](../src/steps/ui/price.steps.ts), always work on that window's grid, whichever window the
 scenario is on: they get it with `await pages.price()`, so the Price window must be open.
 
@@ -196,7 +208,7 @@ When I click the "link" in column "Customer" of the Price grid rows matching
 ## Grids: `GridLibrary`
 
 **Which grid the steps use.** The grid steps work on the grid of the window the scenario is on. A page whose grid
-is not an AG Grid is listed in [`pages/grids.ts`](../src/pages/grids.ts), by its browser title, with its grid locator
+is not an AG Grid is listed in [`pages/grid/grids.ts`](../src/pages/grid/grids.ts), by its browser title, with its grid locator
 file; every other page uses AG Grid's locators. A new page with its own kind of table is one line there, no change
 to the steps:
 
@@ -210,7 +222,7 @@ export const gridsByTitle = {
 `uniqueColumns` are columns whose values the features write without the scenario's unique suffix, because the
 scenario made the names unique when it created them.
 
-[`GridLibrary`](../src/pages/GridLibrary.ts) has the same functions for every data grid, and the same as
+[`GridLibrary`](../src/pages/grid/GridLibrary.ts) has the same functions for every data grid, and the same as
 agentic-qa-java's `GridLibrary`. Columns are named by their **header text**, so tests never deal with column ids.
 A row is found by a `RowMatch` (`{ header: value, ... }`): the row must show every value. For AG Grid the values
 may sit in different parts of the row (pinned and scrolling).
@@ -341,9 +353,9 @@ Everything about several grids, in more detail: [multiple-grids.md](multiple-gri
 ## Adding a page
 
 1. `src/pages/locators/orders.json` with the elements (see [locators.md](locators.md)).
-2. `src/pages/OrdersPage.ts`:
+2. `src/pages/app/OrdersPage.ts` (a module's page: `src/pages/module01/`):
    ```ts
-   import locators from './locators/orders.json';
+   import locators from '../locators/orders.json';
 
    export class OrdersPage {
      static readonly PATH = '/orders';
@@ -360,7 +372,7 @@ Everything about several grids, in more detail: [multiple-grids.md](multiple-gri
      }
    }
    ```
-3. A method in [`Pages`](../src/pages/Pages.ts):
+3. A method in [`Pages`](../src/pages/core/Pages.ts):
    ```ts
    orders(): OrdersPage {
      return this.get(OrdersPage, this.windows.first);     // or, for a popup: await this.windows.window(TITLE)

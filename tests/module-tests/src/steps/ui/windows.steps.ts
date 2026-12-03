@@ -1,5 +1,5 @@
 import { DataTable } from 'playwright-bdd';
-import { Window, windowOf } from '../../pages/Window';
+import { Window, windowOf } from '../../pages/windows/Window';
 import { When, Then } from '../../fixtures/test';
 
 // Steps that move between the app's windows (WindowNavigator.switchToWindow), the same as agentic-qa-java's

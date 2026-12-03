@@ -37,14 +37,17 @@ function text(key: string): string {
  * The modules' settings (url.<moduleName> in Java): every key that starts with `FE_` (a front-end module, a GUI) or
  * `BE_` (a back-end module, an API).
  *
- * @returns each module's part of its host name, by its full key: `FE_MODULE=fe-module-app` gives
+ * A key with an empty value still declares the module: the environment has it (dev-z composes every URL from
+ * NAMESPACE, so its front ends are `FE_MODULE01=`).
+ *
+ * @returns each module's part of its host name, by its full key in upper case: `FE_MODULE=fe-module-app` gives
  *          `{ FE_MODULE: 'fe-module-app' }`
  */
 function modules(): Record<string, string> {
     return Object.fromEntries(
         Object.keys(process.env)
-            .filter((key) => /^(FE|BE)_/.test(key))
-            .map((key) => [key, text(key)]),
+            .filter((key) => /^(FE|BE)_/i.test(key))
+            .map((key) => [key.toUpperCase(), text(key)]),
     );
 }
 
@@ -93,9 +96,14 @@ export const env = {
         namespace: text('NAMESPACE'),
         /** What follows the host name's other parts, with its dot, like `.apps.dev.aviation` (baseUrl in Java). */
         domain: text('BASE_DOMAIN'),
-        /** Each module's part of its host name, by its key (`FE_MODULE`, `BE_MODULE1`, ...: env/common.env). */
+        /**
+         * The modules this environment has, each with its part of its host name, by key: the front ends from
+         * env/<TEST_ENV>.env (`FE_MODULE`, `FE_MODULE01`, ...), the back ends from env/common.env (`BE_MODULE01`, ...).
+         */
         modules: modules(),
-        /** A full URL used as Playwright's base URL instead of FE_MODULE's, while NAMESPACE is empty (the sample app). */
+        /** The module whose URL is Playwright's base URL (`BASE_MODULE`, env/<TEST_ENV>.env); FE_MODULE when not set. */
+        baseModule: (text('BASE_MODULE') || 'FE_MODULE').toUpperCase(),
+        /** A full URL used as Playwright's base URL instead of the base module's, while NAMESPACE is empty (the sample app). */
         baseUrlOverride: text('BASE_URL'),
     },
     headless: bool('HEADLESS', true),

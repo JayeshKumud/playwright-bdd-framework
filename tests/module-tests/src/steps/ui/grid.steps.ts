@@ -1,18 +1,18 @@
 import { DataTable } from 'playwright-bdd';
 import { scenarioName } from '../../core/keys';
 import { ScenarioState } from '../../core/ScenarioState';
-import { GridLibrary, RowMatch, sameValue, useGrid, useGridIn } from '../../pages/GridLibrary';
-import { gridsByTitle } from '../../pages/grids';
-import { PageElements } from '../../pages/PageElements';
-import { allWindows } from '../../pages/Window';
-import { WindowNavigator } from '../../pages/WindowNavigator';
+import { GridLibrary, RowMatch, sameValue, useGrid, useGridIn } from '../../pages/grid/GridLibrary';
+import { gridsByTitle } from '../../pages/grid/grids';
+import { PageElements } from '../../pages/core/PageElements';
+import { allWindows } from '../../pages/windows/Window';
+import { WindowNavigator } from '../../pages/windows/WindowNavigator';
 import { expect, Then, When } from '../../fixtures/test';
 
 // Steps for the data grid (GridLibrary), the same as agentic-qa-java's GridSteps. They work on the grid of the window
 // the scenario is on, so the same steps serve the home page, the Price Booking window, the Customer window and the
 // sample app's customers page. Columns are named by their header text; values as shown (numbers by value: 70 is
 // 70.00). Which locator file a page's grid uses, and which columns show names made unique per scenario ("Ada
-// Lovelace" becomes "Ada Lovelace 3f9c2a1b"), is in pages/grids.ts: a new kind of table needs no change here.
+// Lovelace" becomes "Ada Lovelace 3f9c2a1b"), is in pages/grid/grids.ts: a new kind of table needs no change here.
 //
 //   Then the grid is loaded
 //   Then the grid column "Name" contains "Ada Lovelace"
@@ -69,7 +69,7 @@ When('I use the grid in {string}', async ({ windows }, containerName: string) =>
     const appWindow = allWindows.find((w) => w.text === title && w.locators);
     if (!appWindow?.locators) {
         throw new Error(
-            `No locator file is known for the window "${title}": add \`locators\` to its entry in src/pages/Window.ts ` +
+            `No locator file is known for the window "${title}": add \`locators\` to its entry in src/pages/windows/Window.ts ` +
                 `(windows with one: ${JSON.stringify(allWindows.filter((w) => w.locators).map((w) => w.text))})`,
         );
     }
@@ -195,7 +195,7 @@ type CurrentGrid = { grid: GridLibrary; shown: (header: string, value: string) =
 
 /**
  * The grid of the window the scenario is on, the same as agentic-qa-java's GridSteps: the grid locator file of its
- * page in pages/grids.ts (by the page title), else AG Grid's. In the columns that page lists as `uniqueColumns`, a
+ * page in pages/grid/grids.ts (by the page title), else AG Grid's. In the columns that page lists as `uniqueColumns`, a
  * value from the feature gets the scenario's unique suffix ("Ada Lovelace" -> "Ada Lovelace 3f9c2a1b"); other
  * values are used as written. A grid picked with "I use the grid with column ..." / "I use the grid in ..." is used
  * on that window.

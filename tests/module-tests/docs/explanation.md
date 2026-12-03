@@ -13,7 +13,7 @@ Not as one class. `TestSession` did several jobs; here each job is its own fixtu
 |---|---|
 | the data store (`put` / `get` with `DataKey<T>`) | `data` (`ScenarioState`) |
 | the browser context and page, opened lazily | Playwright's `context` and `page` fixtures, created on first use |
-| the page objects of the scenario (`pageComponent`) | the `pages` fixture ([`Pages`](../src/pages/Pages.ts)), which keeps one page object per window |
+| the page objects of the scenario (`pageComponent`) | the `pages` fixture ([`Pages`](../src/pages/core/Pages.ts)), which keeps one page object per window |
 | the current window | `ui` and `windows` |
 | `close(failed)`: trace, context, clean-up | fixture tear-downs and `trace: 'retain-on-failure'` |
 | the scenario name | `$testInfo.title` in a hook, `testInfo.title` in a fixture |

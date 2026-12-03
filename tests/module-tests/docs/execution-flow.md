@@ -172,7 +172,7 @@ flowchart LR
 
 | Part | When it is read or created | Why it runs | Notes |
 |---|---|---|---|
-| **Locator files** (`locators/*.json`) | when the worker loads the page object's file (once per worker) | **import**: the page object's file has `import locators from './locators/customers.json'` | a misspelt locator name fails at the step that uses it, with the known names |
+| **Locator files** (`locators/*.json`) | when the worker loads the page object's file (once per worker) | **import**: the page object's file has `import locators from '../locators/customers.json'` | a misspelt locator name fails at the step that uses it, with the known names |
 | **Page objects** | the first time a step calls `pages.customers()`; then the same object for the scenario | **called by** the step, through `Pages.get` (which caches it) | per window: [page-objects.md](page-objects.md) |
 | **Request templates** (`testdata/requests/*.json`) | at the step `I load the "..." request template` | **called by** the step (`RequestTemplate.load`) | `{unique}` and `${variables}` filled in then ([request-templates.md](request-templates.md)) |
 | **Scenario state** (`data`) | created empty with the scenario, filled by the steps | **fixture** (created), **called by** the steps (`put` / `get`) | `data.put(Keys.X, ...)` in one step, `data.get(Keys.X)` in the next ([keys.md](keys.md)) |

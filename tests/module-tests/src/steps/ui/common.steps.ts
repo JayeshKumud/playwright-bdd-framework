@@ -1,11 +1,11 @@
 import { Page } from '@playwright/test';
 import { env } from '../../config/env';
-import { hasUrl } from '../../config/urls';
-import { CommonActions } from '../../pages/CommonActions';
-import { HomePage } from '../../pages/HomePage';
-import { LoginPage } from '../../pages/LoginPage';
-import { Pages } from '../../pages/Pages';
-import { Window } from '../../pages/Window';
+import { hasUrl, missingUrlReason } from '../../config/urls';
+import { CommonActions } from '../../pages/core/CommonActions';
+import { HomePage } from '../../pages/app/HomePage';
+import { LoginPage } from '../../pages/app/LoginPage';
+import { Pages } from '../../pages/core/Pages';
+import { Window } from '../../pages/windows/Window';
 import { Before, expect, Given, Then, When } from '../../fixtures/test';
 
 // Steps every window of the real application has, the same as agentic-qa-java's CommonSteps, and the sign in /
@@ -72,12 +72,10 @@ Then('the home page is displayed', async ({ pages }) => {
     await pages.home().verifyDisplayed();
 });
 
-// A front-end module at its URL (getUrl): skipped, not failed, while the URL can't be composed in this environment.
+// A front-end module at its URL (getUrl): skipped, not failed, where this environment does not have the module (kt-1
+// has FE_MODULE, which opens on the login page) or its URL can't be composed.
 When('I open the login page of {string}', async ({ $test, pages }, moduleName: string) => {
-    $test.skip(
-        !hasUrl(moduleName),
-        `${moduleName} has no URL in ${env.name}: set NAMESPACE (dev-z), or ${moduleName.toUpperCase()} (env/common.env), and BASE_DOMAIN`,
-    );
+    $test.skip(!hasUrl(moduleName), missingUrlReason(moduleName));
     await pages.login().open(moduleName);
 });
 

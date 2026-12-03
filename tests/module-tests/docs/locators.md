@@ -4,7 +4,7 @@ Page objects hold no selectors. Each page (and each kind of grid) has one JSON f
 [src/pages/locators](../src/pages/locators), and the page object looks elements up by name when it uses them:
 
 ```ts
-import locators from './locators/customers.json';
+import locators from '../locators/customers.json';
 
 constructor(readonly page: Page) {
   this.el = new PageElements(page, locators, 'locators/customers.json');
@@ -59,7 +59,7 @@ selector (`NAME`, not `a`).
 
 ## `PageElements`
 
-[`PageElements`](../src/pages/PageElements.ts) binds one locator file to one `Page`:
+[`PageElements`](../src/pages/core/PageElements.ts) binds one locator file to one `Page`:
 
 | Method | Returns |
 |---|---|
@@ -70,7 +70,7 @@ selector (`NAME`, not `a`).
 - **Looked up on use.** `el.get('searchInput')` is called every time the element is used. A `Locator` is lazy
   anyway: it finds the element when an action or assertion runs, and waits for it.
 - **Typos fail clearly.** An unknown name fails with `"serchInput" is not in the locators/customers.json; add it there`.
-- **The file is imported** (`import locators from './locators/customers.json'`, with `resolveJsonModule` in
+- **The file is imported** (`import locators from '../locators/customers.json'`, with `resolveJsonModule` in
   `tsconfig.json`), so a wrong file name is a compile error, and the file is read once per worker.
 
 ## Compared with the Java framework

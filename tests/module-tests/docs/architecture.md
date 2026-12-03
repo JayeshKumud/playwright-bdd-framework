@@ -73,7 +73,7 @@ flowchart TB
 | Fixtures and hooks | `src/fixtures/test.ts`      | every fixture (set-up, tear-down), the step functions, the `AfterStep` screenshot    |
 | Steps              | `src/steps/`                | turn Gherkin into calls on page objects and API clients; no selectors, no URLs       |
 | Scenario data      | `src/core/`                 | `ScenarioState` + `Keys` (typed shared data), `Cleanup`, unique names                |
-| GUI                | `src/pages/`                | page objects, locator files, grids, windows                                          |
+| GUI                | `src/pages/`                | page objects by application and module, locator files, grids, windows (page-objects.md) |
 | API                | `src/api/`                  | API clients on `context.request`, the API call log                                   |
 | Config             | `src/config/env.ts`, `env/` | typed settings from env files and environment variables                              |
 
