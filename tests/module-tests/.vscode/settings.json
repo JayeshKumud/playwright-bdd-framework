@@ -24,9 +24,23 @@
     "**/reports/**": true
   },
 
-  // Formatting: Prettier on save, with .prettierrc.json and .editorconfig (docs/code-formatting.md).
+  // Formatting: Prettier on save and on paste, with .prettierrc.json and .editorconfig (docs/code-formatting.md).
+  // Pasted code is re-indented as soon as it is pasted; saving formats the whole file. Neither works while the file
+  // has a syntax error (a missing "}"): Prettier then changes nothing, and View → Output → Prettier shows the line.
+  // Format on save also does not run with "files.autoSave": "afterDelay": save with Ctrl+S, or use "onFocusChange".
   "editor.formatOnSave": true,
+  "editor.formatOnPaste": true,
   "editor.defaultFormatter": "esbenp.prettier-vscode",
+  // The same per language: a language's formatter in the User settings would otherwise win over the line above.
+  "[typescript]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[json]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[jsonc]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
   "prettier.requireConfig": true,
   "editor.rulers": [120],
   "[markdown]": {

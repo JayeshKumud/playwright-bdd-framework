@@ -78,7 +78,9 @@ Prettier also reads `.editorconfig`, but `.prettierrc.json` wins where both set 
 | Setting | Value | Meaning |
 |---|---|---|
 | `editor.formatOnSave` | `true` | format when a file is saved |
+| `editor.formatOnPaste` | `true` | re-indent pasted code as soon as it is pasted |
 | `editor.defaultFormatter` | `esbenp.prettier-vscode` | with Prettier |
+| `[typescript]`, `[json]`, `[jsonc]` | `defaultFormatter: esbenp.prettier-vscode` | the same per language, so a formatter set for TypeScript in the User settings does not win |
 | `prettier.requireConfig` | `true` | only where a `.prettierrc.json` exists, so other folders are never reformatted by accident |
 | `[markdown]` | `formatOnSave: false` | docs are not formatted |
 | `[feature]` | `formatOnSave: false`, `tabSize: 2` | Gherkin is not formatted, indented by 2 |
@@ -135,5 +137,7 @@ so unformatted code shows as a failed **Format check**.
 | Saving does not format in IntelliJ | "Run on save" is off, or the file type is not in "Run for files" (step 2). Or `npm install` was not run, so there is no `node_modules/prettier`. |
 | IntelliJ formats with 2 spaces, then Prettier with 4 (or back and forth) | **Reformat code** is on in *Actions on Save*: switch it off (step 4). |
 | VS Code does not format on save | The Prettier extension is missing or disabled, or the open folder is the repository root, not `tests/module-tests/`. |
+| Pasted code keeps its indentation, even after saving | The file has a syntax error (a missing or extra `}`, a method pasted outside the class): Prettier changes nothing until it is fixed. *View → Output → Prettier* shows the line. |
+| Saving formats only sometimes | `files.autoSave` is `afterDelay` in the User settings: VS Code does not format on an automatic save. Save with Ctrl+S, or set it to `onFocusChange`. |
 | A file is never formatted | It is in `.prettierignore`. `npx prettier --file-info <file>`, run in `tests/module-tests/`, shows whether it is ignored. |
 | `bdd:format:check` fails in a pipeline but not locally | Someone saved without format on save; run `npm run bdd:format` and commit. |
