@@ -320,9 +320,15 @@ export function duration(ms: number): string {
     return `${m}m ${String(Math.round((ms % 60_000) / 1000)).padStart(2, '0')}s`;
 }
 
-/** Text made safe for HTML. */
-export function html(text: string): string {
-    return text.replace(
+/**
+ * Text made safe for HTML. A missing value (undefined or null) becomes "", so one empty field of a scenario, a setting
+ * or a healed locator never stops the reports from being written.
+ *
+ * @param text - the text to show
+ * @returns the text with &, <, >, " and ' escaped
+ */
+export function html(text: string | number | undefined | null): string {
+    return String(text ?? '').replace(
         /[&<>"']/g,
         (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
     );
