@@ -77,6 +77,44 @@ Conventions:
 - **Checks belong in steps**, with `expect`. Page objects return `Locator`s for them (`noResultsMessage()`);
   web-first assertions (`toHaveText`, `toBeVisible`) wait up to `EXPECT_TIMEOUT_MS`.
 - **`open()` verifies the page** (title, a key element), so a wrong URL fails at once with a clear message.
+- **`verifyDisplayed()` ends with `waitUntilReady()`**, so the page has finished loading before the next step or
+  its screenshot ([Waiting until a page is ready](#waiting-until-a-page-is-ready)).
+
+## Waiting until a page is ready
+
+The applications are single-page apps: their HTML has the `<title>` and an empty element, and their scripts draw the
+screen a moment later, often behind a spinner while they fetch data. `page.goto(url, { waitUntil: 'domcontentloaded' })`
+and a title check both pass before that, so a screenshot taken then is blank. Every page therefore checks, in this
+order:
+
+| | Check | Rules out |
+|---|---|---|
+| 1 | `toHaveTitle(TITLE)` | the wrong page, or the old page still showing (when the title changes) |
+| 2 | one element only this page has, `toBeVisible()` | the old screen still showing when the title stays the same |
+| 3 | [`SharedElements.waitUntilReady()`](../src/pages/shared/SharedElements.ts): the scripts have loaded (`load`), something is drawn, no loading indicator is visible | a screen that is drawn but still loading (a spinner, a progress bar, a form fetching its data) |
+
+Step 3 comes last on purpose: right after a click, before the app has started to load the next screen, no spinner is
+visible either, so only step 2 proves the new screen is there. Each wait lasts up to `GUI_OPEN_TIMEOUT_MS`, and passes
+at once on a page that is ready.
+
+It works whichever way the next page opens:
+
+| The app | Checked by |
+|---|---|
+| opens a new window, reuses an open one, or replaces the page in the same window | `WindowNavigator.open()` / `switchToWindow()`, which call `waitUntilReady()` on the window they found, then the window's own `verifyDisplayed()` |
+| changes the screen without a new page (a route of the app) | the next page object's `verifyDisplayed()`: `return new NextPage(this.page).verifyDisplayed()` |
+| is opened by URL | `open()`, which calls `verifyDisplayed()` |
+
+**The loading indicators** are `loadingIndicators` in [`locators/common.json`](../src/pages/locators/common.json): one
+selector that lists the usual ones (`[aria-busy='true']`, Angular Material's spinner and progress bar, `.spinner`,
+`.loading`, `.loader`, Kendo's and ngx-spinner's masks, BlockUI). Only visible ones count. If the application uses a
+loader of its own, add its selector to the list (comma-separated). If a page always fails with "has finished loading"
+although it is loaded, something on it permanently matches one of the entries (a `.loading` class that means
+something else): remove that entry. A grid's "Loading..." overlay is not in the list: `GridLibrary.waitUntilLoaded()`
+waits for that.
+
+`waitForLoadState('networkidle')` is not used: Playwright discourages it for tests, it never settles on apps that poll
+the server, it adds at least 500 ms to every page, and an app can still draw its screen after the network is quiet.
 
 ## The `pages` fixture
 
@@ -371,7 +409,13 @@ Everything about several grids, in more detail: [multiple-grids.md](multiple-gri
 
      async open(): Promise<this> {
        await this.page.goto(OrdersPage.PATH);
-       await expect(this.el.get('heading')).toBeVisible();
+       return this.verifyDisplayed();
+     }
+
+     async verifyDisplayed(): Promise<this> {
+       await expect(this.page).toHaveTitle(OrdersPage.TITLE);                  // 1. the right page
+       await expect(this.el.get('heading'), 'the orders heading').toBeVisible(); // 2. its own screen
+       await new SharedElements(this.page).waitUntilReady();                 // 3. finished loading
        return this;
      }
    }

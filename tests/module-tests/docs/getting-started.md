@@ -230,6 +230,7 @@ Upper-case words like `ITEM` are placeholders: `get('orderRow', { ITEM: 'book' }
 ```ts
 import { expect, Locator, Page } from '@playwright/test';
 import { PageElements } from '../../ui/PageElements';
+import { SharedElements } from '../shared/SharedElements';
 import locators from '../locators/orders.json';
 
 export class OrdersPage {
@@ -250,6 +251,7 @@ export class OrdersPage {
   async verifyDisplayed(): Promise<this> {
     await expect(this.page).toHaveTitle(OrdersPage.TITLE);
     await expect(this.el.get('heading'), 'the orders heading').toBeVisible();
+    await new SharedElements(this.page).waitUntilReady();   // finished loading (docs/page-objects.md)
     return this;
   }
 

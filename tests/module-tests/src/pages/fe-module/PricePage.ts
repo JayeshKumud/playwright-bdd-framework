@@ -1,6 +1,7 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { GridLibrary, RowMatch, sameValue } from '../../ui/GridLibrary';
 import { PageElements } from '../../ui/PageElements';
+import { SharedElements } from '../shared/SharedElements';
 import locators from '../locators/price.json';
 
 /**
@@ -56,6 +57,7 @@ export class PricePage {
     async verifyDisplayed(): Promise<this> {
         await expect(this.page).toHaveTitle(PricePage.TITLE);
         await expect(this.el.get('searchDataButton'), 'the Search Data button of the Price window').toBeVisible();
+        await new SharedElements(this.page).waitUntilReady();
         return this;
     }
 

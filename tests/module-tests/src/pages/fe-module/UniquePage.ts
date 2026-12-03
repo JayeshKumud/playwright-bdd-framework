@@ -1,5 +1,6 @@
 import { expect, Page } from '@playwright/test';
 import { PageElements } from '../../ui/PageElements';
+import { SharedElements } from '../shared/SharedElements';
 import locators from '../locators/unique.json';
 
 /**
@@ -42,6 +43,7 @@ export class UniquePage {
      */
     async verifyDisplayed(): Promise<this> {
         await expect(this.page).toHaveTitle(UniquePage.TITLE);
+        await new SharedElements(this.page).waitUntilReady();
         return this;
     }
 }

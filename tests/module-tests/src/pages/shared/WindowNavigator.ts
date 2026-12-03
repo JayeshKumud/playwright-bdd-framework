@@ -64,6 +64,9 @@ export class WindowNavigator {
      * 3. the action runs before the current window is ready, or the app opens the window only after a slow call:
      *    pass `ready` (for example `() => price.verifyDisplayed()`), and the wait lasts up to NAVIGATION_TIMEOUT_MS.
      *
+     * Whichever way it opened, the window is then waited for until it has finished loading
+     * ({@link SharedElements.waitUntilReady}).
+     *
      * @param openAction - what opens the window, for example a click
      * @param title - the window's expected page title; it is also its name for switchTo
      * @param ready - checks the current window is ready before the action runs
@@ -95,6 +98,7 @@ export class WindowNavigator {
             }
             this.windows.set(title, window);
         }
+        await new SharedElements(window).waitUntilReady();
         return this.makeCurrent(window);
     }
 

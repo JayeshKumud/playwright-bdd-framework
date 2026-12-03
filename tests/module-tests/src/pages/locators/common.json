@@ -20,6 +20,11 @@
     "selector": "button[type='button'][data-testid='button']:has(div:text-is('TEXT'))",
     "description": "button whose div shows TEXT: 'Log Out' (CommonActions.logout, home page only), or the selected role (HomePage.selectRole)"
   },
+  "loadingIndicators": {
+    "selector": "[aria-busy='true'], mat-spinner, mat-progress-spinner, mat-progress-bar, .spinner, .loading, .loader, .k-loading-mask, .ngx-spinner-overlay, .blockUI",
+    "description": "anything that shows the page is still loading (SharedElements.waitUntilReady): none may be visible once a page is ready. Add the application's own loader here. A grid's Loading overlay is not in it: GridLibrary.waitUntilLoaded waits for that",
+    "heal": false
+  },
   "filterDropdownInput": {
     "selector": ".main-heading_filter_item .dropdownV2-container:has(p.dropdownV2-label:text-is('LABEL')) input[data-testid='dropdown-v2-input']",
     "description": "input of the filter dropdown labelled LABEL"

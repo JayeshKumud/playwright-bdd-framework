@@ -53,6 +53,7 @@ export class HomePage {
     async verifyDisplayed(): Promise<this> {
         await expect(this.page).toHaveTitle(HomePage.TITLE);
         await expect(this.shared().dropdownButton(), "the home page's dropdown button").toBeVisible();
+        await this.shared().waitUntilReady();
         return this;
     }
 

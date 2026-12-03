@@ -1,6 +1,7 @@
 import { expect, Page } from '@playwright/test';
 import { env } from '../../config/env';
 import { getUrl } from '../../config/urls';
+import { SharedElements } from '../shared/SharedElements';
 
 /**
  * Page object of FE_MODULE01, a front-end module of dev-z: an individual component, so it opens on its own page,
@@ -37,13 +38,16 @@ export class Module01Page {
     }
 
     /**
-     * Checks that FE_MODULE01's page is shown: its title.
+     * Checks that FE_MODULE01's page is shown: its title, then that it has finished loading
+     * ({@link SharedElements.waitUntilReady}).
      *
      * @returns this page
-     * @throws Error if the window's title is not {@link Module01Page.TITLE}
+     * @throws Error if the window's title is not {@link Module01Page.TITLE}, or the page does not finish loading
      */
     async verifyDisplayed(): Promise<this> {
         await expect(this.page, "FE_MODULE01's page").toHaveTitle(Module01Page.TITLE);
+        // TODO: also an element only this page has, once its selector is known (module01.home.json)
+        await new SharedElements(this.page).waitUntilReady();
         return this;
     }
 }

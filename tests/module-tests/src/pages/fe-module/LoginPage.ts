@@ -3,6 +3,7 @@ import { env } from '../../config/env';
 import { BASE_MODULE, getUrl } from '../../config/urls';
 import { HomePage } from './HomePage';
 import { PageElements } from '../../ui/PageElements';
+import { SharedElements } from '../shared/SharedElements';
 import locators from '../locators/login.json';
 
 /**
@@ -58,6 +59,7 @@ export class LoginPage {
     async verifyDisplayed(): Promise<this> {
         await expect(this.page).toHaveTitle(LoginPage.TITLE);
         await expect(this.el.get('signInButton'), 'the sign in button of the login page').toBeVisible();
+        await new SharedElements(this.page).waitUntilReady();
         return this;
     }
 

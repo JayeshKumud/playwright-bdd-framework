@@ -1,4 +1,5 @@
-import { Locator, Page } from '@playwright/test';
+import { expect, Locator, Page } from '@playwright/test';
+import { env } from '../../config/env';
 import { PageElements } from '../../ui/PageElements';
 import locators from '../locators/common.json';
 
@@ -55,6 +56,45 @@ export class SharedElements {
      */
     filterDropdownInput(label: string): Locator {
         return this.el.get('filterDropdownInput', { LABEL: label });
+    }
+
+    /**
+     * The loading indicators the window shows now: spinners, progress bars, masks, anything marked busy
+     * (`loadingIndicators` in locators/common.json). Hidden ones are left out.
+     *
+     * @returns the visible ones; a locator matching nothing once the window has finished loading
+     */
+    loadingIndicators(): Locator {
+        return this.el.get('loadingIndicators').filter({ visible: true });
+    }
+
+    /**
+     * Waits until the window has finished loading, whichever way it was opened (a new window, a page replaced in the
+     * same window, a screen changed inside the app): its scripts and styles have loaded, it shows something (not a
+     * blank page), and no loading indicator is visible. Each wait lasts up to GUI_OPEN_TIMEOUT_MS and passes at once
+     * on a window that is ready, so it adds no time to a fast page.
+     *
+     * Call it at the end of a page's verifyDisplayed, after the checks of the page's own title and elements: before a
+     * click has started to load the next screen no indicator is visible either, so only the page's own element shows
+     * that the new screen is there. WindowNavigator.open calls it on every window it opens.
+     *
+     * @param timeout - how long each wait may last, in ms; GUI_OPEN_TIMEOUT_MS by default
+     * @throws Error if the window stays blank, or an indicator is still visible, after `timeout`
+     *
+     * @example
+     * await expect(this.page).toHaveTitle(PricePage.TITLE);
+     * await expect(this.el.get('searchDataButton')).toBeVisible();
+     * await new SharedElements(this.page).waitUntilReady();
+     */
+    async waitUntilReady(timeout = env.guiOpenTimeoutMs): Promise<void> {
+        await this.page.waitForLoadState('load', { timeout });
+        await expect(
+            this.page.locator('body *').filter({ visible: true }).first(),
+            `the window "${this.page.url()}" shows something`,
+        ).toBeVisible({ timeout });
+        await expect(this.loadingIndicators(), `the window "${this.page.url()}" has finished loading`).toHaveCount(0, {
+            timeout,
+        });
     }
 
     /**

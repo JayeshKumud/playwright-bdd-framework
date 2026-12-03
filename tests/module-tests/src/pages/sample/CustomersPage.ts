@@ -1,6 +1,7 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { GridLibrary } from '../../ui/GridLibrary';
 import { PageElements } from '../../ui/PageElements';
+import { SharedElements } from '../shared/SharedElements';
 import locators from '../locators/customers.json';
 import tableLocators from '../locators/grid.customers-table.json';
 
@@ -47,6 +48,7 @@ export class CustomersPage {
     async verifyDisplayed(): Promise<this> {
         await expect(this.page).toHaveTitle(CustomersPage.TITLE);
         await expect(this.el.get('searchInput'), 'the search box is shown').toBeVisible();
+        await new SharedElements(this.page).waitUntilReady();
         return this;
     }
 

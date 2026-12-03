@@ -32,7 +32,7 @@ is). Paths such as `reports/` and `features/` are inside `tests/module-tests/`.
 |---|---|
 | [naming-conventions.md](naming-conventions.md) | **how to name things**: folders, files, classes, methods, locators, settings, module keys, features, tags; a checklist |
 | [api.md](api.md) | API clients on the browser context, sharing data with GUI steps, clean-up |
-| [page-objects.md](page-objects.md) | page objects as fixtures, popups (`windows`), grids (`GridLibrary`) |
+| [page-objects.md](page-objects.md) | page objects as fixtures, waiting until a page is ready, popups (`windows`), grids (`GridLibrary`) |
 | [multiple-grids.md](multiple-grids.md) | several grids on one page: `I use the grid with column "..."`, `I use the grid in "..."`, `grid('column')`, `gridIn('container')`, `root()`, how long a choice lasts, errors, limits |
 | [locators.md](locators.md) | locator JSON files and `PageElements` |
 | [healing.md](healing.md) | self-healing locators: fingerprints, scoring, the baseline, the healing report, settings |

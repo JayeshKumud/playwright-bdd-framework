@@ -2,6 +2,7 @@ import { Page } from '@playwright/test';
 import { env } from '../../config/env';
 import { getUrl } from '../../config/urls';
 import { PageElements } from '../../ui/PageElements';
+import { SharedElements } from '../shared/SharedElements';
 import locators from '../locators/klm.json';
 
 /**
@@ -39,6 +40,7 @@ export class KlmPage {
     async open(): Promise<this> {
         await this.page.goto(getUrl('FE_KLM'), { waitUntil: 'domcontentloaded', timeout: env.guiOpenTimeoutMs });
         await this.el.get('loginInput').waitFor({ state: 'visible', timeout: env.guiOpenTimeoutMs });
+        await new SharedElements(this.page).waitUntilReady();
         return this;
     }
 
@@ -65,6 +67,7 @@ export class KlmPage {
      */
     async verifyLoggedIn(): Promise<this> {
         await this.el.get('loginInput').waitFor({ state: 'hidden', timeout: env.guiOpenTimeoutMs });
+        await new SharedElements(this.page).waitUntilReady();
         return this;
     }
 }
