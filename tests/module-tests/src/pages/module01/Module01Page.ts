@@ -1,7 +1,8 @@
 import { expect, Page } from '@playwright/test';
 import { env } from '../../config/env';
 import { getUrl } from '../../config/urls';
-import { SharedElements } from '../shared/SharedElements';
+import { PageElements } from '../../ui/PageElements';
+import { PageComponent } from '../PageComponent';
 
 /**
  * Page object of FE_MODULE01, a front-end module of dev-z: an individual component, so it opens on its own page,
@@ -11,17 +12,34 @@ import { SharedElements } from '../shared/SharedElements';
  * @example
  * await pages.module01().open();
  */
-export class Module01Page {
+export class Module01Page extends PageComponent {
+    /** The locator file: src/pages/locators/module01.home.json. */
+    static readonly LOCATORS = 'module01.home';
+
     /** The module's key: its URL is getUrl('FE_MODULE01'). */
     static readonly MODULE = 'FE_MODULE01';
 
     /** The browser page title (the tab) of FE_MODULE01's page. TODO: the real title. */
     static readonly TITLE = 'FE_MODULE01';
 
+    private readonly el: PageElements;
+
     /**
      * @param page - the window the module is opened in
      */
-    constructor(readonly page: Page) {}
+    constructor(page: Page) {
+        super(page);
+        this.el = new PageElements(page, Module01Page.LOCATORS);
+    }
+
+    /**
+     * The page's elements.
+     *
+     * @returns the PageElements of locators/module01.home.json
+     */
+    elements(): PageElements {
+        return this.el;
+    }
 
     /**
      * Opens the module at its URL and checks that its page is shown.
@@ -47,7 +65,7 @@ export class Module01Page {
     async verifyDisplayed(): Promise<this> {
         await expect(this.page, "FE_MODULE01's page").toHaveTitle(Module01Page.TITLE);
         // TODO: also an element only this page has, once its selector is known (module01.home.json)
-        await new SharedElements(this.page).waitUntilReady();
+        await this.shared().waitUntilReady();
         return this;
     }
 }

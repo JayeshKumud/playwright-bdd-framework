@@ -59,9 +59,9 @@ this `test`, so every step can use these fixtures with full type checking. Steps
 | `cleanup` | [`Cleanup`](../src/core/Cleanup.ts) | — | empty list of actions | runs the actions newest first; attaches failures as `clean-up failures` |
 | `ui` | [`UiState`](../src/pages/shared/WindowNavigator.ts) | — | `{ current: undefined }` | — |
 | `page` | Playwright `Page` (overridden) | Playwright's `page`, `ui` | registers the page as `ui.current` | Playwright closes it |
-| `windows` | [`WindowNavigator`](../src/pages/shared/WindowNavigator.ts) | `page`, `ui` | first window = `page` | on failure: full-page screenshot of the **current** window, as `failure screenshot` |
+| `windows` | [`WindowNavigator`](../src/pages/shared/WindowNavigator.ts) | `pages`, `ui` | first window = `page`; `windows.current()` = the home page until a switch | on failure: full-page screenshot of the **current** window, as `failure screenshot` |
 | `healer` | [`Healer`](../src/healing/Healer.ts) | `page` | registered for the scenario's browser context, so every page object on any window heals through it | attaches `self-healing` / `self-healing.json` when something healed, and `element lookups` when the scenario failed ([healing.md](healing.md)) |
-| `pages` | [`Pages`](../src/pages/Pages.ts) | `windows`, `healer` | no page object yet: each is created on first use (`pages.customers()`, `await pages.price()`) | — |
+| `pages` | [`Pages`](../src/pages/Pages.ts) | `page`, `healer` | no page object yet: each is created on first use by its `PageComponentFactory` (`pages.customers()`, `pages.price()`) | — |
 | `apiLog` | [`ApiLog`](../src/api/ApiLog.ts) | — | empty log | on failure: attaches every API call as `api calls` |
 | `customersApi` | [`CustomersApi`](../src/api/CustomersApi.ts) | `context`, `apiLog` | client on `context.request` | deletes every tracked customer, newest first; attaches failures |
 
@@ -102,14 +102,14 @@ For `features/e2e/customer_journey.feature` ("A customer created through the API
 
 ```
 Given a customer named "Ada Lovelace" exists        → sets up context, apiLog, customersApi, then data
-When I search the customers page for that customer → sets up ui, page, windows, pages
+When I search the customers page for that customer → sets up ui, page, healer, pages, windows
 Then the results show only that customer ...       → (all already there)
 
 After hooks have run
 
 Tear-down, newest first, and never before the fixtures that depend on it:
-  pages                                               (nothing)
   windows       → failure screenshot of the current window, if failed
+  pages                                               (nothing)
   page          → closed
   data          (nothing)
   customersApi  → DELETE /customers/<id>  (context still open: same session)

@@ -2,8 +2,11 @@ import { expect, Page } from '@playwright/test';
 import { env } from '../../config/env';
 import { Logger } from '../../core/log';
 import { useGrid } from '../../ui/GridLibrary';
+import type { Pages } from '../Pages';
+import { PageComponent } from '../PageComponent';
+import { pageOf, Window } from '../Window';
+import { GenericPage } from './GenericPage';
 import { SharedElements } from './SharedElements';
-import { Window } from '../Window';
 
 const log = Logger.of(__filename);
 
@@ -16,44 +19,97 @@ export class UiState {
 }
 
 /**
- * Moves a scenario between the app's windows (popups). Steps and the screenshot hooks act on `current`: the first
- * window, or the window the last switch went to.
+ * Moves a scenario between the app's windows (popups), the same as agentic-qa-java's WindowNavigator. Its
+ * {@link current} is the page object of the window the scenario is on: the page of the last switch, or the home page
+ * before any switch. Steps act on it (`windows.current().grid()`), and the screenshot hooks on its window.
  *
  * @example
- * const price = new PricePage(await windows.switchToWindow(Window.PRICE_BOOKING));   // via the dropdown
- * const unique = new UniquePage(await windows.switchToWindow(Window.UNIQUE_WINDOW)); // from Price, same window
- * await windows.switchToWindow(Window.HOME);                                         // the first window
- * await windows.open(() => someLink.click(), 'Report');    // a window opened by any other action
- * await windows.switchTo('Customer Window');               // an open window, by its title
+ * const price = await windows.switchToWindow<PricePage>(Window.PRICE_BOOKING);  // via the dropdown
+ * await windows.switchToWindow(Window.UNIQUE_WINDOW);                           // from Price, same window
+ * await windows.switchToWindow(Window.HOME);                                    // the first window
+ * await windows.current().grid().waitUntilLoaded();                             // the current page's grid
+ * await windows.open(() => someLink.click(), 'Report');   // a window opened by any other action
  */
 export class WindowNavigator {
-    /** The windows opened in this scenario, by their title. */
+    /** The page objects of the app's windows opened in this scenario (Java's `opened`). */
+    private readonly opened = new Map<Window, PageComponent>();
+    /** The windows opened in this scenario, by their title, for {@link switchTo} and {@link window}. */
     private readonly windows = new Map<string, Page>();
+    /** The page object the scenario is on; none yet: the home page. */
+    private currentPage?: PageComponent;
 
     /**
-     * @param first - the scenario's first window (Playwright's page fixture)
-     * @param ui - the scenario's window state, updated on every switch
+     * @param pages - the scenario's page objects, which create the page object of every window opened
+     * @param ui - the scenario's window state, updated on every switch, for the screenshot hooks
      */
     constructor(
-        readonly first: Page,
+        private readonly pages: Pages,
         private readonly ui: UiState,
     ) {
-        ui.current = first;
+        ui.current = pages.first;
     }
 
     /**
-     * The window the scenario is on.
-     *
-     * @returns the window of the last switch, or the first window
+     * @returns the scenario's first window (Playwright's page fixture)
      */
-    get current(): Page {
-        return this.ui.current ?? this.first;
+    get first(): Page {
+        return this.pages.first;
+    }
+
+    /**
+     * The page the scenario is on, the same as Java's `windows.current()`.
+     *
+     * @returns the page object of the last switch, or the home page before any switch
+     *
+     * @example
+     * await windows.current().grid().waitUntilLoaded();
+     * const window = windows.current().window();
+     */
+    current(): PageComponent {
+        return this.currentPage ?? this.pages.home();
+    }
+
+    /**
+     * Switches to one of the app's windows, opening it if needed, so the next steps act on it (the same as
+     * agentic-qa-java's WindowNavigator.switchToWindow):
+     *
+     * - Window.HOME: the scenario's first window, with the home page;
+     * - a window opened earlier in this scenario and still showing: brought to the front, nothing is clicked;
+     * - otherwise it is opened from the current page: that page is checked ({@link PageComponent.verifyDisplayed}),
+     *   its dropdown button is clicked, then the option `window`; the window is found however the app opens it
+     *   ({@link open}), its title must be `window`, then the window's page object ({@link pageOf}) is created on it,
+     *   kept as that type's instance (`pages.price()` is now this one) and checked.
+     *
+     * @param window - the window to switch to, one of {@link Window}
+     * @returns the window's page object, now the current page
+     * @throws Error if a page's check fails, the window can't be opened, or its title is not `window`
+     *
+     * @example
+     * const price = await windows.switchToWindow<PricePage>(Window.PRICE_BOOKING);
+     */
+    async switchToWindow<T extends PageComponent = PageComponent>(window: Window): Promise<T> {
+        if (window === Window.HOME) return (await this.makeCurrent(this.pages.home())) as PageComponent as T;
+        let target = this.opened.get(window);
+        if (!target || target.window().isClosed()) {
+            const from = this.current();
+            const shown = await this.openWindow(
+                () => from.selectDropdownOption(window),
+                window,
+                () => from.verifyDisplayed(),
+            );
+            const type = pageOf(window);
+            target = this.pages.factory.keep(type, this.pages.factory.create(type, shown));
+            await target.verifyDisplayed(); // the window's own check, for example PricePage: its Search Data button
+            this.opened.set(window, target);
+        }
+        return (await this.makeCurrent(target)) as T;
     }
 
     /**
      * Runs the action that opens a window, finds that window, waits for it to load, checks its title when one is
-     * given and makes it the current window. The same as agentic-qa-java's WindowNavigator.openWindow: it does not
-     * rely on the current window being the new window's opener, because apps open windows in three ways:
+     * given and makes it the current page: its page object if it is one of the app's windows, else a
+     * {@link GenericPage}. The same as agentic-qa-java's WindowNavigator.openWindow: it does not rely on the current
+     * window being the new window's opener, because apps open windows in three ways:
      *
      * 1. the current window opens it, or another window does (for example the home window opens every window): a
      *    new page appears in the browser context, whichever window opened it;
@@ -74,15 +130,75 @@ export class WindowNavigator {
      * @throws Error if no window shows up in time (the message lists the open windows), or its title is not `title`
      *
      * @example
-     * await windows.open(
-     *     () => new SharedElements(price.page).selectDropdownOption('Unique Window'),
-     *     UniquePage.TITLE,
-     *     () => price.verifyDisplayed(),
-     * );
+     * await windows.open(() => pages.home().elements().get('reportLink').click(), 'Report');
      */
     async open(openAction: () => Promise<unknown>, title?: string, ready?: () => Promise<unknown>): Promise<Page> {
+        const window = await this.openWindow(openAction, title, ready);
+        await this.makeCurrent(this.pageObjectOf(window));
+        return window;
+    }
+
+    /**
+     * Switches to an open window.
+     *
+     * @param title - the window's page title
+     * @returns the window; its page object is now the current page
+     * @throws Error if no open window has that title
+     */
+    async switchTo(title: string): Promise<Page> {
+        const window = await this.window(title);
+        await this.makeCurrent(this.pageObjectOf(window));
+        return window;
+    }
+
+    /**
+     * An open window, without switching to it.
+     *
+     * @param title - the window's page title
+     * @returns the window
+     * @throws Error if no open window has that title
+     */
+    async window(title: string): Promise<Page> {
+        const known = this.windows.get(title);
+        return known && !known.isClosed() ? known : findByTitle(this.first.context().pages(), title);
+    }
+
+    /**
+     * Brings a page's window to the front and makes the page the current one. Switches do this; a step calls it for
+     * a page it opened by its URL in the first window, so the steps that act on the current page (the grid steps)
+     * act on that page, for example the sample app's customers page.
+     *
+     * @param page - the page object
+     * @returns the same page object
+     *
+     * @example
+     * await windows.makeCurrent(await pages.customers().open());
+     */
+    async makeCurrent<T extends PageComponent>(page: T): Promise<T> {
+        const window = page.window();
+        await window.bringToFront();
+        this.currentPage = page;
+        this.ui.current = window;
+        log.info('Now on the window "{}"', await window.title().catch(() => window.url()));
+        return page;
+    }
+
+    /**
+     * The opening part of {@link open}, without making the window current.
+     *
+     * @param openAction - what opens the window
+     * @param title - the window's expected page title
+     * @param ready - checks the current window is ready before the action runs
+     * @returns the window that opened
+     * @throws Error if no window shows up in time, or its title is not `title`
+     */
+    private async openWindow(
+        openAction: () => Promise<unknown>,
+        title?: string,
+        ready?: () => Promise<unknown>,
+    ): Promise<Page> {
         if (ready) await ready();
-        const source = this.current;
+        const source = this.current().window();
         const before = new Set(source.context().pages());
         const sourceTitle = await titleOf(source);
 
@@ -91,6 +207,9 @@ export class WindowNavigator {
 
         await window.waitForLoadState();
         if (window === source) useGrid(window, undefined); // replaced in place: a grid picked for the old page is gone
+        // a page object on this window shows an old page now (Price -> Unique in the same window): switching back
+        // to it opens it again
+        for (const [name, page] of this.opened) if (page.window() === window) this.opened.delete(name);
         if (title !== undefined) {
             await expect(window, `the new window is "${title}"`).toHaveTitle(title);
             for (const [name, page] of this.windows) {
@@ -99,7 +218,7 @@ export class WindowNavigator {
             this.windows.set(title, window);
         }
         await new SharedElements(window).waitUntilReady();
-        return this.makeCurrent(window);
+        return window;
     }
 
     /**
@@ -148,83 +267,13 @@ export class WindowNavigator {
     }
 
     /**
-     * Switches to one of the app's windows, opening it if needed, so the next steps act on it (the same as
-     * agentic-qa-java's WindowNavigator.switchToWindow):
-     *
-     * - Window.HOME: the scenario's first window;
-     * - a window opened earlier in this scenario and still showing: brought to the front, nothing is clicked;
-     * - otherwise it is opened from the current window: once the current window has finished loading, its
-     *   dropdown button is clicked, then the option `window`; the window is found however the app opens it
-     *   ({@link open}), its title must be `window`, and it is waited for until it has finished loading.
-     *
-     * The window's own elements are not checked here: a step that needs them calls its page object's verifyDisplayed.
-     *
-     * @param window - the window to switch to, one of {@link Window}
-     * @returns the window, for its page object
-     * @throws Error if the window can't be opened, its title is not `window`, or it does not finish loading
-     *
-     * @example
-     * const price = new PricePage(await windows.switchToWindow(Window.PRICE_BOOKING));
+     * @param window - an open window
+     * @returns the page object of the app's window it shows, the home page for the first window, else a GenericPage
      */
-    async switchToWindow(window: Window): Promise<Page> {
-        if (window === Window.HOME) return this.backToFirst();
-        const known = this.windows.get(window);
-        if (known && !known.isClosed()) return this.makeCurrent(known);
-
-        const shared = new SharedElements(this.current);
-        return this.open(
-            () => shared.selectDropdownOption(window),
-            window,
-            () => shared.waitUntilReady(),
-        );
-    }
-
-    /**
-     * Switches to an open window.
-     *
-     * @param title - the window's page title
-     * @returns the window, now the current one
-     * @throws Error if no open window has that title
-     */
-    async switchTo(title: string): Promise<Page> {
-        return this.makeCurrent(await this.window(title));
-    }
-
-    /**
-     * An open window, without switching to it: for a page object that always works on one window.
-     *
-     * @param title - the window's page title
-     * @returns the window
-     * @throws Error if no open window has that title
-     *
-     * @example
-     * const price = new PricePage(await windows.window(PricePage.TITLE));
-     */
-    async window(title: string): Promise<Page> {
-        const known = this.windows.get(title);
-        return known && !known.isClosed() ? known : findByTitle(this.current.context().pages(), title);
-    }
-
-    /**
-     * Switches back to the first window.
-     *
-     * @returns the first window, now the current one
-     */
-    async backToFirst(): Promise<Page> {
-        return this.makeCurrent(this.first);
-    }
-
-    /**
-     * Brings a window to the front and makes it the current one.
-     *
-     * @param page - the window
-     * @returns the same window
-     */
-    private async makeCurrent(page: Page): Promise<Page> {
-        await page.bringToFront();
-        this.ui.current = page;
-        log.info('Now on the window "{}"', await page.title().catch(() => page.url()));
-        return page;
+    private pageObjectOf(window: Page): PageComponent {
+        for (const page of this.opened.values()) if (page.window() === window) return page;
+        if (window === this.first) return this.pages.home();
+        return this.pages.factory.create(GenericPage, window);
     }
 }
 

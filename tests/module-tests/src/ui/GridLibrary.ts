@@ -1,6 +1,8 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { LocatorFile, PageElements } from './PageElements';
-import agGridLocators from '../pages/locators/grid.ag-grid.json';
+
+/** The grid locator file of AG Grid, the default (src/pages/locators/grid.ag-grid.json). */
+export const AG_GRID_LOCATORS = 'grid.ag-grid';
 
 /** The element types {@link GridLibrary.elements} knows; anything else is used as a CSS selector. */
 export const ELEMENT_TYPES = ['checkbox', 'radio', 'button', 'link', 'input', 'dropdown', 'image'] as const;
@@ -76,18 +78,14 @@ export class GridLibrary {
 
     /**
      * @param page - the window the grid is in
-     * @param locators - the grid's locator file, AG Grid by default
+     * @param locators - the grid locator file's name, as in src/pages/locators/ (AG Grid's by default)
      * @param pick - for windows with several grids: the header text of a column only this grid has, or the element
      *               it is in ({@link GridContainer}); by default the grid picked for the window with
      *               {@link useGrid} / {@link useGridIn}, else none (the window's only grid)
      */
-    constructor(
-        page: Page,
-        private readonly locators: LocatorFile = agGridLocators,
-        pick: GridPick = chosenGrid(page),
-    ) {
+    constructor(page: Page, locators: string | LocatorFile = AG_GRID_LOCATORS, pick: GridPick = chosenGrid(page)) {
         // never healed: rows, cells and an empty grid are legitimately missing at times (the same as Java's grid.json)
-        this.el = new PageElements(page, locators, 'grid locator file', { heal: false });
+        this.el = new PageElements(page, locators, { heal: false, name: 'grid' });
         const all = this.el.get('root');
         if (pick === undefined) {
             this.gridRoot = all;
@@ -139,7 +137,7 @@ export class GridLibrary {
         const grids = await this.gridRoot.count();
         if (grids > 1) throw new Error(this.severalGrids(grids));
         await expect(this.inGrid('header'), `the header of ${this.name()} is shown`).toBeVisible();
-        if (this.locators.loadingOverlay) {
+        if (this.el.has('loadingOverlay')) {
             await expect(this.inGrid('loadingOverlay'), `${this.name()} has finished loading`).toBeHidden();
         }
         await expect(
@@ -425,7 +423,7 @@ const gridChoices = new WeakMap<Page, GridChoice>();
  *                 container too)
  *
  * @example
- * useGrid(windows.current, 'Booking');
+ * useGrid(windows.current().window(), 'Booking');
  */
 export function useGrid(window: Page, column: string | undefined): void {
     if (column === undefined) gridChoices.delete(window);

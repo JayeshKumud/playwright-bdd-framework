@@ -1,23 +1,25 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { env } from '../../config/env';
 import { PageElements } from '../../ui/PageElements';
-import locators from '../locators/common.json';
 
 /**
  * Elements and actions that are the same on every window, from locators/common.json: the same as agentic-qa-java's
- * SharedElements and the shared actions of PageComponents.
+ * SharedElements and the shared actions of PageComponents (here PageComponent).
  *
  * @example
- * await new SharedElements(windows.current).selectDropdownOption('Price Booking');
+ * await windows.current().shared().selectDropdownOption('Price Booking');
  */
 export class SharedElements {
+    /** The locator file: src/pages/locators/common.json. */
+    static readonly LOCATORS = 'common';
+
     private readonly el: PageElements;
 
     /**
      * @param page - the window to search
      */
     constructor(readonly page: Page) {
-        this.el = new PageElements(page, locators, 'locators/common.json');
+        this.el = new PageElements(page, SharedElements.LOCATORS);
     }
 
     /**
@@ -84,7 +86,7 @@ export class SharedElements {
      * @example
      * await expect(this.page).toHaveTitle(PricePage.TITLE);
      * await expect(this.el.get('searchDataButton')).toBeVisible();
-     * await new SharedElements(this.page).waitUntilReady();
+     * await this.shared().waitUntilReady();
      */
     async waitUntilReady(timeout = env.guiOpenTimeoutMs): Promise<void> {
         await this.page.waitForLoadState('load', { timeout });

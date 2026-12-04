@@ -110,7 +110,7 @@ When('I search the customers page for that customer', async ({ pages, data }) =>
 | `page`, `context` | Playwright's. One browser context per scenario. |
 | `windows` | the windows of the scenario: `open(action, title)`, `switchTo(title)`, `current` |
 | `healer` | self-healing of the scenario's locators; steps can read its heals (`healer.events()`) |
-| `pages` | the page objects of the scenario: `pages.customers()`, `await pages.price()` (agentic-qa-java's `Pages`) |
+| `pages` | the page objects of the scenario: `pages.customers()`, `pages.price()` (agentic-qa-java's `Pages`) |
 | `customersApi`, ... | API clients on `context.request`: same cookies and session as the GUI |
 | `data` | data shared between the steps of a scenario, under typed keys (`core/keys.ts`) |
 | `cleanup` | clean-up actions run after the scenario, newest first |

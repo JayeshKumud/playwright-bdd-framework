@@ -1,9 +1,7 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { GridLibrary } from '../../ui/GridLibrary';
 import { PageElements } from '../../ui/PageElements';
-import { SharedElements } from '../shared/SharedElements';
-import locators from '../locators/customers.json';
-import tableLocators from '../locators/grid.customers-table.json';
+import { PageComponent } from '../PageComponent';
 
 /**
  * Page object of the sample app's customers page. Steps talk to this class and never use selectors: they live in
@@ -13,19 +11,38 @@ import tableLocators from '../locators/grid.customers-table.json';
  * await pages.customers().open();
  * await pages.customers().search('Ada Lovelace');
  */
-export class CustomersPage {
+export class CustomersPage extends PageComponent {
+    /** The locator file: src/pages/locators/customers.json. */
+    static readonly LOCATORS = 'customers';
+
     /** The page's path, after the base URL. */
     static readonly PATH = '/';
     /** The browser page title (the tab) of the customers page. */
     static readonly TITLE = 'Customer Management';
+
+    /** The locator file of its table, a plain HTML table, not an AG Grid: src/pages/locators/grid.customers-table.json. */
+    static readonly TABLE_LOCATORS = 'grid.customers-table';
+
+    /** The Name column shows the names the scenario made unique ("Ada Lovelace 3f9c2a1b"). */
+    readonly uniqueColumns: readonly string[] = ['Name'];
 
     private readonly el: PageElements;
 
     /**
      * @param page - the window that shows the customers page
      */
-    constructor(readonly page: Page) {
-        this.el = new PageElements(page, locators, 'locators/customers.json');
+    constructor(page: Page) {
+        super(page);
+        this.el = new PageElements(page, CustomersPage.LOCATORS);
+    }
+
+    /**
+     * The page's elements.
+     *
+     * @returns the PageElements of locators/customers.json
+     */
+    elements(): PageElements {
+        return this.el;
     }
 
     /**
@@ -48,7 +65,7 @@ export class CustomersPage {
     async verifyDisplayed(): Promise<this> {
         await expect(this.page).toHaveTitle(CustomersPage.TITLE);
         await expect(this.el.get('searchInput'), 'the search box is shown').toBeVisible();
-        await new SharedElements(this.page).waitUntilReady();
+        await this.shared().waitUntilReady();
         return this;
     }
 
@@ -58,7 +75,7 @@ export class CustomersPage {
      * @returns the table, with the grid functions (cell, row, columnValues, element ...)
      */
     grid(): GridLibrary {
-        return new GridLibrary(this.page, tableLocators);
+        return new GridLibrary(this.page, CustomersPage.TABLE_LOCATORS);
     }
 
     /**

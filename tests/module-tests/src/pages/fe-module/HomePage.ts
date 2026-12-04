@@ -1,8 +1,6 @@
 import { expect, Locator, Page } from '@playwright/test';
-import { GridLibrary } from '../../ui/GridLibrary';
 import { PageElements } from '../../ui/PageElements';
-import { SharedElements } from '../shared/SharedElements';
-import locators from '../locators/home.json';
+import { PageComponent } from '../PageComponent';
 
 /**
  * Page object of the real application's home page, the same as agentic-qa-java's HomePage: the scenario's first
@@ -13,7 +11,10 @@ import locators from '../locators/home.json';
  * await pages.home().verifyDisplayed();
  * await pages.home().selectRole('Admin');
  */
-export class HomePage {
+export class HomePage extends PageComponent {
+    /** The locator file: src/pages/locators/home.json. */
+    static readonly LOCATORS = 'home';
+
     /** The browser page title (the tab) of the home page. */
     static readonly TITLE = 'Open Platform';
 
@@ -22,8 +23,9 @@ export class HomePage {
     /**
      * @param page - the window that shows the home page
      */
-    constructor(readonly page: Page) {
-        this.el = new PageElements(page, locators, 'locators/home.json');
+    constructor(page: Page) {
+        super(page);
+        this.el = new PageElements(page, HomePage.LOCATORS);
     }
 
     /**
@@ -33,15 +35,6 @@ export class HomePage {
      */
     elements(): PageElements {
         return this.el;
-    }
-
-    /**
-     * The elements every window has.
-     *
-     * @returns help, dropdown, buttons by their text (SharedElements)
-     */
-    shared(): SharedElements {
-        return new SharedElements(this.page);
     }
 
     /**
@@ -79,17 +72,6 @@ export class HomePage {
     async selectByName(name: string): Promise<this> {
         await this.clickAndWait(this.el.get('selectButtonByName', { MYNAME: name }));
         return this;
-    }
-
-    /**
-     * The home page's data grid (AG Grid).
-     *
-     * @param column - a column of the grid wanted, when the page has several; omitted: its only grid, or the one
-     *                 picked for the window
-     * @returns the grid, with the grid functions
-     */
-    grid(column?: string): GridLibrary {
-        return column === undefined ? new GridLibrary(this.page) : new GridLibrary(this.page, undefined, column);
     }
 
     /**

@@ -225,22 +225,29 @@ real page.)
 
 Upper-case words like `ITEM` are placeholders: `get('orderRow', { ITEM: 'book' })` fills them in.
 
-**b) Page object** – `src/pages/<module>/OrdersPage.ts` (for example `src/pages/fe-module/`), one method per thing a user does, plus `verifyDisplayed`:
+**b) Page object** – `src/pages/<module>/OrdersPage.ts` (for example `src/pages/fe-module/`). It extends
+`PageComponent`, which gives it what every page has (`getTitle()`, `shared()`, `grid()`, `window()` ...), names its
+locator file in `LOCATORS`, and has one method per thing a user does, plus `verifyDisplayed`:
 
 ```ts
 import { expect, Locator, Page } from '@playwright/test';
 import { PageElements } from '../../ui/PageElements';
-import { SharedElements } from '../shared/SharedElements';
-import locators from '../locators/orders.json';
+import { PageComponent } from '../PageComponent';
 
-export class OrdersPage {
+export class OrdersPage extends PageComponent {
+  static readonly LOCATORS = 'orders';     // src/pages/locators/orders.json
   static readonly PATH = '/orders';
   static readonly TITLE = 'Orders';
 
   private readonly el: PageElements;
 
-  constructor(readonly page: Page) {
-    this.el = new PageElements(page, locators, 'locators/orders.json');
+  constructor(page: Page) {
+    super(page);
+    this.el = new PageElements(page, OrdersPage.LOCATORS);
+  }
+
+  elements(): PageElements {
+    return this.el;
   }
 
   async open(): Promise<this> {
@@ -251,7 +258,7 @@ export class OrdersPage {
   async verifyDisplayed(): Promise<this> {
     await expect(this.page).toHaveTitle(OrdersPage.TITLE);
     await expect(this.el.get('heading'), 'the orders heading').toBeVisible();
-    await new SharedElements(this.page).waitUntilReady();   // finished loading (docs/page-objects.md)
+    await this.shared().waitUntilReady();   // finished loading (docs/page-objects.md)
     return this;
   }
 
@@ -274,18 +281,19 @@ The page object does things and returns `Locator`s; the **step** does the `expec
 **c) Add it to `Pages.ts`**, so steps can use `pages.orders()`:
 
 ```ts
-/** @return the orders page, on the scenario's first window */
+/** @returns its page object (created on the scenario's first window) */
 orders(): OrdersPage {
-  return this.get(OrdersPage, this.windows.first);
+  return this.get(OrdersPage);
 }
 ```
 
 (Without this line `pages.get(OrdersPage)` works too, but the named method is easier to find.) A page that opens in
-a **popup** window is looked up by its title instead: see `price()` in `Pages.ts` and
-[page-objects.md](page-objects.md#windows-popups-windows).
+a **popup** window also gets a line in `Window` and `WINDOW_PAGES` (`src/pages/Window.ts`): `switchToWindow` then
+creates it on the popup, see [page-objects.md](page-objects.md#windows-popups-windows).
 
-**d) If the page has a table** that is not an AG Grid, add one line to `src/pages/grids.ts` so the grid steps work on
-it: `[OrdersPage.TITLE]: { locators: ordersTableLocators }`.
+**d) If the page has a table** that is not an AG Grid, override `grid()` in the page object with its grid locator
+file, so the grid steps (`windows.current().grid()`) work on it:
+`grid(): GridLibrary { return new GridLibrary(this.page, 'grid.orders-table'); }`.
 
 ## 9. Test data
 

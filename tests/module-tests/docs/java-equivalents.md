@@ -25,8 +25,10 @@ This page lists every Java piece and what replaces it. The other pages explain e
 | Model classes + Jackson | TypeScript `type`s (`Customer`, `CustomerInput`), plain JSON | [src/api/CustomersApi.ts](../src/api/CustomersApi.ts) |
 | `BrowserPool` (one browser per thread) | Playwright's worker-scoped `browser`: one browser per **worker process**, a new context per scenario | built in |
 | Lazy `session.page()` | the `page` fixture is only created when a step or hook asks for it | built in |
-| `Pages` + `PageComponentsFactory` + `TestSession.pageComponent` | **`Pages`**, as the `pages` fixture: `pages.customers()`, `await pages.price()`, `await pages.unique()`, `pages.get(Type)`; one per scenario, each page object created on first use | [page-objects.md](page-objects.md) |
-| `PageElements` + `LocatorRepository` + `locators/*.json` | `PageElements` + `src/pages/locators/*.json` (imported, so typos in file names fail at compile time) | [locators.md](locators.md) |
+| `Pages` + `PageComponentsFactory` + `TestSession.pageComponent` | **`Pages`**, as the `pages` fixture, with a [`PageComponentFactory`](../src/pages/PageComponentFactory.ts) (singular name; owned by the scenario's `Pages`, not static): `pages.customers()`, `pages.price()`, `pages.unique()`, `pages.get(Type)`; one per scenario, each page object created on first use | [page-objects.md](page-objects.md) |
+| `PageComponents` (interface with default methods) | [`PageComponent`](../src/pages/PageComponent.ts) (singular name), an abstract class every page object extends: `getTitle()`, `elements()`, `window()`, `verifyDisplayed()`, `shared()`, `grid()`, `gridIn()` ... | [page-objects.md](page-objects.md#a-page-object) |
+| `WindowNavigator`, `windows.current()`, `Window(text, page class)` | the same: `windows.current()` is the page object of the last switch; each window's page class is in `WINDOW_PAGES` in [`Window.ts`](../src/pages/Window.ts) | [page-objects.md](page-objects.md#windows-popups-windows) |
+| `PageElements` + `LocatorRepository` + `locators/*.json` | `PageElements` + `src/pages/locators/*.json`, found by name: `new PageElements(page, CustomersPage.LOCATORS)` | [locators.md](locators.md) |
 | `SmartLocator`, `Healer`, `Fingerprint`, `FingerprintStore`, `HealingScorer`, `HealEvent` (self-healing) | the same classes in [`src/healing/`](../src/healing); `el.get()` returns a self-healing `Locator`; the `healer` fixture; `"heal": false` in locator files | [healing.md](healing.md) |
 | `Variables` (`${name}` in features) | [`core/variables.ts`](../src/core/variables.ts): `putVariable`, `resolve`; kept per scenario in `ScenarioState` | [unique-data.md](unique-data.md) |
 | `{unique}` in features | names are made unique per scenario by `scenarioName(...)` | [unique-data.md](unique-data.md) |
@@ -100,8 +102,8 @@ When('I search the customers page for that customer', async ({ pages, data }) =>
 
 ```ts
 // Here: the set-up and tear-down of the thing itself, in its fixture (src/fixtures/test.ts)
-windows: async ({ page, ui }, use, testInfo) => {
-  const windows = new WindowNavigator(page, ui);   // before: set up
+windows: async ({ pages, ui }, use, testInfo) => {
+  const windows = new WindowNavigator(pages, ui);  // before: set up
   await use(windows);                              // the scenario runs here
   if (failed(testInfo)) { /* full-page screenshot of the current window */ }   // after: tear down
 },
@@ -138,8 +140,8 @@ Every page object, step class and feature of agentic-qa-java has its counterpart
 | `HomePage` | [`HomePage`](../src/pages/fe-module/HomePage.ts), `pages.home()` | `locators/home.json` |
 | `LoginPage` | [`LoginPage`](../src/pages/fe-module/LoginPage.ts), `pages.login()` | `locators/login.json` |
 | `CustomersPage` | [`CustomersPage`](../src/pages/sample/CustomersPage.ts), `pages.customers()` | `locators/customers.json` |
-| `PricePage` | [`PricePage`](../src/pages/fe-module/PricePage.ts), `await pages.price()` | `locators/price.json` |
-| `UniquePage` | [`UniquePage`](../src/pages/fe-module/UniquePage.ts), `await pages.unique()` | `locators/unique.json` |
+| `PricePage` | [`PricePage`](../src/pages/fe-module/PricePage.ts), `pages.price()` | `locators/price.json` |
+| `UniquePage` | [`UniquePage`](../src/pages/fe-module/UniquePage.ts), `pages.unique()` | `locators/unique.json` |
 | `KlmPage` | [`KlmPage`](../src/pages/klm/KlmPage.ts), `pages.klm()` | `locators/klm.json` |
 | `GsnPage` | [`GsnPage`](../src/pages/gsn/GsnPage.ts), `pages.gsn()` | `locators/gsn.json` |
 | `CommonActions`, `SharedElements` | [`CommonActions`](../src/pages/shared/CommonActions.ts), [`SharedElements`](../src/pages/shared/SharedElements.ts) | `locators/common.json` |

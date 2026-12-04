@@ -1,15 +1,28 @@
 import { expect, test } from '@playwright/test';
+import { Page } from '@playwright/test';
+import { HomePage } from '../fe-module/HomePage';
+import { PricePage } from '../fe-module/PricePage';
+import { Pages } from '../Pages';
+import { CustomersPage } from '../sample/CustomersPage';
 import { Window } from '../Window';
+import { GenericPage } from './GenericPage';
 import { UiState, WindowNavigator } from './WindowNavigator';
 
 /**
- * WindowNavigator.open on real pages (page.setContent), without the application: whichever way the next page opens,
- * open() returns it only once it has finished loading (SharedElements.waitUntilReady).
+ * WindowNavigator on real pages (page.setContent), without the application: whichever way the next page opens,
+ * open() returns it only once it has finished loading (SharedElements.waitUntilReady), and current() is the page
+ * object of the window the scenario is on.
  */
 
-/** Script that shows a spinner in `doc` and removes it after 500 ms, as an app does while it loads its data. */
-const LOAD = (doc: string) =>
-    `${doc}.body.innerHTML = '<h1>Next</h1><div class="spinner" style="width: 20px; height: 20px"></div>';` +
+/** @returns a WindowNavigator for a scenario whose first window is `page` */
+const navigatorOn = (page: Page) => new WindowNavigator(new Pages(page), new UiState());
+
+/**
+ * Script that fills `doc` and shows a spinner in it that it removes after 500 ms, as an app does while it loads its
+ * data.
+ */
+const LOAD = (doc: string, html = '<h1>Next</h1>') =>
+    `${doc}.body.innerHTML = '${html}<div class="spinner" style="width: 20px; height: 20px"></div>';` +
     `setTimeout(() => ${doc}.querySelector('.spinner').remove(), 500);`;
 
 test.describe('WindowNavigator.open waits until the next page has loaded', () => {
@@ -17,46 +30,78 @@ test.describe('WindowNavigator.open waits until the next page has loaded', () =>
         await page.setContent(
             `<button onclick="next()">open</button><script>function next() { const w = window.open('', '_blank'); w.document.title = 'Next'; ${LOAD('w.document')} }</script>`,
         );
-        const windows = new WindowNavigator(page, new UiState());
+        const windows = navigatorOn(page);
         const next = await windows.open(() => page.locator('button').click(), 'Next');
         expect(next).not.toBe(page);
         expect(await next.locator('.spinner').count(), 'spinners left when open() returned').toBe(0);
-        expect(windows.current).toBe(next);
+        expect(windows.current().window(), 'the current window').toBe(next);
+        expect(windows.current(), 'a window with no page object of its own').toBeInstanceOf(GenericPage);
     });
 
     test('a page replaced in the same window', async ({ page }) => {
         await page.setContent(
             `<title>First</title><button onclick="next()">replace</button><script>function next() { document.title = 'Next'; ${LOAD('document')} }</script>`,
         );
-        const windows = new WindowNavigator(page, new UiState());
+        const windows = navigatorOn(page);
         const next = await windows.open(() => page.locator('button').click(), 'Next');
         expect(next).toBe(page);
         expect(await next.locator('.spinner').count(), 'spinners left when open() returned').toBe(0);
     });
 });
 
-/** The app's dropdown (locators/common.json): its "Price Booking" option opens the Price window, which loads for 500 ms. */
+/**
+ * The home page with the app's dropdown (locators/common.json): its "Price Booking" option opens the Price window,
+ * with its Search Data button (locators/price.json), which loads for 500 ms.
+ */
+const SEARCH_DATA = `<button type="button" data-testid="search"><div>Search Data</div></button>`;
 const HOME_WITH_DROPDOWN =
-    `<title>Home</title><h1>Home</h1>` +
+    `<title>${HomePage.TITLE}</title><h1>Home</h1>` +
     `<button data-testid="dropdown-menu-home" onclick="document.getElementById('menu').hidden = false">Add tool</button>` +
     `<ul aria-label="Dropdown Menu" id="menu" hidden><li onclick="openPrice()"><span>Price Booking</span></li></ul>` +
     `<script>window.opened = 0; function openPrice() { window.opened++; const w = window.open('', '_blank'); ` +
-    `w.document.title = 'Price Booking'; ${LOAD('w.document')} }</script>`;
+    `w.document.title = 'Price Booking'; ${LOAD('w.document', SEARCH_DATA)} }</script>`;
 
 test.describe('WindowNavigator.switchToWindow', () => {
     test('opens a window from the dropdown, waits until it has loaded, and switches back without a click', async ({
         page,
     }) => {
         await page.setContent(HOME_WITH_DROPDOWN);
-        const windows = new WindowNavigator(page, new UiState());
+        const pages = new Pages(page);
+        const windows = new WindowNavigator(pages, new UiState());
+        expect(windows.current(), 'before any switch').toBe(pages.home());
 
-        const price = await windows.switchToWindow(Window.PRICE_BOOKING);
-        expect(price).not.toBe(page);
-        await expect(price).toHaveTitle('Price Booking');
-        expect(await price.locator('.spinner').count(), 'spinners left when switchToWindow returned').toBe(0);
+        const price = await windows.switchToWindow<PricePage>(Window.PRICE_BOOKING);
+        expect(price, "the Price window's page object").toBeInstanceOf(PricePage);
+        expect(price.window()).not.toBe(page);
+        await expect(price.window()).toHaveTitle('Price Booking');
+        expect(await price.window().locator('.spinner').count(), 'spinners left when switchToWindow returned').toBe(0);
+        expect(windows.current(), 'the current page').toBe(price);
+        expect(pages.price(), 'pages.price() after the switch').toBe(price);
 
-        expect(await windows.switchToWindow(Window.HOME)).toBe(page);
+        expect(await windows.switchToWindow(Window.HOME)).toBe(pages.home());
+        expect(windows.current().window()).toBe(page);
         expect(await windows.switchToWindow(Window.PRICE_BOOKING)).toBe(price);
         expect(await page.evaluate(() => (window as unknown as { opened: number }).opened), 'times opened').toBe(1);
+    });
+});
+
+test.describe('WindowNavigator.makeCurrent', () => {
+    test('a page opened by its URL becomes the current page, and the grid steps read its own table', async ({
+        page,
+    }) => {
+        await page.setContent(
+            `<title>${CustomersPage.TITLE}</title><input id="search-input">` +
+                `<table id="customers-table"><thead><tr><th>Name</th><th>Status</th></tr></thead><tbody>` +
+                `<tr class="customer-row"><td>Ada Lovelace 3f9c2a1b</td><td>active</td></tr></tbody></table>`,
+        );
+        const pages = new Pages(page);
+        const windows = new WindowNavigator(pages, new UiState());
+
+        await windows.makeCurrent(pages.customers());
+        const current = windows.current();
+        expect(current, 'the current page').toBe(pages.customers());
+        expect(current.uniqueColumns, 'columns with unique names').toEqual(['Name']);
+        const grid = await current.grid().waitUntilLoaded(); // the plain table, not AG Grid
+        expect(await grid.columnValues('Status')).toEqual(['active']);
     });
 });

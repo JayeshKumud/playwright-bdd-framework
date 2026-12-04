@@ -1,6 +1,14 @@
+import { HomePage } from './fe-module/HomePage';
+import { PricePage } from './fe-module/PricePage';
+import { UniquePage } from './fe-module/UniquePage';
+import { PageComponent } from './PageComponent';
+import { PageType } from './PageComponentFactory';
+import { GenericPage } from './shared/GenericPage';
+
 /**
  * The app's windows, the same as agentic-qa-java's Window enum: each is the text of the dropdown option that opens it,
- * which is also its title. `windows.switchToWindow` takes these. Adding a window: one line, with its exact option text.
+ * which is also its title, and has a page object ({@link pageOf}). `windows.switchToWindow` takes these. Adding a
+ * window: one line here with its exact option text, and its page class in {@link WINDOW_PAGES}.
  *
  * @example
  * await windows.switchToWindow(Window.PRICE_BOOKING);     // opens it from the current window's dropdown
@@ -17,6 +25,26 @@ export enum Window {
     CUSTOMER_WINDOW = 'Customer Window',
     /** Option "Unique Window" of the Price Booking window's dropdown (UniquePage): it replaces Price Booking. */
     UNIQUE_WINDOW = 'Unique Window',
+}
+
+/**
+ * The page object class of each window, the second value of agentic-qa-java's Window enum (`PRICE_BOOKING("Price
+ * Booking", PricePage.class)`): a TypeScript enum holds only its text, so the classes are listed here. A window with
+ * no page object of its own uses {@link GenericPage}.
+ */
+export const WINDOW_PAGES: Readonly<Record<Window, PageType<PageComponent>>> = {
+    [Window.HOME]: HomePage,
+    [Window.PRICE_BOOKING]: PricePage,
+    [Window.CUSTOMER_WINDOW]: GenericPage,
+    [Window.UNIQUE_WINDOW]: UniquePage,
+};
+
+/**
+ * @param window - one of the app's windows
+ * @returns its page object class, the same as Java's `window.page()`
+ */
+export function pageOf(window: Window): PageType<PageComponent> {
+    return WINDOW_PAGES[window];
 }
 
 /**

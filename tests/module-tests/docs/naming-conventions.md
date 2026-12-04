@@ -49,7 +49,7 @@ rather than `src/pages/module01/`.
 | Kind of file | Name | Examples |
 |---|---|---|
 | its main export is a class, an enum, or an object used like one (a namespace) | `PascalCase.ts`, the same as the export | `LoginPage.ts` (`class LoginPage`), `Window.ts` (`enum Window`), `CommonActions.ts` (`const CommonActions`) |
-| it holds functions, settings or several small exports | `lowercase.ts`, one word if it can be | `env.ts`, `urls.ts`, `log.ts`, `keys.ts`, `unique.ts`, `grids.ts` |
+| it holds functions, settings or several small exports | `lowercase.ts`, one word if it can be | `env.ts`, `urls.ts`, `log.ts`, `keys.ts`, `unique.ts` |
 | step definitions | `<area>.steps.ts`, the area in kebab-case | `common.steps.ts`, `test-data.steps.ts` |
 | unit tests of a file | `<File>.test.ts`, in the same folder | `Healer.test.ts`, `HealingScorer.test.ts` |
 | Playwright configuration | `playwright.config.ts`, `playwright.<purpose>.config.ts` | `playwright.unit.config.ts` |

@@ -2,8 +2,7 @@ import { Page } from '@playwright/test';
 import { env } from '../../config/env';
 import { getUrl } from '../../config/urls';
 import { PageElements } from '../../ui/PageElements';
-import { SharedElements } from '../shared/SharedElements';
-import locators from '../locators/klm.json';
+import { PageComponent } from '../PageComponent';
 
 /**
  * Page object of the KLM GUI, the same as agentic-qa-java's KlmPage: a separate application at getUrl('FE_KLM')
@@ -12,14 +11,18 @@ import locators from '../locators/klm.json';
  * @example
  * await (await pages.klm().open()).login(env.appUsername, env.appPassword);
  */
-export class KlmPage {
+export class KlmPage extends PageComponent {
+    /** The locator file: src/pages/locators/klm.json. */
+    static readonly LOCATORS = 'klm';
+
     private readonly el: PageElements;
 
     /**
      * @param page - the window the KLM GUI is opened in
      */
-    constructor(readonly page: Page) {
-        this.el = new PageElements(page, locators, 'locators/klm.json');
+    constructor(page: Page) {
+        super(page);
+        this.el = new PageElements(page, KlmPage.LOCATORS);
     }
 
     /**
@@ -40,7 +43,7 @@ export class KlmPage {
     async open(): Promise<this> {
         await this.page.goto(getUrl('FE_KLM'), { waitUntil: 'domcontentloaded', timeout: env.guiOpenTimeoutMs });
         await this.el.get('loginInput').waitFor({ state: 'visible', timeout: env.guiOpenTimeoutMs });
-        await new SharedElements(this.page).waitUntilReady();
+        await this.shared().waitUntilReady();
         return this;
     }
 
@@ -67,7 +70,7 @@ export class KlmPage {
      */
     async verifyLoggedIn(): Promise<this> {
         await this.el.get('loginInput').waitFor({ state: 'hidden', timeout: env.guiOpenTimeoutMs });
-        await new SharedElements(this.page).waitUntilReady();
+        await this.shared().waitUntilReady();
         return this;
     }
 }

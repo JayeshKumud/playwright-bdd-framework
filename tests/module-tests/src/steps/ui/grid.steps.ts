@@ -2,16 +2,15 @@ import { DataTable } from 'playwright-bdd';
 import { scenarioName } from '../../core/keys';
 import { ScenarioState } from '../../core/ScenarioState';
 import { GridLibrary, RowMatch, sameValue, useGrid, useGridIn } from '../../ui/GridLibrary';
-import { gridContainersByTitle, gridsByTitle } from '../../pages/grids';
-import { PageElements } from '../../ui/PageElements';
 import { WindowNavigator } from '../../pages/shared/WindowNavigator';
 import { expect, Then, When } from '../../fixtures/test';
 
-// Steps for the data grid (GridLibrary), the same as agentic-qa-java's GridSteps. They work on the grid of the window
-// the scenario is on, so the same steps serve the home page, the Price Booking window, the Customer window and the
-// sample app's customers page. Columns are named by their header text; values as shown (numbers by value: 70 is
-// 70.00). Which locator file a page's grid uses, and which columns show names made unique per scenario ("Ada
-// Lovelace" becomes "Ada Lovelace 3f9c2a1b"), is in pages/grids.ts: a new kind of table needs no change here.
+// Steps for the data grid (GridLibrary), the same as agentic-qa-java's GridSteps. They work on the grid of the page
+// the scenario is on (windows.current().grid()), so the same steps serve the home page, the Price Booking window, the
+// Customer window and the sample app's customers page. Columns are named by their header text; values as shown
+// (numbers by value: 70 is 70.00). A page whose table is not an AG Grid overrides grid() (CustomersPage), and lists
+// the columns that show names made unique per scenario ("Ada Lovelace" becomes "Ada Lovelace 3f9c2a1b") in its
+// uniqueColumns: a new kind of table needs no change here.
 //
 //   Then the grid is loaded
 //   Then the grid column "Name" contains "Ada Lovelace"
@@ -45,8 +44,8 @@ import { expect, Then, When } from '../../fixtures/test';
 //   When I use the grid with column "Booking"
 //   When I use the only grid
 //
-// Grids that show the same columns are picked by the element they are in, a locator of the current window's locator
-// file (locators/price.json for the Price window: gridContainersByTitle in pages/grids.ts):
+// Grids that show the same columns are picked by the element they are in, a locator of the current page's locator
+// file (locators/price.json for the Price window), the same as Java's windows.current().gridIn(name):
 //
 //   When I use the grid in "bookingsGrid"
 
@@ -55,33 +54,21 @@ const CHECKBOX = 'checkbox';
 // Picks the current window's grid with this column (an AG Grid), and waits until it has loaded, so a column no grid
 // or several grids have fails here. The choice belongs to the window; other windows keep theirs.
 When('I use the grid with column {string}', async ({ windows }, column: string) => {
-    useGrid(windows.current, column);
-    await new GridLibrary(windows.current).waitUntilLoaded();
+    useGrid(windows.current().window(), column);
+    await windows.current().grid().waitUntilLoaded();
 });
 
 // Picks the current window's grid that is in an element of its page (a locator of the window's locator file), for
 // grids no column tells apart, and waits until it has loaded: an unknown name, an empty container or one with
 // several grids fails here, before the choice is kept.
 When('I use the grid in {string}', async ({ windows }, containerName: string) => {
-    const window = windows.current;
-    const title = await window.title();
-    const known = gridContainersByTitle[title];
-    if (!known) {
-        throw new Error(
-            `No locator file is known for the window "${title}": add it to gridContainersByTitle in src/pages/grids.ts ` +
-                `(windows with one: ${JSON.stringify(Object.keys(gridContainersByTitle))})`,
-        );
-    }
-    const selector = new PageElements(window, known.locators, known.file).selector(containerName);
-    await new GridLibrary(window, undefined, {
-        container: window.locator(selector),
-        name: containerName,
-    }).waitUntilLoaded();
-    useGridIn(window, containerName, selector);
+    const current = windows.current();
+    await current.gridIn(containerName).waitUntilLoaded(); // fails before the choice is kept
+    useGridIn(current.window(), containerName, current.elements().selector(containerName));
 });
 
 When('I use the only grid', async ({ windows }) => {
-    useGrid(windows.current, undefined);
+    useGrid(windows.current().window(), undefined);
 });
 
 Then('the grid is loaded', async ({ windows, data }) => {
@@ -193,18 +180,17 @@ When(
 type CurrentGrid = { grid: GridLibrary; shown: (header: string, value: string) => string };
 
 /**
- * The grid of the window the scenario is on, the same as agentic-qa-java's GridSteps: the grid locator file of its
- * page in pages/grids.ts (by the page title), else AG Grid's. In the columns that page lists as `uniqueColumns`, a
- * value from the feature gets the scenario's unique suffix ("Ada Lovelace" -> "Ada Lovelace 3f9c2a1b"); other
- * values are used as written. A grid picked with "I use the grid with column ..." / "I use the grid in ..." is used
- * on that window.
+ * The grid of the page the scenario is on, the same as agentic-qa-java's GridSteps (`windows.current().grid()`): its
+ * page object's grid, so a grid picked with "I use the grid with column ..." / "I use the grid in ..." is used, and a
+ * page whose table is not an AG Grid (CustomersPage) reads its own. In the page's `uniqueColumns`, a value from the
+ * feature gets the scenario's unique suffix ("Ada Lovelace" -> "Ada Lovelace 3f9c2a1b"); other values are used as
+ * written.
  */
 async function currentGrid(windows: WindowNavigator, data: ScenarioState): Promise<CurrentGrid> {
-    const window = windows.current;
-    const known = gridsByTitle[await window.title()];
-    const unique = new Set(known?.uniqueColumns ?? []);
+    const current = windows.current();
+    const unique = new Set(current.uniqueColumns);
     return {
-        grid: new GridLibrary(window, known?.locators),
+        grid: current.grid(),
         shown: (header, value) => (unique.has(header) ? scenarioName(data, value) : value),
     };
 }

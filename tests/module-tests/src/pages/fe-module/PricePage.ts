@@ -1,8 +1,7 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { GridLibrary, RowMatch, sameValue } from '../../ui/GridLibrary';
 import { PageElements } from '../../ui/PageElements';
-import { SharedElements } from '../shared/SharedElements';
-import locators from '../locators/price.json';
+import { PageComponent } from '../PageComponent';
 
 /**
  * Page object of the Price window, a popup opened from the home page's dropdown, the same as agentic-qa-java's
@@ -12,8 +11,8 @@ import locators from '../locators/price.json';
  * not on the rows (an AG Grid row has a pinned and a scrolling part, and only one holds the column).
  *
  * @example
- * const price = new PricePage(await windows.open(() => home.selectDropdownOption('Price Booking'), PricePage.TITLE));
- * const price = new PricePage(await windows.window(PricePage.TITLE));   // an open Price window, no switch
+ * const price = await windows.switchToWindow<PricePage>(Window.PRICE_BOOKING);
+ * const price = pages.price();   // the open Price window's page object, no switch
  * await (await price.grid().waitUntilLoaded()).values({ Booking: 'Booking A' }, 'Status');
  *
  * const grid = await price.grid().waitUntilLoaded();
@@ -23,7 +22,10 @@ import locators from '../locators/price.json';
  * }
  * const bookings = await (await grid.cellIn(rows, 'Booking')).all();      // same rows, same order
  */
-export class PricePage {
+export class PricePage extends PageComponent {
+    /** The locator file: src/pages/locators/price.json. */
+    static readonly LOCATORS = 'price';
+
     /** The browser page title (the tab) of the Price window: the text of the option that opens it. */
     static readonly TITLE = 'Price Booking';
 
@@ -44,8 +46,18 @@ export class PricePage {
     /**
      * @param page - the window that shows the Price window
      */
-    constructor(readonly page: Page) {
-        this.el = new PageElements(page, locators, 'locators/price.json');
+    constructor(page: Page) {
+        super(page);
+        this.el = new PageElements(page, PricePage.LOCATORS);
+    }
+
+    /**
+     * The page's elements.
+     *
+     * @returns the PageElements of locators/price.json
+     */
+    elements(): PageElements {
+        return this.el;
     }
 
     /**
@@ -57,34 +69,8 @@ export class PricePage {
     async verifyDisplayed(): Promise<this> {
         await expect(this.page).toHaveTitle(PricePage.TITLE);
         await expect(this.el.get('searchDataButton'), 'the Search Data button of the Price window').toBeVisible();
-        await new SharedElements(this.page).waitUntilReady();
+        await this.shared().waitUntilReady();
         return this;
-    }
-
-    /**
-     * The Price window's data grid (AG Grid): its only grid, or the one picked for the window (the steps "I use the
-     * grid with column ..." and "I use the grid in ..."); with a column, the grid that has that column.
-     *
-     * @param column - a column of the grid wanted, like `Booking`, when the window has several
-     * @returns the grid, with the grid functions
-     */
-    grid(column?: string): GridLibrary {
-        return column === undefined ? new GridLibrary(this.page) : new GridLibrary(this.page, undefined, column);
-    }
-
-    /**
-     * The grid in an element of the Price window, for grids that show the same columns (no column tells them apart).
-     *
-     * @param containerName - a locator of locators/price.json: the element around the grid (`"#bookings"`) or the
-     *                        grid element itself (`"#bookings .ag-root-wrapper"`)
-     * @returns the grid, with the grid functions
-     * @throws Error if locators/price.json has no locator with that name
-     *
-     * @example
-     * await price.gridIn('bookingsGrid').waitUntilLoaded();
-     */
-    gridIn(containerName: string): GridLibrary {
-        return new GridLibrary(this.page, undefined, { container: this.el.get(containerName), name: containerName });
     }
 
     /**

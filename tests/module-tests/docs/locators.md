@@ -4,10 +4,11 @@ Page objects hold no selectors. Each page (and each kind of grid) has one JSON f
 [src/pages/locators](../src/pages/locators), and the page object looks elements up by name when it uses them:
 
 ```ts
-import locators from '../locators/customers.json';
+static readonly LOCATORS = 'customers';           // src/pages/locators/customers.json
 
-constructor(readonly page: Page) {
-  this.el = new PageElements(page, locators, 'locators/customers.json');
+constructor(page: Page) {
+  super(page);
+  this.el = new PageElements(page, CustomersPage.LOCATORS);
 }
 
 async search(name: string): Promise<this> {
@@ -70,16 +71,17 @@ selector (`NAME`, not `a`).
 - **Looked up on use.** `el.get('searchInput')` is called every time the element is used. A `Locator` is lazy
   anyway: it finds the element when an action or assertion runs, and waits for it.
 - **Typos fail clearly.** An unknown name fails with `"serchInput" is not in the locators/customers.json; add it there`.
-- **The file is imported** (`import locators from '../locators/customers.json'`, with `resolveJsonModule` in
-  `tsconfig.json`), so a wrong file name is a compile error, and the file is read once per worker.
+- **The file is found by its name**, the same as agentic-qa-java: `new PageElements(page, 'customers')` reads
+  `src/pages/locators/customers.json`, once per worker. A wrong name fails when the page object is created, with
+  the names of the files there are (`No locator file "customer": src/pages/locators/ has common, customers, ...`).
 
 ## Compared with the Java framework
 
 | Java | Here |
 |---|---|
 | `src/main/resources/locators/<page>.json` | `src/pages/locators/<page>.json` |
-| `LocatorRepository` reads and caches the file | `import` of the JSON file (cached by Node) |
-| `new PageElements(page, healer, "customers")` | `new PageElements(page, locators, 'locators/customers.json')`; the scenario's healer is found from the page |
+| `LocatorRepository` reads and caches the file | `PageElements` reads and caches the file |
+| `new PageElements(page, healer, LOCATORS)` with `LOCATORS = "customers"` | `new PageElements(page, CustomersPage.LOCATORS)` with `LOCATORS = 'customers'`; the scenario's healer is found from the page |
 | `el.get(name)` → `Locator` | the same |
 | `el.within(parent, name)` | `parent.locator(this.el.selector(name))` |
 | `"heal": true / false` | the same (default true); see [healing.md](healing.md) |

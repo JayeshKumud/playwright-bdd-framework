@@ -32,7 +32,7 @@ function setUp(page: Page, settings: Partial<HealingSettings> = {}, store = Fing
         ...settings,
     });
     healer.attachTo(page.context());
-    return { healer, store, reportDir, el: new PageElements(page, LOCATORS, 'locators/test.json') };
+    return { healer, store, reportDir, el: new PageElements(page, LOCATORS, { name: 'test' }) };
 }
 
 test.describe('Healer', () => {

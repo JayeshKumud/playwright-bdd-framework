@@ -30,9 +30,9 @@ type TestFixtures = {
      * window of the scenario heal through it. Attaches the heals to the scenario's reports.
      */
     healer: Healer;
-    /** Moves between the app's windows (popups). */
+    /** Moves between the app's windows (popups); `windows.current()` is the page the scenario is on. */
     windows: WindowNavigator;
-    /** The scenario's page objects, the same as agentic-qa-java's Pages: `pages.customers()`, `await pages.price()`. */
+    /** The scenario's page objects, the same as agentic-qa-java's Pages: `pages.customers()`, `pages.price()`. */
     pages: Pages;
     /** The API calls of the scenario, attached to the report when it fails. */
     apiLog: ApiLog;
@@ -114,18 +114,20 @@ export const test = bddTest.extend<TestFixtures, WorkerFixtures>({
         }
     },
 
-    windows: async ({ page, ui, healer: _healer }, use, testInfo) => {
-        const windows = new WindowNavigator(page, ui);
-        await use(windows);
+    // The same as agentic-qa-java's WindowNavigator(session, pages): it creates the page object of every window it
+    // opens through the scenario's Pages.
+    windows: async ({ pages, ui }, use, testInfo) => {
+        await use(new WindowNavigator(pages, ui));
         // Torn down before the page closes: a full-page screenshot of the window the scenario ended on.
-        if (failed(testInfo) && !windows.current.isClosed()) {
-            const png = await windows.current.screenshot({ fullPage: true }).catch(() => undefined);
+        const window = ui.current;
+        if (failed(testInfo) && window && !window.isClosed()) {
+            const png = await window.screenshot({ fullPage: true }).catch(() => undefined);
             if (png) await testInfo.attach('failure screenshot', { body: png, contentType: 'image/png' });
         }
     },
 
-    pages: async ({ windows, healer: _healer }, use) => {
-        await use(new Pages(windows));
+    pages: async ({ page, healer: _healer }, use) => {
+        await use(new Pages(page));
     },
 
     apiLog: async ({}, use, testInfo) => {

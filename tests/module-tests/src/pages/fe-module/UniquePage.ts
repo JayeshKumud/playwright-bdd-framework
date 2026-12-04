@@ -1,7 +1,6 @@
 import { expect, Page } from '@playwright/test';
 import { PageElements } from '../../ui/PageElements';
-import { SharedElements } from '../shared/SharedElements';
-import locators from '../locators/unique.json';
+import { PageComponent } from '../PageComponent';
 
 /**
  * Page object of the Unique window, the same as agentic-qa-java's UniquePage: opened from the Price window's
@@ -12,7 +11,10 @@ import locators from '../locators/unique.json';
  * @example
  * const unique = new UniquePage(await windows.switchToWindow(Window.UNIQUE_WINDOW));
  */
-export class UniquePage {
+export class UniquePage extends PageComponent {
+    /** The locator file: src/pages/locators/unique.json. */
+    static readonly LOCATORS = 'unique';
+
     /** The browser page title (the tab) of the Unique window: the text of the option that opens it. */
     static readonly TITLE = 'Unique Window';
 
@@ -21,8 +23,9 @@ export class UniquePage {
     /**
      * @param page - the window that shows the Unique window
      */
-    constructor(readonly page: Page) {
-        this.el = new PageElements(page, locators, 'locators/unique.json');
+    constructor(page: Page) {
+        super(page);
+        this.el = new PageElements(page, UniquePage.LOCATORS);
     }
 
     /**
@@ -43,7 +46,7 @@ export class UniquePage {
      */
     async verifyDisplayed(): Promise<this> {
         await expect(this.page).toHaveTitle(UniquePage.TITLE);
-        await new SharedElements(this.page).waitUntilReady();
+        await this.shared().waitUntilReady();
         return this;
     }
 }

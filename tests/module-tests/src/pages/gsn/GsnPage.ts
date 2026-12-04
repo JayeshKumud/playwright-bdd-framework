@@ -2,8 +2,7 @@ import { Page } from '@playwright/test';
 import { env } from '../../config/env';
 import { getUrl } from '../../config/urls';
 import { PageElements } from '../../ui/PageElements';
-import { SharedElements } from '../shared/SharedElements';
-import locators from '../locators/gsn.json';
+import { PageComponent } from '../PageComponent';
 
 /**
  * Page object of the GSN GUI, the same as agentic-qa-java's GsnPage: a separate application at getUrl('FE_GSN')
@@ -12,14 +11,18 @@ import locators from '../locators/gsn.json';
  * @example
  * await (await pages.gsn().open()).login(env.appUsername, env.appPassword);
  */
-export class GsnPage {
+export class GsnPage extends PageComponent {
+    /** The locator file: src/pages/locators/gsn.json. */
+    static readonly LOCATORS = 'gsn';
+
     private readonly el: PageElements;
 
     /**
      * @param page - the window the GSN GUI is opened in
      */
-    constructor(readonly page: Page) {
-        this.el = new PageElements(page, locators, 'locators/gsn.json');
+    constructor(page: Page) {
+        super(page);
+        this.el = new PageElements(page, GsnPage.LOCATORS);
     }
 
     /**
@@ -40,7 +43,7 @@ export class GsnPage {
     async open(): Promise<this> {
         await this.page.goto(getUrl('FE_GSN'), { waitUntil: 'domcontentloaded', timeout: env.guiOpenTimeoutMs });
         await this.el.get('loginInput').waitFor({ state: 'visible', timeout: env.guiOpenTimeoutMs });
-        await new SharedElements(this.page).waitUntilReady();
+        await this.shared().waitUntilReady();
         return this;
     }
 
@@ -67,7 +70,7 @@ export class GsnPage {
      */
     async verifyLoggedIn(): Promise<this> {
         await this.el.get('loginInput').waitFor({ state: 'hidden', timeout: env.guiOpenTimeoutMs });
-        await new SharedElements(this.page).waitUntilReady();
+        await this.shared().waitUntilReady();
         return this;
     }
 }

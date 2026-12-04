@@ -8,7 +8,7 @@ import { SharedElements } from './SharedElements';
  * window given and do not change the scenario's current window (WindowNavigator).
  *
  * @example
- * const help = await CommonActions.openHelp(windows.current);
+ * const help = await CommonActions.openHelp(windows.current().window());
  * await CommonActions.logout(pages.home());
  */
 export const CommonActions = {

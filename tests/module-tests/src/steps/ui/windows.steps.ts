@@ -41,15 +41,15 @@ When('I open the Unique window', async ({ windows }) => {
 
 // Opening the window checks its title and that it has loaded; this also checks its own elements (Search Data).
 Then('the Price window is displayed', async ({ pages }) => {
-    await (await pages.price()).verifyDisplayed();
+    await pages.price().verifyDisplayed();
 });
 
 When('I open the filter on the Price window', async ({ pages }) => {
-    await (await pages.price()).openFilter();
+    await pages.price().openFilter();
 });
 
 // One row per field with its values across; empty cells are skipped and a missing row selects nothing.
 When('I apply the search on the Price window', async ({ pages }, table: DataTable) => {
     const rows = new Map(table.raw().map(([field, ...values]) => [field, values.filter((v) => v.trim() !== '')]));
-    await (await pages.price()).applySearchs(rows.get('bookings') ?? [], rows.get('days') ?? []);
+    await pages.price().applySearchs(rows.get('bookings') ?? [], rows.get('days') ?? []);
 });

@@ -1,0 +1,3 @@
+{
+  "_comment": "Locators of FE_MODULE01's page (Module01Page). Name -> selector, or { selector, description }. TODO: an element only this page has, for verifyDisplayed, for example \"heading\": { \"selector\": \"h1\", \"description\": \"the module's heading\" }."
+}

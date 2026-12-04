@@ -3,8 +3,7 @@ import { env } from '../../config/env';
 import { BASE_MODULE, getUrl } from '../../config/urls';
 import { HomePage } from './HomePage';
 import { PageElements } from '../../ui/PageElements';
-import { SharedElements } from '../shared/SharedElements';
-import locators from '../locators/login.json';
+import { PageComponent } from '../PageComponent';
 
 /**
  * Page object of the real application's login page (Keycloak), the same as agentic-qa-java's LoginPage: shown when
@@ -15,7 +14,10 @@ import locators from '../locators/login.json';
  * await pages.login().open('FE_MODULE');
  * const home = await pages.login().signIn(env.appUsername, env.appPassword);
  */
-export class LoginPage {
+export class LoginPage extends PageComponent {
+    /** The locator file: src/pages/locators/login.json. */
+    static readonly LOCATORS = 'login';
+
     /** The browser page title (the tab) of the login page. */
     static readonly TITLE = 'Sign in to Open Platform';
 
@@ -24,8 +26,9 @@ export class LoginPage {
     /**
      * @param page - the window that shows the login page
      */
-    constructor(readonly page: Page) {
-        this.el = new PageElements(page, locators, 'locators/login.json');
+    constructor(page: Page) {
+        super(page);
+        this.el = new PageElements(page, LoginPage.LOCATORS);
     }
 
     /**
@@ -59,7 +62,7 @@ export class LoginPage {
     async verifyDisplayed(): Promise<this> {
         await expect(this.page).toHaveTitle(LoginPage.TITLE);
         await expect(this.el.get('signInButton'), 'the sign in button of the login page').toBeVisible();
-        await new SharedElements(this.page).waitUntilReady();
+        await this.shared().waitUntilReady();
         return this;
     }
 

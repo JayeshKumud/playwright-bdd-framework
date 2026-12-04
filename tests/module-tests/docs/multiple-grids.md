@@ -88,13 +88,13 @@ Pick a column that **only that grid** has, and write its header exactly as shown
 ## In code
 
 ```ts
-const price = await pages.price();
+const price = pages.price();
 const grid = price.grid();                                // the only grid, or the one picked for the window
 const bookings = price.grid('Booking');                   // the grid with a Booking column, whatever was picked
 const inPanel = price.gridIn('bookingsGrid');             // the grid in the bookingsGrid element of price.json
 new GridLibrary(page, undefined, 'Booking');              // the same, without a page object (AG Grid locators)
 new GridLibrary(page, undefined, { container: page.locator('#bookings'), name: '#bookings' }); // a container
-new GridLibrary(page, tableLocators, 'Name');             // another locator file, picked by a column
+new GridLibrary(page, 'grid.customers-table', 'Name');   // another locator file, picked by a column
 ```
 
 Every function of a `GridLibrary` stays inside its grid:
@@ -114,7 +114,7 @@ your own that uses `price.grid()` therefore follows `I use the grid with column`
 
 ```ts
 When('I tick the {string} rows', async ({ pages }, booking: string) => {
-  const price = await pages.price();
+  const price = pages.price();
   const grid = await price.grid().waitUntilLoaded();                 // the picked grid
   for (const box of await (await grid.elements({ Booking: booking }, 'checkbox')).all()) await box.check();
 });
@@ -140,11 +140,12 @@ The step stores the choice for the window; code can do the same:
 ```ts
 import { chosenGridColumn, chosenGridContainer, useGrid, useGridIn } from '../../ui/GridLibrary';
 
-useGrid(windows.current, 'Booking');      // like I use the grid with column "Booking"
-useGridIn(windows.current, 'bookingsGrid', '#bookings'); // like I use the grid in "bookingsGrid" (name, selector)
-useGrid(windows.current, undefined);      // like I use the only grid (clears both kinds)
-chosenGridColumn(windows.current);        // the column picked for a window, or undefined
-chosenGridContainer(windows.current);     // the container name picked for a window, or undefined
+const window = windows.current().window();
+useGrid(window, 'Booking');               // like I use the grid with column "Booking"
+useGridIn(window, 'bookingsGrid', '#bookings'); // like I use the grid in "bookingsGrid" (name, selector)
+useGrid(window, undefined);               // like I use the only grid (clears both kinds)
+chosenGridColumn(window);                 // the column picked for a window, or undefined
+chosenGridContainer(window);              // the container name picked for a window, or undefined
 ```
 
 Prefer `price.grid('Booking')` or `price.gridIn('bookingsGrid')` in code: it says which grid it uses where it is
@@ -174,15 +175,12 @@ const bookings = await price.gridIn('bookingsGrid').waitUntilLoaded();
 The locator can point at the element **around** the grid (a panel, a tab, a `div` with an id: `#bookings`) or at
 the **grid element itself** (`#bookings .ag-root-wrapper`); either way the grid is the one in it.
 
-The step finds the locator file by the current window's title, in `gridContainersByTitle` in
-[`grids.ts`](../src/pages/grids.ts) (Price Booking: `price.json`, Unique Window: `unique.json`). For another
-window, add one line there. Unlike agentic-qa-java, where every page object has its
-locator file, the TS steps work on windows (Playwright `Page`s), so this mapping is needed.
+The locator is looked up in the locator file of the current page, `windows.current().gridIn(name)`, the same as
+agentic-qa-java: in the Price window that is `price.json`, in the Unique window `unique.json`.
 
 | Message | Means | Fix |
 |---|---|---|
 | `"bookingGrid" is not in the locators/price.json; add it there` | the name is not in the window's locator file | check the spelling, or add the locator |
-| `No locator file is known for the window "<title>": add it to gridContainersByTitle in src/pages/grids.ts ...` | the current window has no locator file in `grids.ts` | add it, or switch to the right window first |
 | `the grid in "bookingsGrid" is shown` (expect timeout) | the element has no grid in it (yet), or the locator finds nothing | check the selector; open the tab or panel that shows the grid first |
 | `2 grids in "bookingsGrid" on <url>: make its locator match the element around one grid only` | the element holds both grids, or the locator finds several elements | make the selector narrower |
 

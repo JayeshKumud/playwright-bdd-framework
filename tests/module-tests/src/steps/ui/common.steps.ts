@@ -45,11 +45,11 @@ Before({ tags: '@gsn' }, async ({ $test }) => {
 });
 
 When('I open help', async ({ windows }) => {
-    await CommonActions.openHelp(windows.current);
+    await CommonActions.openHelp(windows.current().window());
 });
 
 When('I open the keyboard shortcuts', async ({ windows }) => {
-    await CommonActions.openKeyboardShortcuts(windows.current);
+    await CommonActions.openKeyboardShortcuts(windows.current().window());
 });
 
 // Logging out is on the home page, so this goes back to the first window first.
