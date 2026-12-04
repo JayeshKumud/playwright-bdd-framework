@@ -34,6 +34,13 @@ When('I open the Customer window', async ({ windows }) => {
     await windows.switchToWindow(Window.CUSTOMER_WINDOW);
 });
 
+// The same from any window: goes to the Price window first (opened from the current page's dropdown if it is not
+// open yet, else brought to the front without a click), checks it, then opens the Customer window from its dropdown.
+When('I open the Customer window from the Price window', async ({ windows }) => {
+    await windows.switchToWindow(Window.PRICE_BOOKING);
+    await windows.switchToWindow(Window.CUSTOMER_WINDOW);
+});
+
 // The Unique Window option is in the Price Booking window's dropdown; the app shows Unique in that same window.
 When('I open the Unique window', async ({ windows }) => {
     await windows.switchToWindow(Window.UNIQUE_WINDOW);
