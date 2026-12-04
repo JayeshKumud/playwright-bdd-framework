@@ -10,7 +10,7 @@ import { Healer } from '../healing/Healer';
 import { HEALS_ATTACHMENT, summary } from '../healing/HealEvent';
 import { Pages } from '../pages/Pages';
 import { UiState, WindowNavigator } from '../pages/shared/WindowNavigator';
-import { maximized, maximizeWindows } from '../ui/maximize';
+import { maximizes, maximizeWindows } from '../ui/maximize';
 
 /**
  * What a scenario's steps can ask for, besides Playwright's own fixtures (page, context, ...): the test-scoped
@@ -85,11 +85,17 @@ export const test = bddTest.extend<TestFixtures, WorkerFixtures>({
         await use(new UiState());
     },
 
+    // MAXIMIZE=true in a headed run (HEADLESS=false or --headed): no viewport, so pages use the real window size,
+    // the same as agentic-qa-java. Decided here, not in playwright.config.ts, which does not see --headed.
+    viewport: async ({ viewport, headless }, use) => {
+        await use(maximizes(headless) ? null : viewport);
+    },
+
     // Playwright's page, registered as the scenario's first window as soon as anything uses it. With MAXIMIZE=true
-    // (headed), it and every window opened after it are maximized.
-    page: async ({ page, ui }, use) => {
+    // in a headed run, it and every window opened after it are maximized.
+    page: async ({ page, ui, headless }, use) => {
         ui.current ??= page;
-        if (maximized) await maximizeWindows(page.context());
+        if (maximizes(headless)) await maximizeWindows(page.context());
         await use(page);
     },
 

@@ -6,10 +6,19 @@ const log = Logger.of(__filename);
 
 /**
  * Whether the scenario's windows are real, maximized windows instead of the fixed viewport, the same as
- * agentic-qa-java's BrowserPool.maximized(): `MAXIMIZE=true` and a headed run (`HEADLESS=false`). A headless browser
- * has no window to maximize, so it keeps the viewport and screenshots are the same size on every machine.
+ * agentic-qa-java's BrowserPool.maximized(): `MAXIMIZE=true` and a headed run. A headless browser has no window to
+ * maximize, so it keeps the viewport and screenshots are the same size on every machine.
+ *
+ * It takes Playwright's `headless` fixture, not HEADLESS from the env files: `--headed` (the VS Code debug
+ * configurations, `npm run bdd:test:headed`, "Show browser" in the Playwright extension) is applied after
+ * playwright.config.ts is read, so only the fixtures see it.
+ *
+ * @param headless - Playwright's headless fixture: whether this run's browser is headless
+ * @returns true if MAXIMIZE is on and the browser is headed
  */
-export const maximized = env.maximize && !env.headless;
+export function maximizes(headless: boolean): boolean {
+    return env.maximize && !headless;
+}
 
 /**
  * Maximizes every window of a browser context: the windows open now and every window opened after this, the first
@@ -20,7 +29,7 @@ export const maximized = env.maximize && !env.headless;
  * @param context - the scenario's browser context
  *
  * @example
- * if (maximized) await maximizeWindows(page.context());
+ * if (maximizes(headless)) await maximizeWindows(page.context());
  */
 export async function maximizeWindows(context: BrowserContext): Promise<void> {
     if (context.browser()?.browserType().name() !== 'chromium') return;

@@ -109,8 +109,9 @@ export const env = {
     headless: bool('HEADLESS', true),
     /**
      * Real, maximized windows (the first window and every popup) instead of the viewport, the same as
-     * agentic-qa-java's `ui.maximize`. Headed runs only (`HEADLESS=false`): a headless browser has no window, so it
-     * keeps VIEWPORT_WIDTH x VIEWPORT_HEIGHT. Screenshots and videos then have each machine's screen size.
+     * agentic-qa-java's `ui.maximize`. Headed runs only (`HEADLESS=false` or `--headed`): a headless browser has no
+     * window, so it keeps VIEWPORT_WIDTH x VIEWPORT_HEIGHT. Screenshots and videos then have each machine's screen
+     * size. See maximizes() in ui/maximize.ts.
      */
     maximize: bool('MAXIMIZE', false),
     /**
