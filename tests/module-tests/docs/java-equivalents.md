@@ -102,8 +102,8 @@ When('I search the customers page for that customer', async ({ pages, data }) =>
 
 ```ts
 // Here: the set-up and tear-down of the thing itself, in its fixture (src/fixtures/test.ts)
-windows: async ({ pages, ui }, use, testInfo) => {
-  const windows = new WindowNavigator(pages, ui);  // before: set up
+windows: async ({ page, pages, ui }, use, testInfo) => {
+  const windows = new WindowNavigator(page, pages, ui);   // before: set up
   await use(windows);                              // the scenario runs here
   if (failed(testInfo)) { /* full-page screenshot of the current window */ }   // after: tear down
 },

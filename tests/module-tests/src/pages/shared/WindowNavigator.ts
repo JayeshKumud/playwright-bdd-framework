@@ -39,21 +39,19 @@ export class WindowNavigator {
     private currentPage?: PageComponent;
 
     /**
+     * The same as agentic-qa-java's WindowNavigator(session, pages): the first window stands in for the session's
+     * page (`session.page()`), which this framework has no TestSession for.
+     *
+     * @param first - the scenario's first window (Playwright's page fixture)
      * @param pages - the scenario's page objects, which create the page object of every window opened
      * @param ui - the scenario's window state, updated on every switch, for the screenshot hooks
      */
     constructor(
+        readonly first: Page,
         private readonly pages: Pages,
         private readonly ui: UiState,
     ) {
-        ui.current = pages.first;
-    }
-
-    /**
-     * @returns the scenario's first window (Playwright's page fixture)
-     */
-    get first(): Page {
-        return this.pages.first;
+        ui.current = first;
     }
 
     /**

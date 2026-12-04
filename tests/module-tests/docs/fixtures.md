@@ -59,7 +59,7 @@ this `test`, so every step can use these fixtures with full type checking. Steps
 | `cleanup` | [`Cleanup`](../src/core/Cleanup.ts) | — | empty list of actions | runs the actions newest first; attaches failures as `clean-up failures` |
 | `ui` | [`UiState`](../src/pages/shared/WindowNavigator.ts) | — | `{ current: undefined }` | — |
 | `page` | Playwright `Page` (overridden) | Playwright's `page`, `ui` | registers the page as `ui.current` | Playwright closes it |
-| `windows` | [`WindowNavigator`](../src/pages/shared/WindowNavigator.ts) | `pages`, `ui` | first window = `page`; `windows.current()` = the home page until a switch | on failure: full-page screenshot of the **current** window, as `failure screenshot` |
+| `windows` | [`WindowNavigator`](../src/pages/shared/WindowNavigator.ts) | `page`, `pages`, `ui` | first window = `page`; `windows.current()` = the home page until a switch | on failure: full-page screenshot of the **current** window, as `failure screenshot` |
 | `healer` | [`Healer`](../src/healing/Healer.ts) | `page` | registered for the scenario's browser context, so every page object on any window heals through it | attaches `self-healing` / `self-healing.json` when something healed, and `element lookups` when the scenario failed ([healing.md](healing.md)) |
 | `pages` | [`Pages`](../src/pages/Pages.ts) | `page`, `healer` | no page object yet: each is created on first use by its `PageComponentFactory` (`pages.customers()`, `pages.price()`) | — |
 | `apiLog` | [`ApiLog`](../src/api/ApiLog.ts) | — | empty log | on failure: attaches every API call as `api calls` |

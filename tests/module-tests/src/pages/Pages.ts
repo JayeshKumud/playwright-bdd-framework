@@ -45,13 +45,6 @@ export class Pages {
     }
 
     /**
-     * @returns the scenario's first window
-     */
-    get first(): Page {
-        return this.factory.first;
-    }
-
-    /**
      * The real application's home page.
      *
      * @returns its page object (created on the scenario's first window)

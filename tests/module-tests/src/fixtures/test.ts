@@ -114,10 +114,10 @@ export const test = bddTest.extend<TestFixtures, WorkerFixtures>({
         }
     },
 
-    // The same as agentic-qa-java's WindowNavigator(session, pages): it creates the page object of every window it
-    // opens through the scenario's Pages.
-    windows: async ({ pages, ui }, use, testInfo) => {
-        await use(new WindowNavigator(pages, ui));
+    // The same as agentic-qa-java's WindowNavigator(session, pages), the page standing in for session.page(): it
+    // creates the page object of every window it opens through the scenario's Pages.
+    windows: async ({ page, pages, ui }, use, testInfo) => {
+        await use(new WindowNavigator(page, pages, ui));
         // Torn down before the page closes: a full-page screenshot of the window the scenario ended on.
         const window = ui.current;
         if (failed(testInfo) && window && !window.isClosed()) {

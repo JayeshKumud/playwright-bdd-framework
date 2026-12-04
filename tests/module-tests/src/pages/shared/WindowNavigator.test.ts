@@ -15,7 +15,7 @@ import { UiState, WindowNavigator } from './WindowNavigator';
  */
 
 /** @returns a WindowNavigator for a scenario whose first window is `page` */
-const navigatorOn = (page: Page) => new WindowNavigator(new Pages(page), new UiState());
+const navigatorOn = (page: Page) => new WindowNavigator(page, new Pages(page), new UiState());
 
 /**
  * Script that fills `doc` and shows a spinner in it that it removes after 500 ms, as an app does while it loads its
@@ -67,7 +67,7 @@ test.describe('WindowNavigator.switchToWindow', () => {
     }) => {
         await page.setContent(HOME_WITH_DROPDOWN);
         const pages = new Pages(page);
-        const windows = new WindowNavigator(pages, new UiState());
+        const windows = new WindowNavigator(page, pages, new UiState());
         expect(windows.current(), 'before any switch').toBe(pages.home());
 
         const price = await windows.switchToWindow<PricePage>(Window.PRICE_BOOKING);
@@ -95,7 +95,7 @@ test.describe('WindowNavigator.makeCurrent', () => {
                 `<tr class="customer-row"><td>Ada Lovelace 3f9c2a1b</td><td>active</td></tr></tbody></table>`,
         );
         const pages = new Pages(page);
-        const windows = new WindowNavigator(pages, new UiState());
+        const windows = new WindowNavigator(page, pages, new UiState());
 
         await windows.makeCurrent(pages.customers());
         const current = windows.current();

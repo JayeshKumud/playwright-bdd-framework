@@ -125,9 +125,9 @@ browser context is still open.
 ### Adding a page
 
 1. `src/pages/locators/orders.json`: `{ "submit": "#submit", "row": "tr:has(td:text-is('ID'))" }`.
-2. `src/pages/<module>/OrdersPage.ts` (for example `src/pages/fe-module/`): `this.el = new PageElements(page, locators)`, then `this.el.get('submit')` and
+2. `src/pages/<module>/OrdersPage.ts` (for example `src/pages/fe-module/`): `extends PageComponent`, `static readonly LOCATORS = 'orders'`, `this.el = new PageElements(page, OrdersPage.LOCATORS)`, then `this.el.get('submit')` and
    `this.el.get('row', { ID: '42' })`.
-3. Add a method to `src/pages/Pages.ts`: `orders(): OrdersPage { return this.get(OrdersPage, this.windows.first); }`,
+3. Add a method to `src/pages/Pages.ts`: `orders(): OrdersPage { return this.get(OrdersPage); }`,
    then use `pages.orders()` in the steps.
 
 ### Grids
