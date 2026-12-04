@@ -108,6 +108,12 @@ export const env = {
     },
     headless: bool('HEADLESS', true),
     /**
+     * Real, maximized windows (the first window and every popup) instead of the viewport, the same as
+     * agentic-qa-java's `ui.maximize`. Headed runs only (`HEADLESS=false`): a headless browser has no window, so it
+     * keeps VIEWPORT_WIDTH x VIEWPORT_HEIGHT. Screenshots and videos then have each machine's screen size.
+     */
+    maximize: bool('MAXIMIZE', false),
+    /**
      * The browser: empty for Playwright's own Chromium (needs `npx playwright install chromium`), `msedge` for the
      * Microsoft Edge installed on the machine, `chrome` for the installed Google Chrome. The installed ones need no
      * download, for machines that can't reach Playwright's download server.

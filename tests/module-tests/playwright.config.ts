@@ -4,6 +4,7 @@ import * as path from 'path';
 import { env } from './src/config/env';
 import { executionProjects } from './src/config/execution';
 import { baseUrl } from './src/config/urls';
+import { maximized } from './src/ui/maximize';
 
 /**
  * The Cucumber features (features/**) are turned into Playwright tests by `bddgen` (into .features-gen) and run by
@@ -93,7 +94,10 @@ export default defineConfig({
     use: {
         baseURL: baseUrl,
         headless: env.headless,
-        viewport: env.viewport,
+        // MAXIMIZE=true (headed): no viewport, so pages use the real window size, and the browser starts maximized,
+        // the same as agentic-qa-java; the fixtures maximize every popup too (src/ui/maximize.ts)
+        viewport: maximized ? null : env.viewport,
+        launchOptions: { args: maximized ? ['--start-maximized'] : [] },
         actionTimeout: env.actionTimeoutMs,
         navigationTimeout: env.navigationTimeoutMs,
         // Screenshots are taken by the framework (src/fixtures/test.ts): after every step and on failure, of the

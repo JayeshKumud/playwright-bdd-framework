@@ -10,6 +10,7 @@ import { Healer } from '../healing/Healer';
 import { HEALS_ATTACHMENT, summary } from '../healing/HealEvent';
 import { Pages } from '../pages/Pages';
 import { UiState, WindowNavigator } from '../pages/shared/WindowNavigator';
+import { maximized, maximizeWindows } from '../ui/maximize';
 
 /**
  * What a scenario's steps can ask for, besides Playwright's own fixtures (page, context, ...): the test-scoped
@@ -84,9 +85,11 @@ export const test = bddTest.extend<TestFixtures, WorkerFixtures>({
         await use(new UiState());
     },
 
-    // Playwright's page, registered as the scenario's first window as soon as anything uses it.
+    // Playwright's page, registered as the scenario's first window as soon as anything uses it. With MAXIMIZE=true
+    // (headed), it and every window opened after it are maximized.
     page: async ({ page, ui }, use) => {
         ui.current ??= page;
+        if (maximized) await maximizeWindows(page.context());
         await use(page);
     },
 
