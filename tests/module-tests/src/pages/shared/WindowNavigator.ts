@@ -3,7 +3,7 @@ import { env } from '../../config/env';
 import { Logger } from '../../core/log';
 import { useGrid } from '../../ui/GridLibrary';
 import { SharedElements } from './SharedElements';
-import { allWindows, AppWindow, Window } from '../Window';
+import { Window } from '../Window';
 
 const log = Logger.of(__filename);
 
@@ -153,35 +153,30 @@ export class WindowNavigator {
      *
      * - Window.HOME: the scenario's first window;
      * - a window opened earlier in this scenario and still showing: brought to the front, nothing is clicked;
-     * - otherwise it is opened from the current window: once the current window is ready (its own check and its
-     *   dropdown button), the dropdown button is clicked, then the option `window.text`; the window is found
-     *   however the app opens it ({@link open}), its title must be `window.text`, then its own check runs.
+     * - otherwise it is opened from the current window: once the current window has finished loading, its
+     *   dropdown button is clicked, then the option `window`; the window is found however the app opens it
+     *   ({@link open}), its title must be `window`, and it is waited for until it has finished loading.
+     *
+     * The window's own elements are not checked here: a step that needs them calls its page object's verifyDisplayed.
      *
      * @param window - the window to switch to, one of {@link Window}
      * @returns the window, for its page object
-     * @throws Error if the window can't be opened, or its own check fails
+     * @throws Error if the window can't be opened, its title is not `window`, or it does not finish loading
      *
      * @example
      * const price = new PricePage(await windows.switchToWindow(Window.PRICE_BOOKING));
      */
-    async switchToWindow(window: AppWindow): Promise<Page> {
+    async switchToWindow(window: Window): Promise<Page> {
         if (window === Window.HOME) return this.backToFirst();
-        const known = this.windows.get(window.text);
+        const known = this.windows.get(window);
         if (known && !known.isClosed()) return this.makeCurrent(known);
 
-        const from = this.current;
-        const shared = new SharedElements(from);
-        const page = await this.open(
-            () => shared.selectDropdownOption(window.text),
-            window.text,
-            async () => {
-                const fromTitle = await titleOf(from);
-                await allWindows.find((w) => w.text === fromTitle)?.verify?.(from);
-                await expect(shared.dropdownButton(), `the dropdown button of "${fromTitle}"`).toBeVisible();
-            },
+        const shared = new SharedElements(this.current);
+        return this.open(
+            () => shared.selectDropdownOption(window),
+            window,
+            () => shared.waitUntilReady(),
         );
-        await window.verify?.(page);
-        return page;
     }
 
     /**

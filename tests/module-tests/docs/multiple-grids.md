@@ -174,15 +174,15 @@ const bookings = await price.gridIn('bookingsGrid').waitUntilLoaded();
 The locator can point at the element **around** the grid (a panel, a tab, a `div` with an id: `#bookings`) or at
 the **grid element itself** (`#bookings .ag-root-wrapper`); either way the grid is the one in it.
 
-The step finds the locator file by the current window's title: the `locators` of its entry in
-[`Window.ts`](../src/pages/Window.ts) (Price Booking: `price.json`, Unique Window: `unique.json`). For another
-window, add `locators` and `locatorsFile` to its entry. Unlike agentic-qa-java, where every page object has its
+The step finds the locator file by the current window's title, in `gridContainersByTitle` in
+[`grids.ts`](../src/pages/grids.ts) (Price Booking: `price.json`, Unique Window: `unique.json`). For another
+window, add one line there. Unlike agentic-qa-java, where every page object has its
 locator file, the TS steps work on windows (Playwright `Page`s), so this mapping is needed.
 
 | Message | Means | Fix |
 |---|---|---|
 | `"bookingGrid" is not in the locators/price.json; add it there` | the name is not in the window's locator file | check the spelling, or add the locator |
-| `No locator file is known for the window "<title>": add \`locators\` to its entry in src/pages/Window.ts ...` | the current window has no locator file in `Window.ts` | add it, or switch to the right window first |
+| `No locator file is known for the window "<title>": add it to gridContainersByTitle in src/pages/grids.ts ...` | the current window has no locator file in `grids.ts` | add it, or switch to the right window first |
 | `the grid in "bookingsGrid" is shown` (expect timeout) | the element has no grid in it (yet), or the locator finds nothing | check the selector; open the tab or panel that shows the grid first |
 | `2 grids in "bookingsGrid" on <url>: make its locator match the element around one grid only` | the element holds both grids, or the locator finds several elements | make the selector narrower |
 

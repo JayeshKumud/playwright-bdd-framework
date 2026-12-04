@@ -101,7 +101,7 @@ It works whichever way the next page opens:
 
 | The app | Checked by |
 |---|---|
-| opens a new window, reuses an open one, or replaces the page in the same window | `WindowNavigator.open()` / `switchToWindow()`, which call `waitUntilReady()` on the window they found, then the window's own `verifyDisplayed()` |
+| opens a new window, reuses an open one, or replaces the page in the same window | `WindowNavigator.open()` / `switchToWindow()`, which check the title and call `waitUntilReady()` on the window they found; the window's own elements when a step calls its `verifyDisplayed()` |
 | changes the screen without a new page (a route of the app) | the next page object's `verifyDisplayed()`: `return new NextPage(this.page).verifyDisplayed()` |
 | is opened by URL | `open()`, which calls `verifyDisplayed()` |
 
@@ -175,21 +175,23 @@ Opened "Unique Window" from "Price Booking", but within 30000 ms no new window o
 
 ### The app's windows and the dropdown
 
-[`Window`](../src/pages/Window.ts) lists the app's windows, the same as agentic-qa-java's `Window` enum. Each
-has the text of its dropdown option, which is also its title, and the check of its page object:
+[`Window`](../src/pages/Window.ts) is an enum of the app's windows, the same as agentic-qa-java's `Window` enum:
+each is the text of its dropdown option, which is also its title.
 
-| Window | Text | Opened from | Check |
-|---|---|---|---|
-| `HOME` | Home | (the first window) | `HomePage.verifyDisplayed` (title, dropdown button) |
-| `PRICE_BOOKING` | Price Booking | the home page's dropdown | `PricePage.verifyDisplayed` (title, Search Data button) |
-| `CUSTOMER_WINDOW` | Customer Window | the Price window's dropdown | none |
-| `UNIQUE_WINDOW` | Unique Window | the Price window's dropdown; replaces the Price window | `UniquePage.verifyDisplayed` (title) |
+| Window | Text | Opened from |
+|---|---|---|
+| `HOME` | Home | (the first window) |
+| `PRICE_BOOKING` | Price Booking | the home page's dropdown |
+| `CUSTOMER_WINDOW` | Customer Window | the Price window's dropdown |
+| `UNIQUE_WINDOW` | Unique Window | the Price window's dropdown; replaces the Price window |
 
-`switchToWindow` opens a window like this: it checks that the current window is ready (its own check and its
-dropdown button), then [`SharedElements.selectDropdownOption`](../src/pages/shared/SharedElements.ts) clicks the dropdown
-button and the option (`dropdownButton` and `dropdownOption` in `locators/common.json`; if the list closes before
-the option is clicked, it tries once more). `open` then finds the window, checks its title, and the new window's
-own check runs. Adding a window: add an entry to `Window` with its exact option text.
+`switchToWindow` opens a window like this: it waits until the current window has finished loading, then
+[`SharedElements.selectDropdownOption`](../src/pages/shared/SharedElements.ts) clicks the dropdown button and the
+option (`dropdownButton` and `dropdownOption` in `locators/common.json`; if the list closes before the option is
+clicked, it tries once more). `open` then finds the window, checks its title and waits until it has finished
+loading ([Waiting until a page is ready](#waiting-until-a-page-is-ready)). The window's own elements are not checked
+there, as in agentic-qa-java: a step that needs them calls the page object's `verifyDisplayed()` (`Then the Price
+window is displayed`). Adding a window: one line in `Window`, with its exact option text.
 
 The steps are in [`windows.steps.ts`](../src/steps/ui/windows.steps.ts), the same as agentic-qa-java's
 `WindowSteps`:

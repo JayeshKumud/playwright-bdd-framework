@@ -39,7 +39,7 @@ When('I open the Unique window', async ({ windows }) => {
     await windows.switchToWindow(Window.UNIQUE_WINDOW);
 });
 
-// Opening the window already checks this; use it after going back to a Price window that may have changed.
+// Opening the window checks its title and that it has loaded; this also checks its own elements (Search Data).
 Then('the Price window is displayed', async ({ pages }) => {
     await (await pages.price()).verifyDisplayed();
 });

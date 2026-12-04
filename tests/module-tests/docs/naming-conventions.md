@@ -48,7 +48,7 @@ rather than `src/pages/module01/`.
 
 | Kind of file | Name | Examples |
 |---|---|---|
-| its main export is a class, or an object used like one (an enum, a namespace) | `PascalCase.ts`, the same as the export | `LoginPage.ts` (`class LoginPage`), `Window.ts` (`const Window`), `CommonActions.ts` (`const CommonActions`) |
+| its main export is a class, an enum, or an object used like one (a namespace) | `PascalCase.ts`, the same as the export | `LoginPage.ts` (`class LoginPage`), `Window.ts` (`enum Window`), `CommonActions.ts` (`const CommonActions`) |
 | it holds functions, settings or several small exports | `lowercase.ts`, one word if it can be | `env.ts`, `urls.ts`, `log.ts`, `keys.ts`, `unique.ts`, `grids.ts` |
 | step definitions | `<area>.steps.ts`, the area in kebab-case | `common.steps.ts`, `test-data.steps.ts` |
 | unit tests of a file | `<File>.test.ts`, in the same folder | `Healer.test.ts`, `HealingScorer.test.ts` |
@@ -93,7 +93,8 @@ The existing ones are snake_case (`customers_api.feature`); see [Known exception
 | variable, parameter, property | `camelCase` | `moduleName`, `targetHeader` | |
 | boolean | `camelCase`, reads as a yes/no | `hasUrl`, `isClosed`, `realApp`, `enabled` | `is` / `has` / `can` for functions |
 | constant (module-level or `static readonly`) | `UPPER_SNAKE_CASE` | `BASE_MODULE`, `DEV_ENVIRONMENT`, `LoginPage.TITLE` | |
-| object of constants used like an enum | `PascalCase` object, `UPPER_SNAKE_CASE` members | `Window.PRICE_BOOKING`, `Keys.CUSTOMER` | like a Java enum |
+| enum | `PascalCase` enum, `UPPER_SNAKE_CASE` members | `Window.PRICE_BOOKING` | like a Java enum |
+| object of constants used like an enum (values that are not text) | `PascalCase` object, `UPPER_SNAKE_CASE` members | `Keys.CUSTOMER` | |
 | private member | `camelCase`, no `_` prefix | `private readonly el` | `private` is enough |
 
 Names are whole words (`moduleName`, not `modNm`); well-known short forms are fine (`url`, `api`, `id`, `el` for a

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { Window } from '../Window';
 import { UiState, WindowNavigator } from './WindowNavigator';
 
 /**
@@ -31,5 +32,31 @@ test.describe('WindowNavigator.open waits until the next page has loaded', () =>
         const next = await windows.open(() => page.locator('button').click(), 'Next');
         expect(next).toBe(page);
         expect(await next.locator('.spinner').count(), 'spinners left when open() returned').toBe(0);
+    });
+});
+
+/** The app's dropdown (locators/common.json): its "Price Booking" option opens the Price window, which loads for 500 ms. */
+const HOME_WITH_DROPDOWN =
+    `<title>Home</title><h1>Home</h1>` +
+    `<button data-testid="dropdown-menu-home" onclick="document.getElementById('menu').hidden = false">Add tool</button>` +
+    `<ul aria-label="Dropdown Menu" id="menu" hidden><li onclick="openPrice()"><span>Price Booking</span></li></ul>` +
+    `<script>window.opened = 0; function openPrice() { window.opened++; const w = window.open('', '_blank'); ` +
+    `w.document.title = 'Price Booking'; ${LOAD('w.document')} }</script>`;
+
+test.describe('WindowNavigator.switchToWindow', () => {
+    test('opens a window from the dropdown, waits until it has loaded, and switches back without a click', async ({
+        page,
+    }) => {
+        await page.setContent(HOME_WITH_DROPDOWN);
+        const windows = new WindowNavigator(page, new UiState());
+
+        const price = await windows.switchToWindow(Window.PRICE_BOOKING);
+        expect(price).not.toBe(page);
+        await expect(price).toHaveTitle('Price Booking');
+        expect(await price.locator('.spinner').count(), 'spinners left when switchToWindow returned').toBe(0);
+
+        expect(await windows.switchToWindow(Window.HOME)).toBe(page);
+        expect(await windows.switchToWindow(Window.PRICE_BOOKING)).toBe(price);
+        expect(await page.evaluate(() => (window as unknown as { opened: number }).opened), 'times opened').toBe(1);
     });
 });

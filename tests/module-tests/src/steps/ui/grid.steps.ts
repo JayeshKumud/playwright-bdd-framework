@@ -2,9 +2,8 @@ import { DataTable } from 'playwright-bdd';
 import { scenarioName } from '../../core/keys';
 import { ScenarioState } from '../../core/ScenarioState';
 import { GridLibrary, RowMatch, sameValue, useGrid, useGridIn } from '../../ui/GridLibrary';
-import { gridsByTitle } from '../../pages/grids';
+import { gridContainersByTitle, gridsByTitle } from '../../pages/grids';
 import { PageElements } from '../../ui/PageElements';
-import { allWindows } from '../../pages/Window';
 import { WindowNavigator } from '../../pages/shared/WindowNavigator';
 import { expect, Then, When } from '../../fixtures/test';
 
@@ -47,7 +46,7 @@ import { expect, Then, When } from '../../fixtures/test';
 //   When I use the only grid
 //
 // Grids that show the same columns are picked by the element they are in, a locator of the current window's locator
-// file (locators/price.json for the Price window, the `locators` of its entry in Window.ts):
+// file (locators/price.json for the Price window: gridContainersByTitle in pages/grids.ts):
 //
 //   When I use the grid in "bookingsGrid"
 
@@ -66,14 +65,14 @@ When('I use the grid with column {string}', async ({ windows }, column: string) 
 When('I use the grid in {string}', async ({ windows }, containerName: string) => {
     const window = windows.current;
     const title = await window.title();
-    const appWindow = allWindows.find((w) => w.text === title && w.locators);
-    if (!appWindow?.locators) {
+    const known = gridContainersByTitle[title];
+    if (!known) {
         throw new Error(
-            `No locator file is known for the window "${title}": add \`locators\` to its entry in src/pages/Window.ts ` +
-                `(windows with one: ${JSON.stringify(allWindows.filter((w) => w.locators).map((w) => w.text))})`,
+            `No locator file is known for the window "${title}": add it to gridContainersByTitle in src/pages/grids.ts ` +
+                `(windows with one: ${JSON.stringify(Object.keys(gridContainersByTitle))})`,
         );
     }
-    const selector = new PageElements(window, appWindow.locators, appWindow.locatorsFile).selector(containerName);
+    const selector = new PageElements(window, known.locators, known.file).selector(containerName);
     await new GridLibrary(window, undefined, {
         container: window.locator(selector),
         name: containerName,
