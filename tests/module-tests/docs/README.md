@@ -13,6 +13,7 @@ is). Paths such as `reports/` and `features/` are inside `tests/module-tests/`.
 | [setup-in-existing-repo.md](setup-in-existing-repo.md) | **adding the framework to an existing application repository**: copy the folder, merge `package.json`, install, check, first run |
 | [getting-started.md](getting-started.md) | **new here? start with this**: where to start, design a test, write the feature, steps, page objects, test data, API clients, tags, run and debug, a checklist |
 | [java-equivalents.md](java-equivalents.md) | **every Java piece and what replaces it**: `TestSession`, PicoContainer, hooks, `ApiFactory`, `Settings`, ... |
+| [workflow.md](workflow.md) | **the architecture and the control flow in block diagrams** (plain text, shown in any Markdown preview): layers, the run, workers, a scenario, a GUI step, an API step, fixtures, a window switch, settings, reports |
 | [execution-flow.md](execution-flow.md) | **what runs, in which order**: `npm run bdd:test`, bddgen, workers, fixtures, hooks, steps, page objects, API, test data, clean-up, reports, publishing |
 | [architecture.md](architecture.md) | layers, components, what happens on `npm run bdd:test`, a scenario's lifecycle, extension points |
 | [explanation.md](explanation.md) | questions and answers: how a step gets its objects, `TestSession.current()`, breakpoints, ... |

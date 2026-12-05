@@ -1,7 +1,8 @@
 # Architecture and workflow
 
 How the framework is built, how its parts fit together, and what happens from `npm run bdd:test` to the reports. For the
-Java framework's names for each part, see [java-equivalents.md](java-equivalents.md).
+Java framework's names for each part, see [java-equivalents.md](java-equivalents.md). The same in block diagrams that
+show in any Markdown preview (the diagrams here are Mermaid): [workflow.md](workflow.md).
 
 ## Design principles
 
@@ -70,7 +71,7 @@ flowchart TB
 | Specification      | `features/`                 | what is tested, in Gherkin, tagged `@api`, `@ui`, `@e2e`, `@windows`, `@smoke`       |
 | Runner config      | `playwright.config.ts`      | where features and steps are, workers, retries, timeouts, browser options, reporters |
 | Generation         | `bddgen` → `.features-gen/` | one Playwright test file per feature; fails on a step with no definition             |
-| Fixtures and hooks | `src/fixtures/test.ts`      | every fixture (set-up, tear-down), the step functions, the `AfterStep` screenshot    |
+| Fixtures and hooks | `src/fixtures/test.ts`      | every fixture (set-up, tear-down), the step functions, the `BeforeStep` data table, the `AfterStep` screenshot |
 | Steps              | `src/steps/`                | turn Gherkin into calls on page objects and API clients; no selectors, no URLs       |
 | Scenario data      | `src/core/`                 | `ScenarioState` + `Keys` (typed shared data), `Cleanup`, unique names                |
 | GUI                | `src/pages/`, `src/ui/`     | page objects by module, locator files, windows; the building blocks in `src/ui/` (page-objects.md) |
@@ -105,7 +106,13 @@ classDiagram
         +deleteTracked() string[]
     }
     class ApiLog {
-        +record(method, response)
+        +call(method, path, request, send) APIResponse
+    }
+    class PageComponent {
+        +elements() PageElements
+        +verifyDisplayed()
+        +window() Page
+        +grid(column) GridLibrary
     }
     class ItemsPage {
         +open()
@@ -124,12 +131,15 @@ classDiagram
         +element(header, value, type, column)
     }
     class WindowNavigator {
+        +switchToWindow(window) PageComponent
         +open(action, title) Page
         +switchTo(title) Page
-        +current Page
+        +current() PageComponent
     }
     ScenarioState --> DataKey : keyed by
-    ItemsApi --> ApiLog : records calls
+    ItemsApi --> ApiLog : sends and records calls
+    PageComponent <|-- ItemsPage
+    WindowNavigator --> PageComponent : current page
     ItemsPage --> PageElements
     ItemsPage --> GridLibrary
     GridLibrary --> PageElements

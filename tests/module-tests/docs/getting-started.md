@@ -509,6 +509,7 @@ When a scenario fails, look in this order:
 
 | Page | When |
 |---|---|
+| [workflow.md](workflow.md) | the architecture and the control flow, in block diagrams |
 | [execution-flow.md](execution-flow.md) | what runs when: fixtures, hooks, steps, clean-up, reports |
 | [page-objects.md](page-objects.md) | windows (popups), grids, the `pages` fixture |
 | [fixtures.md](fixtures.md) | what each fixture is and when it is created |

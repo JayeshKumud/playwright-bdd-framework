@@ -43,7 +43,7 @@ sequenceDiagram
     G-->>N: write .features-gen/**/*.spec.js (fails on a missing step)
     N->>M: playwright test  (npm script)
     M->>M: load config: settings, projects (execution.ts), reporters  (Playwright, config)
-    M->>R: onBegin (list, html, allure, cucumber, extent, summary)  (Playwright, config)
+    M->>R: onBegin (list, html, allure, extent, summary, healing, publish)  (Playwright, config)
     M->>W: start workers, hand out scenarios: parallel + sequential groups first  (Playwright, config)
     loop each scenario
         W->>W: fixtures → Before hooks → steps (+ AfterStep) → After hooks → tear-downs
@@ -53,6 +53,7 @@ sequenceDiagram
     W->>W: worker ends: browser closed  (Playwright: worker fixtures)
     M->>R: onEnd: every report is written  (Playwright)
     R-->>N: [REPORT] lines in the console  (SummaryReporter)
+    R->>R: PublishReporter, last: Allure Docker Service, JFrog (pipeline only)
 ```
 
 ## Phase 1: `npm run bdd:test` prepares
@@ -312,6 +313,7 @@ uploaded: the reports stay in `tests/module-tests/reports/`.
 
 | Page | For |
 |---|---|
+| [workflow.md](workflow.md) | the same flow in block diagrams (plain text, no Mermaid needed) |
 | [architecture.md](architecture.md) | the layers and components |
 | [fixtures.md](fixtures.md) | every fixture, set-up and tear-down |
 | [hooks.md](hooks.md) | `Before`, `After`, `AfterStep`, and hook or fixture |

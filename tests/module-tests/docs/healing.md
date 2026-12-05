@@ -278,7 +278,7 @@ Healer ──► console and reports/logs/run.log     [HEAL] HEALED …
        ──► healer.events() ──► `healer` fixture tear-down attaches to the scenario:
                                  • "self-healing"      text: "Locators healed - update the locator file …"
                                  • "self-healing.json" the heals as data
-                                     │  (Allure, Playwright HTML and Cucumber show both attachments)
+                                     │  (Allure, Playwright HTML and Extent show both)
               ┌──────────────────────┴─────────────────────────┐
      SummaryReporter / ExtentReporter                 HealingReporter
        • "locators healed" tile                         • reports/healing/healing-report.html and .json:
