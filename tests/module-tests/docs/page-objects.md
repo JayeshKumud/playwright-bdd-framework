@@ -1,13 +1,13 @@
 # Page objects, windows and grids
 
-Steps never use selectors. They call **page objects** (`CustomersPage`, `PricePage`, ...), which look up
+Steps never use selectors. They call **page objects** (`ItemsPage`, `PricePage`, ...), which look up
 their elements by name in a [locator file](locators.md). Steps get them from the `pages` fixture ([`Pages`](../src/pages/Pages.ts)), the
 same as agentic-qa-java's `Pages`: every step of a scenario gets the same instance and a new scenario gets a new one.
 
 ```ts
-When('I search the customers page for that customer', async ({ pages, data }) => {
-  await pages.customers().open();
-  await pages.customers().search(data.get(Keys.CUSTOMER).name);
+When('I search the items page for that item', async ({ pages, data }) => {
+  await pages.items().open();
+  await pages.items().search(data.get(Keys.ITEM).name);
 });
 ```
 
@@ -24,14 +24,14 @@ add something. The framework parts that know nothing of the application are in `
 | `src/pages/fe-module/` | FE_MODULE (kt-1): the login page and the windows opened from it | `LoginPage`, `HomePage`, `PricePage`, `UniquePage` |
 | `src/pages/klm/`, `src/pages/gsn/` | the KLM and GSN GUIs (FE_KLM, FE_GSN) | `KlmPage`, `GsnPage` |
 | `src/pages/module01/`, `src/pages/module02/` | dev-z's front-end modules (FE_MODULE01, FE_MODULE02) | `Module01Page`, `Module02Page`, and the module's next pages |
-| `src/pages/sample/` | the sample app | `CustomersPage` |
-| `src/pages/locators/` | every locator file, in one folder: their names are the self-healing baseline's keys, so they stay unique | `login.json`, `customers.json`, ... (a module's: `module01.<page>.json`) |
+| `src/pages/sample/` | the sample app | `ItemsPage` |
+| `src/pages/locators/` | every locator file, in one folder: their names are the self-healing baseline's keys, so they stay unique | `login.json`, `items.json`, ... (a module's: `module01.<page>.json`) |
 
 ## Compared with the Java framework
 
 | Java | Here |
 |---|---|
-| `Pages` injected by PicoContainer, `pages.customers()` | `Pages` as the `pages` fixture, `pages.customers()` |
+| `Pages` injected by PicoContainer, `pages.items()` | `Pages` as the `pages` fixture, `pages.items()` |
 | `PageComponents` interface with default methods (`getTitle`, `window`, `shared`, `grid` ...) | [`PageComponent`](../src/pages/PageComponent.ts), an abstract class: TypeScript interfaces hold no code |
 | `PageComponentsFactory.get(HomePage.class)`, static, from any code | [`PageComponentFactory`](../src/pages/PageComponentFactory.ts), owned by the scenario's `Pages`: `pages.get(HomePage)` |
 | `PageComponentsFactory.checked` | the same: a page object whose `elements()` is missing fails when it is created |
@@ -60,16 +60,16 @@ current one (`windows.current()`):
 | `uniqueColumns` | columns that show the names a scenario made unique (none by default) |
 
 ```ts
-export class CustomersPage extends PageComponent {
-  static readonly LOCATORS = 'customers';           // src/pages/locators/customers.json
+export class ItemsPage extends PageComponent {
+  static readonly LOCATORS = 'items';           // src/pages/locators/items.json
   static readonly PATH = '/';
-  static readonly TITLE = 'Customer Management';
+  static readonly TITLE = 'Item Management';
 
   private readonly el: PageElements;
 
   constructor(page: Page) {
     super(page);
-    this.el = new PageElements(page, CustomersPage.LOCATORS);
+    this.el = new PageElements(page, ItemsPage.LOCATORS);
   }
 
   elements(): PageElements {
@@ -77,7 +77,7 @@ export class CustomersPage extends PageComponent {
   }
 
   async open(): Promise<this> {
-    await this.page.goto(CustomersPage.PATH);       // relative to BASE_URL
+    await this.page.goto(ItemsPage.PATH);       // relative to BASE_URL
     return this.verifyDisplayed();
   }
 
@@ -142,7 +142,7 @@ the server, it adds at least 500 ms to every page, and an app can still draw its
 ## The `pages` fixture
 
 ```ts
-pages.customers();          // CustomersPage
+pages.items();          // ItemsPage
 pages.price();              // PricePage: the Price window's, once it has been opened
 pages.unique();             // UniquePage: the Unique window's, once it has been opened
 pages.get(OrdersPage);      // any page object
@@ -162,9 +162,9 @@ agentic-qa-java's: `windows.current()` is the page object of the last switch, or
 The `AfterStep` screenshot and the failure screenshot use its window, not always the first one.
 
 ```ts
-const price = await windows.switchToWindow<PricePage>(Window.PRICE_BOOKING);   // via the dropdown
-await windows.switchToWindow(Window.CUSTOMER_WINDOW);   // from the Price window's dropdown
-await windows.switchToWindow(Window.PRICE_BOOKING);     // back: already open, nothing is clicked
+const price = await windows.switchToWindow<PricePage>(Window.PRICE_ITEM);   // via the dropdown
+await windows.switchToWindow(Window.ITEM_WINDOW);   // from the Price window's dropdown
+await windows.switchToWindow(Window.PRICE_ITEM);     // back: already open, nothing is clicked
 await windows.switchToWindow(Window.HOME);              // the first window
 await windows.open(() => someLink.click(), 'Report');   // a window opened by any other action
 windows.current();                                      // the page the scenario is on
@@ -177,7 +177,7 @@ await windows.current().grid().waitUntilLoaded();       // its grid
 | `open(action, title?, ready?)` | runs `ready` (if given), then the action; finds the window that opened (see below), waits for it to load, checks its title, makes it current (with a `GenericPage` unless it is one of the app's windows) |
 | `switchTo(title)` | makes an open window current, by title; fails with `No open window has the title "..."` |
 | `window(title)` | an open window by title, without making it current (for page objects of one window) |
-| `makeCurrent(page)` | makes a page object the current page: for a page a step opened by its URL (the customers steps do this) |
+| `makeCurrent(page)` | makes a page object the current page: for a page a step opened by its URL (the items steps do this) |
 | `current()` | the current page object |
 | `first` | the scenario's first window |
 
@@ -192,11 +192,11 @@ up to `NAVIGATION_TIMEOUT_MS`, for:
 
 Cases 2 and 3 need `title`. Pass `ready` when the action may run before the current window is ready, for
 example `() => pricePage.verifyDisplayed()`. The log says which case it was (`[WINDOW] ... opened a new
-window`, `... is an already open window (reused)`, `... replaced "Price Booking" in the same window`). When none
+window`, `... is an already open window (reused)`, `... replaced "Price Item" in the same window`). When none
 shows up, it fails with the open windows' titles:
 
 ```text
-Opened "Unique Window" from "Price Booking", but within 30000 ms no new window opened and no open window has the title "Unique Window". Open windows: ["Home","Unique Window"]
+Opened "Unique Window" from "Price Item", but within 30000 ms no new window opened and no open window has the title "Unique Window". Open windows: ["Home","Unique Window"]
 ```
 
 ### The app's windows and the dropdown
@@ -207,8 +207,8 @@ each is the text of its dropdown option, which is also its title.
 | Window | Text | Opened from |
 |---|---|---|
 | `HOME` | Home | (the first window) |
-| `PRICE_BOOKING` | Price Booking | the home page's dropdown |
-| `CUSTOMER_WINDOW` | Customer Window | the Price window's dropdown |
+| `PRICE_ITEM` | Price Item | the home page's dropdown |
+| `ITEM_WINDOW` | Item Window | the Price window's dropdown |
 | `UNIQUE_WINDOW` | Unique Window | the Price window's dropdown; replaces the Price window |
 
 `switchToWindow` opens a window the same way as agentic-qa-java: it checks the current page
@@ -217,30 +217,33 @@ the dropdown button and the option (`dropdownButton` and `dropdownOption` in `lo
 closes before the option is clicked, it tries once more). `open` then finds the window, checks its title and waits
 until it has finished loading ([Waiting until a page is ready](#waiting-until-a-page-is-ready)). Last, it creates
 the window's page object (the second column of `WINDOW_PAGES` in [`Window.ts`](../src/pages/Window.ts), Java's
-`Window("Price Booking", PricePage.class)`) on the new window, keeps it and checks it (`verifyDisplayed()`).
+`Window("Price Item", PricePage.class)`) on the new window, keeps it and checks it (`verifyDisplayed()`).
 Adding a window: one line in `Window` with its exact option text, and its page class in `WINDOW_PAGES`
-(`GenericPage` if it has none yet). The Customer window uses `GenericPage`: here `CustomersPage` is the sample
+(`GenericPage` if it has none yet). The Item window uses `GenericPage`: here `ItemsPage` is the sample
 app's page.
 
 The steps are in [`windows.steps.ts`](../src/steps/ui/windows.steps.ts), the same as agentic-qa-java's
 `WindowSteps`:
 
 ```gherkin
-When I open the Price Booking window
+When I open the Price Item window
 And I open the filter on the Price window
 And I apply the search on the Price window
-  | bookings | Booking A | Booking C |
-  | days     | Monday    | Friday    |
-And I open the Customer window
-And I go back to the "Price Booking" window
+  | items | Item A | Item C |
+  | days  | Monday | Friday |
+And I open the Item window
+And I go back to the "Price Item" window
 Then the Price window is displayed
 When I open the Unique window
 And I switch to the "Home" window
+And I open the Item window from the Price window
 ```
 
 `I switch to the "..." window` and `I go back to the "..." window` take the window's text; an unknown text fails
-with the list of known windows. `I apply the search` selects the bookings (TEST1) and days (TEST2) with
-`PricePage.applySearchs`, closing each list with Escape; empty cells are skipped.
+with the list of known windows. `I apply the search` selects the items (TEST1) and days (TEST2) with
+`PricePage.applySearchs`, closing each list with Escape; empty cells are skipped. `I open the Item window from the
+Price window` works from any window: it goes to the Price window first (opening it from the current page's dropdown
+if it is not open yet, else bringing it to the front), checks it, then opens the Item window from its dropdown.
 
 These need the real application, not the sample app. Their features are in `features/windows/` and tagged
 `@windows`: skipped unless `REAL_APP=true` (see [running-tests.md](running-tests.md#real-application-scenarios)).
@@ -269,13 +272,13 @@ scenario is on: they get it with `pages.price()`, so the Price window must be op
 ```gherkin
 Then the Price grid is loaded
 When I check the Price grid rows matching
-  | Booking | Booking A |
+  | Item | Item A |
   | Status  | Open      |
 When I uncheck the Price grid rows matching
 Then the Price grid rows matching are checked
 Then the Price grid rows matching are not checked
 Then in the Price grid rows matching, "Status" is "Open"
-When I click the "link" in column "Customer" of the Price grid rows matching
+When I click the "link" in column "Item" of the Price grid rows matching
 ```
 
 ## Grids: `GridLibrary`
@@ -286,18 +289,18 @@ whose table is something else overrides it with its own grid locator file, and l
 names. A new page with its own kind of table needs no change to the steps:
 
 ```ts
-export class CustomersPage extends PageComponent {
-  static readonly TABLE_LOCATORS = 'grid.customers-table';     // a plain HTML table
+export class ItemsPage extends PageComponent {
+  static readonly TABLE_LOCATORS = 'grid.items-table';     // a plain HTML table
   readonly uniqueColumns: readonly string[] = ['Name'];
 
   grid(): GridLibrary {
-    return new GridLibrary(this.page, CustomersPage.TABLE_LOCATORS);
+    return new GridLibrary(this.page, ItemsPage.TABLE_LOCATORS);
   }
 }
 ```
 
-The customers page is opened by its URL, not switched to, so its steps make it the current page
-(`await windows.makeCurrent(await pages.customers().open())`); agentic-qa-java has no grid steps on it.
+The items page is opened by its URL, not switched to, so its steps make it the current page
+(`await windows.makeCurrent(await pages.items().open())`); agentic-qa-java has no grid steps on it.
 
 `uniqueColumns` are columns whose values the features write without the scenario's unique suffix, because the
 scenario made the names unique when it created them.
@@ -308,7 +311,7 @@ A row is found by a `RowMatch` (`{ header: value, ... }`): the row must show eve
 may sit in different parts of the row (pinned and scrolling).
 
 ```ts
-const grid = await pages.customers().grid().waitUntilLoaded();
+const grid = await pages.items().grid().waitUntilLoaded();
 const admin = { Name: 'COE', Role: 'Admin' };
 
 await grid.cells('Name', 'Ada Lovelace');                   // the Name cells showing "Ada Lovelace"
@@ -360,7 +363,7 @@ Then the grid rows matching are checked
 Then the grid rows matching are not checked
 When I click "Email" in the grid rows matching
 When I click the "button" in the grid rows matching
-When I click the "link" in column "Customer" of the grid rows matching
+When I click the "link" in column "Item" of the grid rows matching
 ```
 
 How a column is found: the header cell is located by its text, then the library reads its `col-id` (AG Grid).
@@ -372,14 +375,14 @@ The result is cached for the grid object.
 | File | For |
 |---|---|
 | [`locators/grid.ag-grid.json`](../src/pages/locators/grid.ag-grid.json) | AG Grid's standard markup (the default) |
-| [`locators/grid.customers-table.json`](../src/pages/locators/grid.customers-table.json) | the customers page's plain `<table>` |
+| `locators/grid.items-table.json` | the items page's plain `<table>` |
 
-A page object passes its grid's file by name in its `grid()`: `new GridLibrary(this.page, 'grid.customers-table')`. A new kind of grid needs a
+A page object passes its grid's file by name in its `grid()`: `new GridLibrary(this.page, 'grid.items-table')`. A new kind of grid needs a
 new file with the same keys (`root`, `header`, `headerCell` with `HEADER`, `rowsOrNoRows`, `row`, `cell`, and
-the element types); `loadingOverlay` and `columnIndexAttribute` are optional.
+the element types); `loadingOverlay` is optional.
 
 Every selector except `root` is searched **inside the grid's root**, so write them relative to it: `thead`, not
-`#customers-table thead` (Playwright does not count the root itself when it searches inside it, so a selector that
+`#items-table thead` (Playwright does not count the root itself when it searches inside it, so a selector that
 repeats the root's id finds nothing).
 
 ### Several grids on one page
@@ -389,41 +392,41 @@ lookup is inside its `root`, so the two grids' rows (both have a `row-index` 0) 
 pick the grid by a column only it has. The same as agentic-qa-java (its `docs/multiple-grids.md`).
 
 ```gherkin
-When I open the Price Booking window
-And I use the grid with column "Booking"
+When I open the Price Item window
+And I use the grid with column "Item"
 Then the Price grid is loaded
 When I check the Price grid rows matching
-  | Booking | Booking A |
-And I use the grid with column "Customer"
+  | Item | Item A |
+And I use the grid with column "Owner"
 When I use the only grid
 ```
 
 | Step | Does |
 |---|---|
-| `When I use the grid with column "Booking"` | picks the current window's grid that has that column (AG Grid) and waits until it has loaded |
-| `When I use the grid in "bookingsGrid"` | picks the grid in an element of the window, a locator of its locator file: for grids that show the same columns (`price.gridIn('bookingsGrid')` in code) |
+| `When I use the grid with column "Item"` | picks the current window's grid that has that column (AG Grid) and waits until it has loaded |
+| `When I use the grid in "itemsGrid"` | picks the grid in an element of the window, a locator of its locator file: for grids that show the same columns (`price.gridIn('itemsGrid')` in code) |
 | `When I use the only grid` | goes back to the window's single grid |
 
 After the step, every grid on that window is the picked one: `price.grid()`, the Price grid steps and the
 `PricePage` methods they call (`elementsInCell`, `verifySelectionShown`, ...). The choice belongs to the window
-(other windows keep theirs), is dropped when the window's page is replaced in place (Price Booking becoming Unique
+(other windows keep theirs), is dropped when the window's page is replaced in place (Price Item becoming Unique
 Window), and ends with the scenario.
 
 In code:
 
 ```ts
-const bookings = await price.grid('Booking').waitUntilLoaded();   // the grid with a Booking column, always
-await bookings.values({ Booking: 'Booking A' }, 'Status');        // inside that grid only
-await bookings.root().locator("button:has-text('Export')").click(); // the grid element itself
-useGrid(page, 'Booking');                                         // what the step does; undefined = only grid
-new GridLibrary(page, undefined, 'Booking');                      // without a page object
+const items = await price.grid('Item').waitUntilLoaded();   // the grid with an Item column, always
+await items.values({ Item: 'Item A' }, 'Status');        // inside that grid only
+await items.root().locator("button:has-text('Export')").click(); // the grid element itself
+useGrid(page, 'Item');                                         // what the step does; undefined = only grid
+new GridLibrary(page, undefined, 'Item');                      // without a page object
 ```
 
 | Message | Means | Fix |
 |---|---|---|
 | `2 grids on <url>: pick one by a column only it has, ...` | a grid step ran on a window with two grids and none was picked | add `I use the grid with column "..."` before it |
 | `2 grids have a "Status" column on <url>: ...` | both grids have the picked column | pick a column only one of them has |
-| `the grid with the column "Bookings" is shown` (expect timeout) | no grid has that column | check the header text exactly as shown |
+| `the grid with the column "Items" is shown` (expect timeout) | no grid has that column | check the header text exactly as shown |
 
 Grids with exactly the same columns cannot be told apart by a column; that would need picking by a container
 locator, which is not built.

@@ -59,7 +59,7 @@ Playwright tests (`npx bddgen`), and Playwright runs those. So use an **npm** ru
 
 1. *Run → Edit Configurations → + → npm*.
 2. *package.json*: the root `package.json`; *Command*: `run`; *Scripts*: `bdd:test` (or `bdd:test:smoke`, `bdd:test:api`, ...).
-3. *Arguments* for extra filters, after `--`: `-- --grep "Add a customer through the form"`.
+3. *Arguments* for extra filters, after `--`: `-- --grep "Add an item through the form"`.
 4. *Environment*: `TEST_ENV=dev-z;EXECUTION_MODE=parallel;SUITES=` and any other setting from `env/*.env`.
 
 Or right-click a `bdd:` script in the root `package.json` → *Run*. The Cucumber.js plugin's own run configurations ("Run Feature")
@@ -74,7 +74,7 @@ You can't put a breakpoint on a line of a `.feature` file; put it in the **step 
 2. *Run → Edit Configurations → + → Node.js*:
    - *Working directory*: the `tests/module-tests` folder
    - *JavaScript file*: `../../node_modules/@playwright/test/cli.js` (the root `node_modules`)
-   - *Application parameters*: `test --grep "Add a customer through the form" --workers=1 --headed --timeout=0`
+   - *Application parameters*: `test --grep "Add an item through the form" --workers=1 --headed --timeout=0`
    - *Environment variables*: `TEST_ENV=dev-z` (and `PWDEBUG=1` to open the Playwright Inspector as well)
    - *Before launch*: *Run npm script* `bdd:gen` (root `package.json`)
 3. Click **Debug**. The run stops at your breakpoints in the `.ts` step files, page objects and API clients; the

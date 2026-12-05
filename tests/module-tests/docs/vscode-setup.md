@@ -122,7 +122,7 @@ clients. You can't put one on a line of a `.feature` file.
 
 1. Set a breakpoint (click left of the line number).
 2. *Run and Debug* view (`Ctrl+Shift+D`) → choose **Debug scenarios (grep)** → `F5`.
-3. Type the scenario name or a tag (for example `Add a customer through the form`, or `@smoke`).
+3. Type the scenario name or a tag (for example `Add an item through the form`, or `@smoke`).
 
 The configuration (`.vscode/launch.json`) runs `bdd:gen` first, then Playwright with `--workers=1 --headed
 --timeout=0`: one scenario at a time, the browser visible, and no timeout while you wait at a breakpoint. The

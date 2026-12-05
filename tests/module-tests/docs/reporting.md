@@ -43,13 +43,13 @@ sequenceDiagram
     loop each step
         BS->>R: attach "Data table" (csv) or "Doc string", if the step has one
         St->>St: runs (GUI, API)
-        St->>R: apiLog: "Request: POST /customers", "Response: 201 POST /customers" per API call
+        St->>R: apiLog: "Request: POST /items", "Response: 201 POST /items" per API call
         AS->>AS: screenshot of the current window (SCREENSHOT_EVERY_STEP, GUI only)
         AS->>R: attach "<step title>" jpeg
     end
     Note over F: scenario done, pass or fail
     F->>R: windows: "failure screenshot" (full page, current window), if failed
-    F->>R: customersApi / cleanup: "clean-up failures", if any
+    F->>R: itemsApi / cleanup: "clean-up failures", if any
     PW->>R: trace.zip + video, if failed (retain-on-failure)
     R->>R: list · html · allure · extent · summary · healing
     R->>R: PublishReporter, last: Allure Docker Service, JFrog (pipeline only)
@@ -77,7 +77,7 @@ a Dashboard, the Tests, Tags (Extent's categories) and Environment (its system i
 | each Gherkin step | status, text, duration; its start time on hovering the duration |
 | the step's data table | a table under the step |
 | the step's doc string | its text, open under the step |
-| the step's API calls | `Request: POST /customers` and `Response: 201 POST /customers`, collapsed: method, URL, headers (secrets as `***`), body |
+| the step's API calls | `Request: POST /items` and `Response: 201 POST /items`, collapsed: method, URL, headers (secrets as `***`), body |
 | the screenshot after the step | a camera icon on the step's line: click it for the full-size screenshot, click again or press Esc to close |
 | a failed step | its error, and its stack trace collapsed under it |
 | the failure screenshot | a camera icon under Screenshots |
@@ -99,11 +99,11 @@ details (levels, placeholders, names, settings, examples) are in [logging.md](lo
 
 ```ts
 import { Logger } from '../core/log';
-const log = Logger.of(__filename);                // in CustomersApi.ts: the logger "CustomersApi"
+const log = Logger.of(__filename);                // in ItemsApi.ts: the logger "ItemsApi"
 
-log.info('Created customer {} ({})', customer.id, customer.name);
-log.warn('Customer {} has no email', id);
-log.error('Could not delete customer {}', id, error);   // an Error last: its stack is printed
+log.info('Created item {} ({})', item.id, item.name);
+log.warn('Item {} has no email', id);
+log.error('Could not delete item {}', id, error);   // an Error last: its stack is printed
 log.debug('Response body: {}', body);                   // only with LOG_LEVEL=debug
 ```
 
@@ -111,7 +111,7 @@ log.debug('Response body: {}', body);                   // only with LOG_LEVEL=d
 file, so the name is never mistyped and follows a rename. TypeScript has no annotation that adds a variable, so this
 line stays. A name of your own still works: `Logger.of('Scenario')`.
 
-A line: `17:32:42.287 [worker-3] INFO  ApiLog - POST http://127.0.0.1:8000/customers -> 201`. The worker tells
+A line: `17:32:42.287 [worker-3] INFO  ApiLog - POST http://127.0.0.1:8000/items -> 201`. The worker tells
 parallel scenarios apart. Every line goes to `reports/logs/run.log`, to the report of the scenario that wrote it
 (the `log` attachment in Allure, Playwright HTML and Extent), and to the console unless
 `LOG_TO_CONSOLE=false`. `LOG_LEVEL` (`debug`, `info`, `warn`, `error`) drops lines below it.
@@ -129,7 +129,7 @@ the start and result of each scenario with its error (`Scenario`).
 | a screenshot after each step (JPEG), named by the step, in the step | `SCREENSHOT_EVERY_STEP=true` and the scenario has a page open | `AfterStep` hook in `fixtures/test.ts` |
 | `log`: the scenario's log lines | always, when it logged anything | `scenarioLog` fixture (automatic) |
 | `failure screenshot` (full page) | failed, and a page was opened | `windows` fixture tear-down |
-| `clean-up failures` | a clean-up action or a delete failed | `cleanup` and `customersApi` tear-downs |
+| `clean-up failures` | a clean-up action or a delete failed | `cleanup` and `itemsApi` tear-downs |
 | trace | failed (`trace: 'retain-on-failure'`) | Playwright |
 | video | failed (`VIDEO=retain-on-failure`, kt-1); none in dev-z (`VIDEO=off` in `env/dev-z.env`: no ffmpeg download needed) | Playwright |
 
@@ -142,7 +142,7 @@ API scenarios get no screenshots: the hook asks for `ui`, which stays empty with
 `AllureReportLogFilter` ("Request: ..." and "Response: ..."):
 
 ```text
-POST https://be-module01.../customers          200 OK
+POST https://be-module01.../items          200 OK
 Content-Type: application/json                 Content-Type: application/json
 Authorization: ***                             Set-Cookie: ***
 

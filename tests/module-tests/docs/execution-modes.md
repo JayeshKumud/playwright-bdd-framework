@@ -75,8 +75,8 @@ clash with each other @Sequential:<group> instead, so they run beside the rest (
 Set `SUITES` to the suites that should run, all at the same time:
 
 ```bash
-SUITES=@CustomerSuite,@PriceSuite npm run bdd:test                 # bash
-$env:SUITES='@CustomerSuite,@PriceSuite'; npm run bdd:test         # PowerShell
+SUITES=@ItemSuite,@PriceSuite npm run bdd:test                 # bash
+$env:SUITES='@ItemSuite,@PriceSuite'; npm run bdd:test         # PowerShell
 ```
 
 | Setting | Effect |
@@ -87,7 +87,7 @@ $env:SUITES='@CustomerSuite,@PriceSuite'; npm run bdd:test         # PowerShell
 The suite **wins over** `@Parallel` / `@Sequential` / `EXECUTION_MODE`, which are not used in suite mode. A scenario in
 two suites runs in the first one only. The reports show the suite as the project of each scenario.
 
-Today's suites: `@CustomerSuite` (customers API, generic API, page, journeys, request templates) and
+Today's suites: `@ItemSuite` (items API, generic API, page, journeys, request templates) and
 `@PriceSuite` (the windows and grid features, zone id). Move a feature to another suite by
 changing its tag; a new suite is just a new tag in `SUITES`.
 
@@ -98,7 +98,7 @@ In a pipeline, set `SUITES` in the job's environment, for example in GitHub Acti
   working-directory: tests
   env:
     TEST_ENV: kt-1
-    SUITES: '@CustomerSuite,@PriceSuite'
+    SUITES: '@ItemSuite,@PriceSuite'
     SUITE_WORKERS: '2'
 ```
 
@@ -110,7 +110,7 @@ scripts use `--grep`:
 ```bash
 npm run bdd:test:api                                      # @api scenarios: @Parallel ones first, then @Sequential ones
 npm run bdd:test -- --grep "zone"                         # by name
-SUITES=@CustomerSuite npm run bdd:test -- --grep @smoke   # the smoke scenarios of one suite
+SUITES=@ItemSuite npm run bdd:test -- --grep @smoke   # the smoke scenarios of one suite
 ```
 
 Two things to know:

@@ -39,9 +39,9 @@ flowchart TB
 
     subgraph Fw["Framework (src/)"]
         CORE["core/<br/>ScenarioState · Keys · Cleanup · unique"]
-        PG["pages/<br/>CustomersPage · PricePage · WindowNavigator<br/>ui/: PageElements · GridLibrary"]
+        PG["pages/<br/>ItemsPage · PricePage · WindowNavigator<br/>ui/: PageElements · GridLibrary"]
         LOC["pages/locators/*.json"]
-        API["api/<br/>CustomersApi · ApiLog"]
+        API["api/<br/>ItemsApi · ApiLog"]
         ENV["config/env.ts"]
     end
 
@@ -96,21 +96,21 @@ classDiagram
         +add(name, run)
         +runAll() string[]
     }
-    class CustomersApi {
-        +create(input) Customer
+    class ItemsApi {
+        +create(input) Item
         +createResponse(input) APIResponse
-        +get(id) Customer
-        +update(id, input) Customer
+        +get(id) Item
+        +update(id, input) Item
         +track(id)
         +deleteTracked() string[]
     }
     class ApiLog {
         +record(method, response)
     }
-    class CustomersPage {
+    class ItemsPage {
         +open()
         +search(name)
-        +addCustomer(name, email)
+        +addItem(name, email)
         +grid() GridLibrary
     }
     class PageElements {
@@ -129,9 +129,9 @@ classDiagram
         +current Page
     }
     ScenarioState --> DataKey : keyed by
-    CustomersApi --> ApiLog : records calls
-    CustomersPage --> PageElements
-    CustomersPage --> GridLibrary
+    ItemsApi --> ApiLog : records calls
+    ItemsPage --> PageElements
+    ItemsPage --> GridLibrary
     GridLibrary --> PageElements
 ```
 
@@ -165,7 +165,7 @@ sequenceDiagram
             W->>R: AfterStep: screenshot of the current window
         end
         W->>FX: After hooks, then fixture tear-downs (newest first)
-        FX->>A: delete tracked customers, run cleanup actions
+        FX->>A: delete tracked items, run cleanup actions
         FX->>R: failure screenshot, clean-up failures
         W->>R: trace + video if failed
         opt failed and retries left
@@ -190,7 +190,7 @@ sequenceDiagram
 5. **Steps.** Steps call page objects and API clients, and store what later steps need in
    `data`. After each step the `AfterStep` hook screenshots the current window, if a page is open.
 6. **After.** `After` hooks run. Then the fixtures are torn down, newest first and never before what they depend
-   on: the failure screenshot is taken while the page is open, customers are deleted while the context still has
+   on: the failure screenshot is taken while the page is open, items are deleted while the context still has
    the session, then the context closes and Playwright keeps the trace and video if the scenario failed.
 7. **Retry.** A failed scenario with retries left runs again in a new worker, with new fixtures.
 8. **Reporting.** The reporters receive every step, attachment and result as the run goes, and write their
@@ -200,11 +200,11 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-    S1["Given a customer named 'Ada Lovelace' exists"] --> API1["customersApi.create → POST /customers"]
-    API1 --> K["data: Keys.CUSTOMER<br/>Ada Lovelace 3f9c2a1b, id 17"]
-    API1 -.tracked.-> CL["customersApi tear-down:<br/>DELETE /customers/17"]
-    K --> S2["When I search the customers page for that customer"] --> PG["pages.customers().search → browser"]
-    K --> S3["Then the results show only that customer ..."] --> GR["GridLibrary.columnValues / cell"]
+    S1["Given an item named 'Ada Lovelace' exists"] --> API1["itemsApi.create → POST /items"]
+    API1 --> K["data: Keys.ITEM<br/>Ada Lovelace 3f9c2a1b, id 17"]
+    API1 -.tracked.-> CL["itemsApi tear-down:<br/>DELETE /items/17"]
+    K --> S2["When I search the items page for that item"] --> PG["pages.items().search → browser"]
+    K --> S3["Then the results show only that item ..."] --> GR["GridLibrary.columnValues / cell"]
 ```
 
 The API call and the page use the same browser context, so if the app needed a login, one login would cover both.

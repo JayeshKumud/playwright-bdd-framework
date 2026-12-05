@@ -6,10 +6,10 @@ step, and clean up after the scenario. All of them are defined in one file,
 [src/fixtures/test.ts](../src/fixtures/test.ts).
 
 ```ts
-When('I search the customers page for that customer', async ({ pages, data }) => {
+When('I search the items page for that item', async ({ pages, data }) => {
   //                                                         ^ fixtures this step needs
-  await pages.customers().open();
-  await pages.customers().search(data.get(Keys.CUSTOMER).name);
+  await pages.items().open();
+  await pages.items().search(data.get(Keys.ITEM).name);
 });
 ```
 
@@ -43,9 +43,9 @@ this `test`, so every step can use these fixtures with full type checking. Steps
   is why an API-only scenario never opens a page: no step asks for `page`.
 - **One instance per scenario.** Every step of the scenario that asks for `data` gets the same `ScenarioState`.
   The next scenario gets a new one. (Worker-scoped fixtures, below, are the exception.)
-- **Dependencies first.** If `customersApi` needs `context`, `context` is created first.
-- **Torn down in reverse.** A fixture is torn down **before** the fixtures it depends on. `customersApi` deletes
-  its customers while `context` (and its session cookies) is still open; `windows` takes its failure screenshot
+- **Dependencies first.** If `itemsApi` needs `context`, `context` is created first.
+- **Torn down in reverse.** A fixture is torn down **before** the fixtures it depends on. `itemsApi` deletes
+  its items while `context` (and its session cookies) is still open; `windows` takes its failure screenshot
   before `page` is closed.
 - **Tear-down always runs**, pass or fail, and a failing tear-down is reported as an error of the scenario.
 
@@ -61,9 +61,9 @@ this `test`, so every step can use these fixtures with full type checking. Steps
 | `page` | Playwright `Page` (overridden) | Playwright's `page`, `ui` | registers the page as `ui.current` | Playwright closes it |
 | `windows` | [`WindowNavigator`](../src/pages/shared/WindowNavigator.ts) | `page`, `pages`, `ui` | first window = `page`; `windows.current()` = the home page until a switch | on failure: full-page screenshot of the **current** window, as `failure screenshot` |
 | `healer` | [`Healer`](../src/healing/Healer.ts) | `page` | registered for the scenario's browser context, so every page object on any window heals through it | attaches `self-healing` / `self-healing.json` when something healed, and `element lookups` when the scenario failed ([healing.md](healing.md)) |
-| `pages` | [`Pages`](../src/pages/Pages.ts) | `page`, `healer` | no page object yet: each is created on first use by its `PageComponentFactory` (`pages.customers()`, `pages.price()`) | — |
+| `pages` | [`Pages`](../src/pages/Pages.ts) | `page`, `healer` | no page object yet: each is created on first use by its `PageComponentFactory` (`pages.items()`, `pages.price()`) | — |
 | `apiLog` | [`ApiLog`](../src/api/ApiLog.ts) | — | a log that attaches each call's request and response to the current step | nothing |
-| `customersApi` | [`CustomersApi`](../src/api/CustomersApi.ts) | `context`, `apiLog` | client on `context.request` | deletes every tracked customer, newest first; attaches failures |
+| `itemsApi` | `ItemsApi` | `context`, `apiLog` | client on `context.request` | deletes every tracked item, newest first; attaches failures |
 
 Playwright's own fixtures are available too: `page`, `context`, `browser`, `request`, `browserName`, and
 playwright-bdd's `$testInfo`, `$step`, `$tags` in hooks.
@@ -98,12 +98,12 @@ is overridden so that the first window registers itself in `ui` as soon as anyth
 
 ## The tear-down order of a mixed scenario
 
-For `features/e2e/customer_journey.feature` ("A customer created through the API appears on the page"):
+For `features/e2e/item_journey.feature` ("An item created through the API appears on the page"):
 
 ```
-Given a customer named "Ada Lovelace" exists        → sets up context, apiLog, customersApi, then data
-When I search the customers page for that customer → sets up ui, page, healer, pages, windows
-Then the results show only that customer ...       → (all already there)
+Given an item named "Ada Lovelace" exists        → sets up context, apiLog, itemsApi, then data
+When I search the items page for that item → sets up ui, page, healer, pages, windows
+Then the results show only that item ...       → (all already there)
 
 After hooks have run
 
@@ -112,12 +112,12 @@ Tear-down, newest first, and never before the fixtures that depend on it:
   pages                                               (nothing)
   page          → closed
   data          (nothing)
-  customersApi  → DELETE /customers/<id>  (context still open: same session)
+  itemsApi  → DELETE /items/<id>  (context still open: same session)
   apiLog                                              (nothing: each call was attached in its step)
   context       → closed (trace and video saved if failed)
 ```
 
-The exact order between fixtures that do not depend on each other (`data` and `customersApi` here) follows
+The exact order between fixtures that do not depend on each other (`data` and `itemsApi` here) follows
 the order they were set up in. Only rely on the dependency rule: a fixture's tear-down runs while everything
 it was built from is still open.
 
@@ -142,7 +142,7 @@ ordersApi: async ({ context, apiLog }, use, testInfo) => {
 
 ## What not to do
 
-- **No module-level variables for scenario data** (`let lastCustomer;` at the top of a steps file). A worker
+- **No module-level variables for scenario data** (`let lastItem;` at the top of a steps file). A worker
   runs many scenarios one after another, so the value leaks into the next scenario. Use `data`.
 - **No `new ScenarioState()` or `new Cleanup()` in steps.** You get a private, empty object that no other step
   sees and nobody cleans up. Ask for the fixture.

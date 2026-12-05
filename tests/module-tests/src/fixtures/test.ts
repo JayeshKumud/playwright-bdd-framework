@@ -37,7 +37,7 @@ type TestFixtures = {
     windows: WindowNavigator;
     /** The scenario's page objects, the same as agentic-qa-java's Pages: `pages.customers()`, `pages.price()`. */
     pages: Pages;
-    /** The API calls of the scenario, attached to the report when it fails. */
+    /** Sends and records the scenario's API calls: each request and response is attached to the step that made it. */
     apiLog: ApiLog;
     /** Any REST API, without a class of its own (api/ApiClient.ts); deletes what it registered after the scenario. */
     api: ApiClient;

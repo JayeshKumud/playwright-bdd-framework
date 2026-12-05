@@ -23,8 +23,8 @@ What makes `TestSession` useful, **one object per scenario, given to every step 
 fixture is. If you want "the session" in one word, it is `data`:
 
 ```ts
-Given('a customer named {string} exists', async ({ customersApi, data }, name: string) => {
-  data.put(Keys.CUSTOMER, await customersApi.create({ ... }));
+Given('an item named {string} exists', async ({ itemsApi, data }, name: string) => {
+  data.put(Keys.ITEM, await itemsApi.create({ ... }));
 });
 ```
 
@@ -38,7 +38,7 @@ the constructor and creates `TestSession`, `ServiceCleanup`, ... first, caching 
 Here there are no step classes. A step is a function, and its **first parameter** is an object of fixtures:
 
 ```ts
-When('I search the customers page for that customer', async ({ pages, data }) => { ... });
+When('I search the items page for that item', async ({ pages, data }) => { ... });
 ```
 
 Before calling it, Playwright:
@@ -46,31 +46,32 @@ Before calling it, Playwright:
 1. Reads which names the function destructures: `pages` and `data`. (This is why the first parameter
    must be written as `{ ... }`, not as `(fixtures) =>`.)
 2. For each name, returns the instance already made in this scenario, or creates it.
-3. To create `pages`, it needs `windows` (from the fixture's own `({ windows }, use)`), which needs
-   `page` and `ui`, which needs Playwright's `page`, which needs `context`, which needs `browser`. It creates
-   them in that order, from the bottom up.
+3. To create `pages`, it needs `page` and `healer` (from the fixture's own `({ page, healer }, use)`); `page`
+   needs `ui` and Playwright's `page`, which needs `context`, which needs `browser`. It creates them in that
+   order, from the bottom up.
 4. Calls the step with the instances.
 
 ```
 Scenario starts
 │
-├─ step "a customer named {string} exists" asks for { customersApi, data }
-│    ├─ customersApi needs { context, apiLog }
+├─ step "an item named {string} exists" asks for { itemsApi, data }
+│    ├─ itemsApi needs { context, apiLog }
 │    │    ├─ context  → browser (worker, already running) → new context      ← created
-│    │    ├─ apiLog   → new ApiLog()                                          ← created
-│    │    └─ new CustomersApi(context.request, apiLog)                        ← created
+│    │    ├─ apiLog   → new ApiLog(attach to the current step)                ← created
+│    │    └─ new ItemsApi(context.request, apiLog)                        ← created
 │    └─ data → new ScenarioState()                                             ← created
 │
-├─ step "I search the customers page for that customer" asks for { pages, data }
-│    ├─ pages needs { windows } → needs { page, ui }
-│    │    ├─ ui   → new UiState()                                             ← created
-│    │    ├─ page → context.newPage() (context reused), ui.current = page     ← created
-│    │    ├─ windows → new WindowNavigator(page, ui)                          ← created
-│    │    └─ new Pages(windows); pages.customers() → new CustomersPage(first) ← created
+├─ step "I search the items page for that item" asks for { pages, data }
+│    ├─ pages needs { page, healer }
+│    │    ├─ ui     → new UiState()                                           ← created
+│    │    ├─ page   → context.newPage() (context reused), ui.current = page   ← created
+│    │    ├─ healer → new Healer() on the page's context                      ← created
+│    │    └─ new Pages(page); pages.items() → new ItemsPage(page)             ← created
+│    │       (windows → new WindowNavigator(page, pages, ui) only when a step asks for it)
 │    └─ data → already created in this scenario                               ← reused
 │
 ├─ After hooks
-├─ tear-downs, newest first (screenshot if failed, delete customers, close context)
+├─ tear-downs, newest first (screenshot if failed, delete items, close context)
 │
 Scenario ends → every per-scenario fixture is gone
 ```
@@ -91,7 +92,7 @@ Scenario ends → every per-scenario fixture is gone
 Yes, two:
 
 - **Fixture tear-down** for clean-up that belongs to one object. The framework uses this for the failure
-  screenshot (`windows`), deleting customers (`customersApi`), clean-up actions (`cleanup`) and the API log
+  screenshot (`windows`), deleting items (`itemsApi`), clean-up actions (`cleanup`) and the API log
   (`apiLog`).
 - **Hooks**: `Before`, `After`, `BeforeStep`, `AfterStep` (exported from `fixtures/test.ts`), and `BeforeAll` /
   `AfterAll` (from `createBdd`, not exported yet). The framework uses one: the `AfterStep` screenshot.
@@ -108,20 +109,20 @@ Through the `data` fixture, with keys from `core/keys.ts`. Every step of the sce
 the same `ScenarioState`:
 
 ```gherkin
-Given a customer named "Ada Lovelace" exists                       # steps/api/customers.steps.ts
-When I search the customers page for that customer                 # steps/ui/customers.steps.ts
-Then the results show only that customer with status "active"      # steps/ui/customers.steps.ts
+Given an item named "Ada Lovelace" exists                       # steps/api/items.steps.ts
+When I search the items page for that item                 # steps/ui/items.steps.ts
+Then the results show only that item with status "active"      # steps/ui/items.steps.ts
 ```
 
 ```ts
-data.put(Keys.CUSTOMER, customer);               // API step
-const customer = data.get(Keys.CUSTOMER);        // GUI step: a Customer, no cast
+data.put(Keys.ITEM, item);               // API step
+const item = data.get(Keys.ITEM);        // GUI step: an Item, no cast
 ```
 
 Other ways objects are shared:
 
-- **Any fixture** is shared by all steps of the scenario: both API and GUI steps that ask for `customersApi` get
-  the same client, so every customer either of them tracks is deleted at the end.
+- **Any fixture** is shared by all steps of the scenario: both API and GUI steps that ask for `itemsApi` get
+  the same client, so every item either of them tracks is deleted at the end.
 - **Within one step file**, don't use module-level variables: a worker runs many scenarios, so the value leaks
   into the next one.
 
@@ -141,7 +142,7 @@ Here every step receives its fixtures as arguments, so it passes what a helper n
 export function scenarioName(data: ScenarioState, name: string): string { ... }
 
 // step
-await customersApi.create({ name: scenarioName(data, name), email: uniqueEmail() });
+await itemsApi.create({ name: scenarioName(data, name), email: uniqueEmail() });
 ```
 
 This also avoids the trouble `current()` has: it can't be called outside a scenario or on another thread by
@@ -167,15 +168,15 @@ scenarios:
 
 ## Q7. Why does an API-only scenario not open a browser page?
 
-Because nothing asks for `page`. `customersApi` needs `context` (for `context.request`), so a browser context is
+Because nothing asks for `page`. `itemsApi` needs `context` (for `context.request`), so a browser context is
 created, but a context without a page renders nothing. A scenario that asks for neither (only `data`, say) creates
 no context at all. The `AfterStep` hook asks for `ui`, not `page`, for the same reason.
 
 ---
 
-## Q8. If I have a new API endpoint, do I need a new class like `CustomersApi`?
+## Q8. If I have a new API endpoint, do I need a new class like `ItemsApi`?
 
-**An endpoint of the customers service:** no, add a method to `CustomersApi`, plus a `...Response` variant if a
+**An endpoint of the items service:** no, add a method to `ItemsApi`, plus a `...Response` variant if a
 step will check its status.
 
 **A new service:** yes, one client class per service, and a fixture for it. See [api.md](api.md#adding-a-service).
@@ -202,4 +203,4 @@ fixtures are injected by name, a step that still writes `{ data }` would then fa
 the names against the fixture types.
 
 playwright-bdd also supports a Cucumber-style `this` world (`createBdd(test, { worldFixture: 'world' })`), if
-you prefer `this.customer` over `data.get(Keys.CUSTOMER)`. This framework uses typed keys instead.
+you prefer `this.item` over `data.get(Keys.ITEM)`. This framework uses typed keys instead.

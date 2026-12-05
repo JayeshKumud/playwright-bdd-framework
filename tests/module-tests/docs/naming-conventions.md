@@ -12,19 +12,19 @@ constants).
 | folders | `lowercase`, kebab-case for two words | `src/pages/fe-module/`, `features/api/` |
 | a file named after its class or object | `PascalCase.ts` | `LoginPage.ts`, `GridLibrary.ts`, `Window.ts` |
 | a file of functions or settings | `lowercase.ts` | `urls.ts`, `env.ts`, `unique.ts` |
-| step definitions | `<area>.steps.ts`, kebab-case | `customers.steps.ts`, `test-data.steps.ts` |
+| step definitions | `<area>.steps.ts`, kebab-case | `items.steps.ts`, `test-data.steps.ts` |
 | unit tests | `<File>.test.ts`, next to the file | `Healer.test.ts` |
-| JSON data | `kebab-case.json` | `login.json`, `create-customer.json` |
+| JSON data | `kebab-case.json` | `login.json`, `create-item.json` |
 | feature files | `kebab-case.feature` (new files) | `module-pages.feature` |
-| classes, interfaces, types | `PascalCase` | `LoginPage`, `RowMatch`, `PageGrid` |
+| classes, interfaces, types | `PascalCase` | `LoginPage`, `RowMatch`, `GridLibrary` |
 | functions, methods, variables | `camelCase` | `getUrl`, `verifyDisplayed`, `moduleName` |
 | constants | `UPPER_SNAKE_CASE` | `BASE_MODULE`, `LoginPage.TITLE` |
 | locator names | `camelCase`, element type last | `signInButton`, `searchInput` |
-| placeholders in selectors | `UPPER_SNAKE_CASE` | `{ OPTION: 'Price Booking' }` |
+| placeholders in selectors | `UPPER_SNAKE_CASE` | `{ OPTION: 'Price Item' }` |
 | settings (env files) | `UPPER_SNAKE_CASE`, unit last | `ACTION_TIMEOUT_MS`, `BASE_DOMAIN` |
 | module keys | `FE_` / `BE_` + `UPPER_SNAKE_CASE` | `FE_MODULE01`, `BE_MODULE02` |
-| tags | see [Tags](#tags) | `@smoke`, `@Parallel`, `@CustomerSuite`, `@PRGBATR-1007` |
-| saved scenario variables | `camelCase` | `"customerId"` |
+| tags | see [Tags](#tags) | `@smoke`, `@Parallel`, `@ItemSuite`, `@PRGBATR-1007` |
+| saved scenario variables | `camelCase` | `"itemId"` |
 
 ## Folders
 
@@ -54,7 +54,7 @@ rather than `src/pages/module01/`.
 | unit tests of a file | `<File>.test.ts`, in the same folder | `Healer.test.ts`, `HealingScorer.test.ts` |
 | Playwright configuration | `playwright.config.ts`, `playwright.<purpose>.config.ts` | `playwright.unit.config.ts` |
 
-One class per file, as in Java. A page object ends in `Page` (`LoginPage`), an API client in `Api` (`CustomersApi`),
+One class per file, as in Java. A page object ends in `Page` (`LoginPage`), an API client in `Api` (`ItemsApi`),
 and a class that works across pages says what it is (`GridLibrary`, `WindowNavigator`, `PageElements`).
 
 The unit tests run with `playwright.unit.config.ts`, which takes every `src/**/*.test.ts`: never end a file that is not
@@ -64,10 +64,10 @@ a test like that.
 
 | Kind of file | Name | Examples |
 |---|---|---|
-| locator file of a page | `<page>.json`, the page object's name without `Page`, lowercase | `login.json` (LoginPage), `customers.json` (CustomersPage) |
-| locator file of a grid | `grid.<kind>.json` | `grid.ag-grid.json`, `grid.customers-table.json` |
+| locator file of a page | `<page>.json`, the page object's name without `Page`, lowercase | `login.json` (LoginPage), `items.json` (ItemsPage) |
+| locator file of a grid | `grid.<kind>.json` | `grid.ag-grid.json`, `grid.items-table.json` |
 | locator file of a module's page | `<module>.<page>.json` | `module01.home.json` |
-| request template | `<verb>-<resource>.json`, kebab-case | `create-customer.json`, `update-customer.json` |
+| request template | `<verb>-<resource>.json`, kebab-case | `create-item.json`, `update-item.json` |
 | tool configuration | the tool's own name | `tsconfig.json`, `.prettierrc.json`, `.vscode/settings.json` |
 
 Locator files all stay in `src/pages/locators/`, and each name must be unique: the self-healing baseline keys every
@@ -76,8 +76,8 @@ fingerprints. Renaming a locator file renames those keys too, so the baseline ha
 
 ### Features
 
-New feature files are kebab-case, named after what they test: `module-pages.feature`, `customer-journey.feature`.
-The existing ones are snake_case (`customers_api.feature`); see [Known exceptions](#known-exceptions).
+New feature files are kebab-case, named after what they test: `module-pages.feature`, `item-journey.feature`.
+The existing ones are snake_case (`items_api.feature`); see [Known exceptions](#known-exceptions).
 
 ### Env files
 
@@ -93,8 +93,8 @@ The existing ones are snake_case (`customers_api.feature`); see [Known exception
 | variable, parameter, property | `camelCase` | `moduleName`, `targetHeader` | |
 | boolean | `camelCase`, reads as a yes/no | `hasUrl`, `isClosed`, `realApp`, `enabled` | `is` / `has` / `can` for functions |
 | constant (module-level or `static readonly`) | `UPPER_SNAKE_CASE` | `BASE_MODULE`, `DEV_ENVIRONMENT`, `LoginPage.TITLE` | |
-| enum | `PascalCase` enum, `UPPER_SNAKE_CASE` members | `Window.PRICE_BOOKING` | like a Java enum |
-| object of constants used like an enum (values that are not text) | `PascalCase` object, `UPPER_SNAKE_CASE` members | `Keys.CUSTOMER` | |
+| enum | `PascalCase` enum, `UPPER_SNAKE_CASE` members | `Window.PRICE_ITEM` | like a Java enum |
+| object of constants used like an enum (values that are not text) | `PascalCase` object, `UPPER_SNAKE_CASE` members | `Keys.ITEM` | |
 | private member | `camelCase`, no `_` prefix | `private readonly el` | `private` is enough |
 
 Names are whole words (`moduleName`, not `modNm`); well-known short forms are fine (`url`, `api`, `id`, `el` for a
@@ -107,13 +107,13 @@ page object's elements).
 | `open()` | goes to the page, then `verifyDisplayed()` | the page object |
 | `verifyDisplayed()` | checks the page is shown (title, a key element) | the page object |
 | `verify<Something>()` | checks something on the page, failing if not so | the page object |
-| a user action: `signIn`, `search`, `selectRole`, `addCustomer` | what a user does, named as the user would say it | the page object, or the page it leads to (`signIn` returns `HomePage`) |
+| a user action: `signIn`, `search`, `selectRole`, `addItem` | what a user does, named as the user would say it | the page object, or the page it leads to (`signIn` returns `HomePage`) |
 | an element: `helpButton()`, `rows()`, `invalidLoginError()` | the element, for a step to check or act on | a `Locator` |
 | `elements()` | the page's `PageElements` | `PageElements` |
 
 ### Steps
 
-Step files are named after the area (`customers.steps.ts`); the step text reads as a sentence, with the values in
+Step files are named after the area (`items.steps.ts`); the step text reads as a sentence, with the values in
 double quotes:
 
 | Kind | Starts with | Example |
@@ -133,10 +133,10 @@ Locator names in a locator file are `camelCase`, with the element's type last, s
 | dropdown and its options | `filterDropdownInput`, `dropdownOption` | |
 | message | `invalidLoginError`, `noResults` | |
 | row, cell, list | `rows`, `headerCell`, `dropdownList` | |
-| a container of a grid | `bookingsGrid` | |
+| a container of a grid | `itemsGrid` | |
 
 Placeholders inside a selector are `UPPER_SNAKE_CASE` words that say what they hold (`OPTION`, `ROLE`, `HEADER`,
-`TEXT`), and `get()` gets the same names: `el.get('dropdownOption', { OPTION: 'Price Booking' })`. Keys starting
+`TEXT`), and `get()` gets the same names: `el.get('dropdownOption', { OPTION: 'Price Item' })`. Keys starting
 with `_` are comments (`_comment`).
 
 ## Settings and module keys
@@ -160,8 +160,8 @@ with `_` are comments (`_comment`).
 | `Feature:` | what is tested, as a title | `Feature: Pages of the front-end modules` |
 | `Scenario:` | what happens, as a sentence; unique in its feature | `Scenario: The login page of FE_MODULE is displayed` |
 | `Scenario Outline:` | the same, with its `<column>` names | `Scenario Outline: The page of <module> is displayed` |
-| `Examples:` columns | `camelCase` or one lowercase word | `module`, `customerName` |
-| saved variables | `camelCase` | `When I save the response field "id" as "customerId"` |
+| `Examples:` columns | `camelCase` or one lowercase word | `module`, `itemName` |
+| saved variables | `camelCase` | `When I save the response field "id" as "itemId"` |
 
 ### Tags
 
@@ -169,7 +169,7 @@ with `_` are comments (`_comment`).
 |---|---|---|---|
 | test type and area | `lowercase` | `@api`, `@ui`, `@e2e`, `@windows`, `@smoke`, `@login`, `@modules`, `@backend`, `@klm` | select scenarios (`--grep @smoke`), skip hooks ([running-tests.md](running-tests.md)) |
 | execution mode | exactly `@Parallel`, `@Sequential`, `@Sequential:<Group>` | `@Sequential:Session` | read by the framework, so the spelling must be exact ([execution-modes.md](execution-modes.md)) |
-| suite | `PascalCase`, ending in `Suite` | `@CustomerSuite`, `@PriceSuite` | `SUITES=@CustomerSuite,...` |
+| suite | `PascalCase`, ending in `Suite` | `@ItemSuite`, `@PriceSuite` | `SUITES=@ItemSuite,...` |
 | ticket | the ticket id as the tracker writes it | `@PRGBATR-1007` | links the scenario to its ticket |
 
 A misspelt execution tag (`@Sequencial`, `@Parallal`) is an ordinary tag, so the feature silently runs in the default
@@ -187,7 +187,7 @@ touches every place that uses the name):
 
 | Name | Rule | Would be | Touches |
 |---|---|---|---|
-| feature files in snake_case (`customers_api.feature`, ...) | [Features](#features) | `customers-api.feature` | the paths in reports and `.features-gen/` |
+| feature files in snake_case (`items_api.feature`, ...) | [Features](#features) | `items-api.feature` | the paths in reports and `.features-gen/` |
 | locator `btnLogOut` (home.json) | [Locators](#locators) | `logOutButton` | home.json only: no code uses it |
 | locators `notiTableRow...` (home.json) | [Code](#code): whole words | `notificationRow...` | home.json, HomePage, their self-healing fingerprints |
 | placeholders `MYNAME`, `MYROW` (home.json) | [Locators](#locators) | `NAME`, `ROW` | home.json and HomePage |

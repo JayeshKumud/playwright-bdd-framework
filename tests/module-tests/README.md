@@ -53,7 +53,7 @@ The examples test the sample app (`sample-target-app`, FastAPI) on `http://127.0
 | `npm run bdd:open` | Playwright UI mode (`playwright test --ui`): pick, run and watch scenarios; run it again after changing a `.feature` file |
 | `npm run bdd:test:healing` | the self-healing scenarios |
 | `npm run bdd:test:unit` | unit tests of the framework (healing engine), no app needed |
-| `SUITES=@CustomerSuite,@PriceSuite npm run bdd:test` | suites at the same time, for pipelines ([execution-modes.md](docs/execution-modes.md)) |
+| `SUITES=@ItemSuite,@PriceSuite npm run bdd:test` | suites at the same time, for pipelines ([execution-modes.md](docs/execution-modes.md)) |
 | `npm run bdd:typecheck` | TypeScript check of the whole framework |
 | `npm run bdd:format` / `bdd:format:check` | format the code with Prettier (4 spaces, 120 columns, like the Java framework), or check it; IDEs format on save ([code-formatting.md](docs/code-formatting.md)) |
 | `npm run bdd:allure:generate` then `bdd:allure:open` | static Allure report in `reports/allure` |
@@ -80,7 +80,7 @@ tests/module-tests/
 │   │   ├── shared/               SharedElements, CommonActions, WindowNavigator
 │   │   └── locators/*.json       selectors, one file per page or grid
 │   ├── ui/                       PageElements (locator files), GridLibrary: the building blocks of pages
-│   ├── api/                      API clients (CustomersApi) and the scenario's API log
+│   ├── api/                      API clients (ItemsApi) and the scenario's API log
 │   ├── healing/                  self-healing locators: Healer, fingerprints, scoring (docs/healing.md)
 │   ├── reporting/                Extent-style report, run summary, healing report (Playwright reporters)
 │   ├── core/                     ScenarioState + typed keys, Cleanup, unique names, ${variables}
@@ -100,27 +100,27 @@ Generated, never edited and never committed: `.features-gen/` (tests made from t
 Steps ask for **fixtures** by name, and each scenario gets fresh instances of them:
 
 ```ts
-When('I search the customers page for that customer', async ({ pages, data }) => {
-  await pages.customers().open();
-  await pages.customers().search(data.get(Keys.CUSTOMER).name);
+When('I search the items page for that item', async ({ pages, data }) => {
+  await pages.items().open();
+  await pages.items().search(data.get(Keys.ITEM).name);
 });
 ```
 
 | Fixture | What it is |
 |---|---|
 | `page`, `context` | Playwright's. One browser context per scenario. |
-| `windows` | the windows of the scenario: `open(action, title)`, `switchTo(title)`, `current` |
+| `windows` | the windows of the scenario: `switchToWindow(Window.X)`, `open(action, title)`, `switchTo(title)`, `current()` (the page object of the window it is on) |
 | `healer` | self-healing of the scenario's locators; steps can read its heals (`healer.events()`) |
-| `pages` | the page objects of the scenario: `pages.customers()`, `pages.price()` (agentic-qa-java's `Pages`) |
-| `customersApi`, ... | API clients on `context.request`: same cookies and session as the GUI |
+| `pages` | the page objects of the scenario: `pages.items()`, `pages.price()` (agentic-qa-java's `Pages`) |
+| `itemsApi`, ... | API clients on `context.request`: same cookies and session as the GUI |
 | `data` | data shared between the steps of a scenario, under typed keys (`core/keys.ts`) |
 | `cleanup` | clean-up actions run after the scenario, newest first |
 
 A fixture is only created if a step asks for it, so API-only scenarios don't open a page.
 
 **Data and clean-up.** Names in features are made unique per scenario ("Ada Lovelace" becomes
-"Ada Lovelace 3f9c2a1b"), so parallel runs never clash. Customers created through `customersApi.create` (or
-passed to `customersApi.track`) are deleted after the scenario, even when it fails. They are deleted while the
+"Ada Lovelace 3f9c2a1b"), so parallel runs never clash. Items created through `itemsApi.create` (or
+passed to `itemsApi.track`) are deleted after the scenario, even when it fails. They are deleted while the
 browser context is still open.
 
 ### Adding a page
@@ -137,18 +137,18 @@ browser context is still open.
 header text; rows are found by `{ header: value, ... }` and must show every value:
 
 ```ts
-const grid = await pages.customers().grid().waitUntilLoaded();
+const grid = await pages.items().grid().waitUntilLoaded();
 await grid.cells('Name', 'Ada Lovelace');                           // the Name cells showing "Ada Lovelace"
 await grid.cells({ Name: 'Ada Lovelace' }, 'Status');               // the Status cells of those rows
 await grid.values({ Role: 'Admin' }, 'Name');                       // the Name of every row matching all the values
-await grid.elements({ Booking: 'Booking A' }, 'checkbox');          // checkbox|radio|button|link|input|dropdown|image or CSS
-await grid.elements({ Booking: 'Booking A' }, 'button', 'Actions'); // in their Actions column
+await grid.elements({ Item: 'Item A' }, 'checkbox');          // checkbox|radio|button|link|input|dropdown|image or CSS
+await grid.elements({ Item: 'Item A' }, 'button', 'Actions'); // in their Actions column
 await grid.columnValues('Name');
 ```
 
 Every function returns all matching rows; add `.first()` or `.nth(i)` for one of them.
 
-`locators/grid.ag-grid.json` is for AG Grid. `grid.customers-table.json` shows how to describe a plain HTML table.
+`locators/grid.ag-grid.json` is for AG Grid. `grid.items-table.json` shows how to describe a plain HTML table.
 
 ## Moving into the application repository
 

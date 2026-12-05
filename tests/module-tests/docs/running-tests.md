@@ -22,7 +22,7 @@ npm run bdd:test                                          # every scenario, dev 
 npm run bdd:test:api                                      # one tag: bdd:test:ui, bdd:test:api, bdd:test:e2e, bdd:test:smoke
 TAGS="@api and not @smoke" npm run bdd:test               # a Cucumber tag expression (PowerShell: $env:TAGS='...')
 npm run bdd:test -- --grep "@api" --grep-invert "@smoke"  # the same with Playwright's --grep
-npm run bdd:test -- --grep "Create a customer"            # by scenario name
+npm run bdd:test -- --grep "Create an item"            # by scenario name
 npm run bdd:test:headed                                   # visible browser, one worker
 npm run bdd:test -- --workers=8                           # 8 scenarios at a time
 npm run bdd:test -- --retries=2                           # retry failed scenarios up to twice
@@ -126,7 +126,7 @@ $env:NAMESPACE="frondend-pr-component"; npm.cmd run bdd:test
 
 | Where | How |
 |---|---|
-| Playwright's base URL (`page.goto('/')`, API paths like `/customers`) | `baseUrl`: BASE_MODULE's URL, or `BASE_URL` while `NAMESPACE` is empty |
+| Playwright's base URL (`page.goto('/')`, API paths like `/items`) | `baseUrl`: BASE_MODULE's URL, or `BASE_URL` while `NAMESPACE` is empty |
 | a page object | `pages.login().open('FE_MODULE')` (kt-1: checks the login page); `pages.module01().open()` (dev-z: checks its page title) |
 | a feature | `When I open the login page of "FE_MODULE"`; `When I open the module "FE_MODULE01"` / `Then the page of the module "FE_MODULE01" is displayed`; `Given the module "BE_MODULE01" is available` then `${url:BE_MODULE01}/orders` in an API step. Each skips where the module is not available |
 | code | `getUrl('BE_MODULE01')`; `hasUrl('BE_MODULE01')` says whether it can be composed, `missingUrlReason` why not |
@@ -164,14 +164,14 @@ Add it to `env` in `env.ts` with `text(...)`, `int(...)` or `bool(...)` and a de
 
 Tag a feature `@Parallel` or `@Sequential`; untagged features use `EXECUTION_MODE` (`sequential` by default).
 `@Parallel` scenarios run side by side on up to `WORKERS` worker processes; `@Sequential` ones run alone, one after
-the other, after the parallel ones. For pipelines, `SUITES=@CustomerSuite,@PriceSuite` runs those suites at the same
+the other, after the parallel ones. For pipelines, `SUITES=@ItemSuite,@PriceSuite` runs those suites at the same
 time instead. All of it is in [execution-modes.md](execution-modes.md). A worker runs one scenario at a time.
 
 | Need | Do |
 |---|---|
 | a feature side by side, or alone | tag it `@Parallel` / `@Sequential` |
 | untagged features side by side | `EXECUTION_MODE=parallel` |
-| suites at the same time (pipeline) | `SUITES=@CustomerSuite,@PriceSuite`, `SUITE_WORKERS=1` |
+| suites at the same time (pipeline) | `SUITES=@ItemSuite,@PriceSuite`, `SUITE_WORKERS=1` |
 | more or fewer at once | `WORKERS=8`, or `--workers=8` |
 | everything one by one | `--workers=1` (`npm run bdd:test:headed` does this) |
 | the scenarios of one feature one after the other, in order | tag the feature `@mode:serial` |
@@ -198,7 +198,7 @@ generated (`bddgen`), so only they run:
 ```bash
 TAGS="@api and not @smoke" npm run bdd:test                      # bash
 $env:TAGS='@api and not @smoke'; npm run bdd:test                # PowerShell
-TAGS="(@ui or @api) and @CustomerSuite" npm run bdd:test
+TAGS="(@ui or @api) and @ItemSuite" npm run bdd:test
 ```
 
 `and`, `or`, `not` and brackets work. `TAGS` can also go in `env/<env>.env` (for example a pipeline env file);

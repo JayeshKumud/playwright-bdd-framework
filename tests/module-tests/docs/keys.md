@@ -1,18 +1,18 @@
 # Sharing data between steps: `data` and `Keys`
 
-Steps of one scenario often live in different files: the API step that creates a customer is in
-`steps/api/customers.steps.ts`, the GUI step that searches for it is in `steps/ui/customers.steps.ts`. They
+Steps of one scenario often live in different files: the API step that creates an item is in
+`steps/api/items.steps.ts`, the GUI step that searches for it is in `steps/ui/items.steps.ts`. They
 share values through the **`data` fixture**, a [`ScenarioState`](../src/core/ScenarioState.ts), and every value
 is stored under a **key** declared once in [src/core/keys.ts](../src/core/keys.ts).
 
 This is the Java framework's `TestSession.data()` store with `Keys.java`, under another name.
 
 ```ts
-// steps/api/customers.steps.ts: an API step stores the customer it created
-data.put(Keys.CUSTOMER, await customersApi.create({ ... }));
+// steps/api/items.steps.ts: an API step stores the item it created
+data.put(Keys.ITEM, await itemsApi.create({ ... }));
 
-// steps/ui/customers.steps.ts: a GUI step of the same scenario reads it
-await pages.customers().search(data.get(Keys.CUSTOMER).name);
+// steps/ui/items.steps.ts: a GUI step of the same scenario reads it
+await pages.items().search(data.get(Keys.ITEM).name);
 ```
 
 ## Why keys
@@ -21,20 +21,20 @@ A key is a `DataKey<T>`: a name plus the type of the value stored under it.
 
 ```ts
 export const Keys = {
-  CUSTOMER: DataKey.of<Customer>('customer'),
+  ITEM: DataKey.of<Item>('item'),
   RESPONSE: DataKey.of<APIResponse>('last API response'),
 } as const;
 ```
 
 | Without keys (`Map<string, any>`) | With `DataKey<T>` |
 |---|---|
-| `store.get('customer') as Customer`: a cast at every read | `data.get(Keys.CUSTOMER)` is a `Customer`, no cast |
-| `store.set('customer', 'oops')` compiles and fails later | `data.put(Keys.CUSTOMER, 'oops')` does not compile |
-| `'customer'` in one file, `'Customer'` in another: two values | every file uses the same constant |
-| a missing value is `undefined`, the error shows up far away | `get` fails at once: `No "customer" in this scenario yet: an earlier step has to create or store it` |
+| `store.get('item') as Item`: a cast at every read | `data.get(Keys.ITEM)` is an `Item`, no cast |
+| `store.set('item', 'oops')` compiles and fails later | `data.put(Keys.ITEM, 'oops')` does not compile |
+| `'item'` in one file, `'Item'` in another: two values | every file uses the same constant |
+| a missing value is `undefined`, the error shows up far away | `get` fails at once: `No "item" in this scenario yet: an earlier step has to create or store it` |
 
 The type travels with the key through a "phantom" field that is never set (`protected phantom?: T`), so
-`DataKey<Customer>` and `DataKey<string>` are different types to the compiler. Keys are compared by object
+`DataKey<Item>` and `DataKey<string>` are different types to the compiler. Keys are compared by object
 identity, not by name: two keys with the same name are still two different keys, which is why every key is
 declared once in `Keys`.
 
@@ -53,7 +53,7 @@ declared once in `Keys`.
 | Key | Type | Written by | Read by |
 |---|---|---|---|
 | `SUFFIX` | `string` | `suffixOf(data)`, on first use | `scenarioName`, search steps |
-| `CUSTOMER` | `Customer` | `Given a customer named {string} exists`, `I create a customer ... through the API`, `I add a customer named {string} through the form`, `I change the status ...` | every "that customer" step, API or GUI |
+| `ITEM` | `Item` | `Given an item named {string} exists`, `I create an item ... through the API`, `I add an item named {string} through the form`, `I change the status ...` | every "that item" step, API or GUI |
 | `RESPONSE` | `APIResponse` | every API step that checks a status | `Then the API responds with status {int}`, response checks |
 | `REQUEST` | `RequestTemplate` | `I load the "..." request template` | the steps that change, check and send the request |
 | `VARIABLES` | `Map<string, string>` | `putVariable(data, ...)`, e.g. `I save the zone id as {string}` | every `${name}` in a feature ([request-templates.md](request-templates.md)) |
@@ -63,11 +63,11 @@ declared once in `Keys`.
 ### One value
 
 ```ts
-CUSTOMER: DataKey.of<Customer>('customer'),
+ITEM: DataKey.of<Item>('item'),
 
-data.put(Keys.CUSTOMER, customer);
-const customer = data.get(Keys.CUSTOMER);           // throws if missing
-if (data.has(Keys.CUSTOMER)) { ... }                 // when it is optional
+data.put(Keys.ITEM, item);
+const item = data.get(Keys.ITEM);           // throws if missing
+if (data.has(Keys.ITEM)) { ... }                 // when it is optional
 ```
 
 ### A list that steps add to
@@ -141,11 +141,11 @@ The step passes its `data` in. There is no `TestSession.current()` equivalent, a
 
 - **No module-level `let` for scenario data.** The value leaks into the next scenario on that worker.
 - **No `new ScenarioState()` in a step.** It is a second, empty store that no other step sees.
-- **No keys declared in step files.** Two files could declare `'customer'` with different types. Declare each
+- **No keys declared in step files.** Two files could declare `'item'` with different types. Declare each
   key once, in `Keys`.
 
 ## Related
 
 - [fixtures.md](fixtures.md): the `data` fixture among the others
 - [unique-data.md](unique-data.md): `SUFFIX` and making names unique per scenario
-- [api.md](api.md): how API and GUI steps share "that customer"
+- [api.md](api.md): how API and GUI steps share "that item"

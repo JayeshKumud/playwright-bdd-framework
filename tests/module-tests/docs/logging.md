@@ -11,7 +11,7 @@ import { Logger } from '../../core/log'; // the path from your file to src/core/
 
 const log = Logger.of(__filename); // once, at the top of the file
 
-log.info('Opened the Price window for booking {}', bookingId);
+log.info('Opened the Price window for item {}', itemId);
 ```
 
 That is all: no fixture to ask for, nothing to pass around.
@@ -27,9 +27,9 @@ That is all: no fixture to ask for, nothing to pass around.
 
 ```ts
 log.debug('Response body: {}', body);
-log.info('Created customer {} ({})', customer.id, customer.name);
-log.warn('Customer {} has no email', id);
-log.error('Could not delete customer {}', id, error);
+log.info('Created item {} ({})', item.id, item.name);
+log.warn('Item {} has no email', id);
+log.error('Could not delete item {}', id, error);
 ```
 
 There is no `trace` level. Warnings and errors go to the console's error stream, the others to its standard output.
@@ -56,7 +56,7 @@ The name is the part after the level in each line, so you can see which file wro
 | You write | The logger's name |
 |---|---|
 | `Logger.of(__filename)` (the usual way) | the file's name without folder and extension: `PricePage.ts` → `PricePage`, `price.steps.ts` → `price.steps` |
-| `Logger.of(CustomersApi)` | the class's name: `CustomersApi` |
+| `Logger.of(ItemsApi)` | the class's name: `ItemsApi` |
 | `Logger.of('Search')` | a name of your own, for a logger that is not about one file |
 
 `Logger.of(__filename)` is the line Lombok's `@Slf4j` writes for you in Java. TypeScript has no annotation that adds
@@ -66,7 +66,7 @@ rename.
 ## What a line looks like
 
 ```text
-17:32:42.287 [worker-3] INFO  price.steps - Opened the Price window for booking 1234
+17:32:42.287 [worker-3] INFO  price.steps - Opened the Price window for item 1234
 │            │          │     │             └ the message, placeholders filled
 │            │          │     └ the logger's name
 │            │          └ the level
@@ -111,18 +111,20 @@ When('I apply the search on the Price window', async ({ windows }) => {
 });
 ```
 
-**A page object**
+**A page object** (in `src/pages/fe-module/`)
 
 ```ts
-import { Logger } from '../core/log';
+import { Logger } from '../../core/log';
 
 const log = Logger.of(__filename);
 
 export class PricePage extends PageComponent {
-    async applySearch(booking: string): Promise<void> {
-        log.info('Searching for booking {}', booking);
+    // LOCATORS, the constructor and elements() as usual (page-objects.md)
+
+    async applySearch(item: string): Promise<void> { // a method of your own
+        log.info('Searching for item {}', item);
         // ...
-        log.debug('Bookings in the grid: {}', await this.grid().columnValues('Booking'));
+        log.debug('Items in the grid: {}', await this.grid().columnValues('Item'));
     }
 }
 ```
@@ -143,7 +145,7 @@ You do not need to log these yourself:
 
 | Logger | Logs |
 |---|---|
-| `ApiLog` | every API call: `POST http://.../customers -> 201` (the request and response are also attached to the step) |
+| `ApiLog` | every API call: `POST http://.../items -> 201` (the request and response are also attached to the step) |
 | `WindowNavigator` | every window switch |
 | `Cleanup`, `ApiClient` | clean-up failures |
 | `request.steps` | the request templates loaded and changed, and what they created |

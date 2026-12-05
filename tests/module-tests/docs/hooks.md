@@ -18,7 +18,7 @@ The Java framework does its set-up and clean-up in `TestInitializeHooks` and `Se
 | `@After` screenshot on failure | `windows` fixture tear-down: full-page screenshot of the **current** window | fixture |
 | screenshot after each step | `AfterStep` hook in `fixtures/test.ts` (`SCREENSHOT_EVERY_STEP`) | hook |
 | `@After(order = 4) closeBrowser`: stop tracing, save trace if failed, close context | `trace: 'retain-on-failure'`, `video: 'retain-on-failure'` in `playwright.config.ts`; Playwright closes the context | built in |
-| `@After(order = 2)` `ServiceCleanup`: delete what the scenario created | `customersApi` tear-down (tracked customers), `cleanup` tear-down (any action) | fixture |
+| `@After(order = 2)` `ServiceCleanup`: delete what the scenario created | `itemsApi` tear-down (tracked items), `cleanup` tear-down (any action) | fixture |
 | API request and response attached (`AllureReportLogFilter`) | `apiLog`, in the step that makes the call | fixture |
 | step data table in the report (`stepDataTable`) | `BeforeStep` hook: the step's data table or doc string | hook |
 
@@ -92,7 +92,7 @@ Before(async ({ $testInfo }) => {
 });
 
 // only scenarios tagged @api (a Cucumber tag expression)
-Before({ tags: '@api and not @smoke' }, async ({ customersApi }) => {
+Before({ tags: '@api and not @smoke' }, async ({ itemsApi }) => {
   ...
 });
 
@@ -115,8 +115,9 @@ The `steps` setting in [playwright.config.ts](../playwright.config.ts) decides w
 steps: ['src/fixtures/test.ts', 'src/steps/**/*.ts'],
 ```
 
-A hook in a new file is only picked up if the file matches. Put framework-wide hooks in
-`src/steps/hooks.ts` (matched already), or in `fixtures/test.ts` next to the `AfterStep` hook.
+A hook in a new file is only picked up if the file matches. Put framework-wide hooks in a new
+`src/steps/hooks.ts` (the pattern already matches it), or in `fixtures/test.ts` next to the `BeforeStep` and
+`AfterStep` hooks.
 
 ## Order
 
@@ -130,7 +131,7 @@ There is no `order = n`. Instead:
   and `data`.
 - **Fixture tear-downs run in reverse order of creation**, and never before the fixtures they depend on. That
   replaces most of the Java `order` numbers: the Java framework needed `closeBrowser` (4) to run before
-  `ServiceCleanup` (2), here `customersApi` deletes its customers before `context` is closed simply because it
+  `ServiceCleanup` (2), here `itemsApi` deletes its items before `context` is closed simply because it
   depends on `context`.
 
 ## Hook or fixture?

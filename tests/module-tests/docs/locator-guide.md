@@ -5,7 +5,7 @@ How to find an element in the browser, choose a selector that keeps working, and
 ## 1. How a locator gets used
 
 ```
-locators/customers.json   "searchInput": "#search-input"
+locators/items.json   "searchInput": "#search-input"
         │
 PageElements.get('searchInput')  →  page.locator('#search-input')   (a lazy Locator: nothing searched yet)
         │
@@ -34,7 +34,7 @@ Run a scenario with `PWDEBUG=1` (PowerShell: `$env:PWDEBUG='1'`). The Playwright
 
 ### DevTools
 
-Right-click → Inspect. In the Console, `document.querySelectorAll('#customers-table tr.customer-row').length`
+Right-click → Inspect. In the Console, `document.querySelectorAll('#items-table tr.item-row').length`
 tells how many elements a CSS selector matches. It must be 1 for an action (or the count you expect for a list).
 
 ## 3. Which selector to choose
@@ -47,8 +47,8 @@ In order of preference:
 | role and name | `role=button[name='Save']` | what the user sees; also checks accessibility |
 | a stable id | `#search-input` | short and unique, if the app does not generate it |
 | label or placeholder | `[placeholder='Search by name']` | what the user reads |
-| text | `text=No customers found.` | for messages; breaks when the wording changes |
-| CSS structure | `#customers-table tbody tr.customer-row` | for rows and lists |
+| text | `text=No items found.` | for messages; breaks when the wording changes |
+| CSS structure | `#items-table tbody tr.item-row` | for rows and lists |
 | XPath | `xpath=//td[2]` | last resort |
 
 Avoid generated ids (`#ember123`, `#mat-input-7`), long CSS paths (`div > div:nth-child(3) > span`) and
@@ -93,17 +93,17 @@ If you need a double quote, escape it: `"text=\"Saved\""`.
 ### One entry for many elements (placeholders)
 
 ```json
-"rowByName": "#customers-table tr:has(td:text-is('NAME'))"
+"rowByName": "#items-table tr:has(td:text-is('NAME'))"
 ```
 
 ```ts
-this.el.get('rowByName', { NAME: customer.name });
+this.el.get('rowByName', { NAME: item.name });
 ```
 
 ### An element inside another one
 
 ```json
-"row": "#customers-table tbody tr.customer-row",
+"row": "#items-table tbody tr.item-row",
 "rowName": ".col-name"
 ```
 

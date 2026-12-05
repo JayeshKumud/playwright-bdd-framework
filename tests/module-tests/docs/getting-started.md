@@ -41,11 +41,11 @@ tests/module-tests/
 │   ├── steps/             ← 2. what each line of a scenario does (TypeScript)
 │   │   ├── api/  ui/  core/
 │   ├── pages/             ← 3. page objects: how to work with one page of the app
-│   │   ├── Pages.ts       ←    the list of page objects steps can use (pages.customers(), ...)
+│   │   ├── Pages.ts       ←    the list of page objects steps can use (pages.items(), ...)
 │   │   └── locators/      ←    the selectors of each page, in JSON
-│   ├── api/               ← 4. API clients (CustomersApi, and ApiClient for any API)
-│   ├── core/keys.ts       ← 5. names of the data steps share (Keys.CUSTOMER, ...)
-│   └── fixtures/test.ts   ←    what steps can ask for (pages, data, customersApi, api, ...)
+│   ├── api/               ← 4. API clients (ItemsApi, and ApiClient for any API)
+│   ├── core/keys.ts       ← 5. names of the data steps share (Keys.ITEM, ...)
+│   └── fixtures/test.ts   ←    what steps can ask for (pages, data, itemsApi, api, ...)
 ├── testdata/requests/     ← 6. JSON request templates
 └── env/                   ← settings per environment (BASE_URL, workers, ...)
 ```
@@ -54,11 +54,11 @@ How one line of a scenario runs:
 
 ```mermaid
 flowchart LR
-    F["Feature line<br/>When I search the customers page for that customer"] --> S["Step definition<br/>src/steps/ui/customers.steps.ts"]
+    F["Feature line<br/>When I search the items page for that item"] --> S["Step definition<br/>src/steps/ui/items.steps.ts"]
     S --> D["data<br/>(what earlier steps stored)"]
-    S --> P["Page object<br/>pages.customers().search(name)"]
-    P --> L["Locators<br/>locators/customers.json"]
-    S --> A["API client<br/>customersApi / api"]
+    S --> P["Page object<br/>pages.items().search(name)"]
+    P --> L["Locators<br/>locators/items.json"]
+    S --> A["API client<br/>itemsApi / api"]
 ```
 
 **The rule that keeps tests easy to change:** a feature never contains selectors or URLs, a step never contains
@@ -85,9 +85,9 @@ Always in this order. Each step tells you what the next one needs.
 
 Before typing, answer these four questions. If you can't, ask the person who wrote the ticket.
 
-1. **What behaviour?** One thing a user or system does: "a customer added on the form can be found through the
-   API". Not "test the customers page".
-2. **Starting point?** What must exist before (a customer, a logged-in user, a saved request)? Create it in the
+1. **What behaviour?** One thing a user or system does: "an item added on the form can be found through the
+   API". Not "test the items page".
+2. **Starting point?** What must exist before (an item, a logged-in user, a saved request)? Create it in the
    scenario (through the API is fastest), never rely on data someone created by hand.
 3. **Action?** The one thing the scenario does.
 4. **Result?** What you can check: a row on the page, a status in the API, a field in a response.
@@ -100,23 +100,23 @@ order and side by side. The framework helps with both (unique names, automatic c
 A feature file is a list of scenarios about one area, in business language:
 
 ```gherkin
-@ui @Parallel @CustomerSuite
-Feature: Customers page
-  Users can find customers by name, page through results and add new customers.
+@ui @Parallel @ItemSuite
+Feature: Items page
+  Users can find items by name, page through results and add new items.
 
   @smoke
-  Scenario: An inactive customer is shown with its status
-    Given a customer named "Grace Hopper" exists
-    When I change the customer status to "inactive"
-    And I search the customers page for that customer
-    Then the results show only that customer with status "inactive"
+  Scenario: An inactive item is shown with its status
+    Given an item named "Grace Hopper" exists
+    When I change the item status to "inactive"
+    And I search the items page for that item
+    Then the results show only that item with status "inactive"
 ```
 
 - **Given** sets up the starting point, **When** does the action, **Then** checks the result. `And` continues the
   one before it.
-- Write what the user does, not how: `I search the customers page for that customer`, not
+- Write what the user does, not how: `I search the items page for that item`, not
   `I type into #search-input and click #search-button`.
-- Refer to data created earlier as **"that customer"**: the step finds it in the scenario's data (§9). Don't write
+- Refer to data created earlier as **"that item"**: the step finds it in the scenario's data (§9). Don't write
   ids or emails in the feature.
 - One behaviour per scenario. Five to ten lines is normal; thirty means it tests too much.
 - Put the file in the folder of its area: `ui/` (only the page), `api/` (only the API), `e2e/` (GUI and API
@@ -143,28 +143,28 @@ Common steps you will use all the time:
 
 | Need | Step |
 |---|---|
-| a customer to work with | `Given a customer named "Ada Lovelace" exists` |
-| several | `Given these customers exist:` + a table |
-| an API check | `Then the API responds with status 200`, `Then the customer can be found by id with status "active"` |
-| the customers page | `When I search the customers page for that customer`, `Then the results show only that customer with status "active"` |
+| an item to work with | `Given an item named "Ada Lovelace" exists` |
+| several | `Given these items exist:` + a table |
+| an API check | `Then the API responds with status 200`, `Then the item can be found by id with status "active"` |
+| the items page | `When I search the items page for that item`, `Then the results show only that item with status "active"` |
 | a grid | `Then the grid column "Name" contains "Ada Lovelace"`, `When I check the grid rows matching` + table ([page-objects.md](page-objects.md#grids-gridlibrary)) |
-| any REST call | `When I send GET to "/customers/${customerId}"`, `Then the response field "status" is "active"` ([api.md](api.md#any-api-with-no-code-the-api-fixture-and-the-generic-steps)) |
-| a JSON request | `Given I load the "create-customer" request template` ([request-templates.md](request-templates.md)) |
+| any REST call | `When I send GET to "/items/${itemId}"`, `Then the response field "status" is "active"` ([api.md](api.md#any-api-with-no-code-the-api-fixture-and-the-generic-steps)) |
+| a JSON request | `Given I load the "create-item" request template` ([request-templates.md](request-templates.md)) |
 
 ### Exercise: a scenario with existing steps only
 
-Add this scenario to `features/ui/customers_page.feature`, then run it:
+Add this scenario to `features/ui/items_page.feature`, then run it:
 
 ```gherkin
-  Scenario: An inactive customer is shown with its status
-    Given a customer named "Grace Hopper" exists
-    When I change the customer status to "inactive"
-    And I search the customers page for that customer
-    Then the results show only that customer with status "inactive"
+  Scenario: An inactive item is shown with its status
+    Given an item named "Grace Hopper" exists
+    When I change the item status to "inactive"
+    And I search the items page for that item
+    Then the results show only that item with status "inactive"
 ```
 
 ```bash
-npm run bdd:test -- --grep "An inactive customer"
+npm run bdd:test -- --grep "An inactive item"
 ```
 
 It passes without writing code: every line was a step already. Open `reports/extent/index.html` and find your
@@ -173,33 +173,33 @@ useful).
 
 ## 7. Write a step
 
-When `bddgen` says a step is missing, add it to the step file of its area (`src/steps/ui/customers.steps.ts` for
-the customers page, and so on). A step is a function:
+When `bddgen` says a step is missing, add it to the step file of its area (`src/steps/ui/items.steps.ts` for
+the items page, and so on). A step is a function:
 
 ```ts
 import { Keys } from '../../core/keys';
 import { expect, Then, When } from '../../fixtures/test';   // always from fixtures/test, never from playwright-bdd
 
-When('I search the customers page for that customer', async ({ pages, data }) => {
-  await pages.customers().open();
-  await pages.customers().search(data.get(Keys.CUSTOMER).name);
+When('I search the items page for that item', async ({ pages, data }) => {
+  await pages.items().open();
+  await pages.items().search(data.get(Keys.ITEM).name);
 });
 
-Then('the page says no customers were found', async ({ pages }) => {
-  await expect(pages.customers().noResultsMessage()).toHaveText('No customers found.');
+Then('the page says no items were found', async ({ pages }) => {
+  await expect(pages.items().noResultsMessage()).toHaveText('No items found.');
 });
 ```
 
 - **The text** is a Cucumber expression: `{string}` matches `"..."`, `{int}` a number, `{word}` one word,
-  `customer(s)` makes the `s` optional. The values come as the next parameters: `async ({ pages }, name: string) =>`.
-- **The first parameter `{ ... }`** lists what the step needs: `pages`, `data`, `customersApi`, `api`, `windows`,
+  `item(s)` makes the `s` optional. The values come as the next parameters: `async ({ pages }, name: string) =>`.
+- **The first parameter `{ ... }`** lists what the step needs: `pages`, `data`, `itemsApi`, `api`, `windows`,
   `cleanup`. Ask only for what you use: an API step that doesn't ask for `pages` never opens a browser. The full list
   is in `src/fixtures/test.ts` and [fixtures.md](fixtures.md).
 - **A table** in the feature arrives as the last parameter, `table: DataTable` (`table.raw()`, `table.hashes()`).
 - **Keep steps thin**: two to five lines that call a page object or an API client. Logic that another step could use
   goes into the page object or client.
 - **Checks** use `expect` with a message, so a failure says what was expected:
-  `expect(status, 'status of the customer in the API').toBe('active')`.
+  `expect(status, 'status of the item in the API').toBe('active')`.
 - **Never wait a fixed time** (`waitForTimeout`). Playwright's actions and `expect` wait by themselves.
 - **Log** what helps when it fails: `const log = Logger.of(__filename); log.info('Created order {}', id);`
   ([logging.md](logging.md)).
@@ -303,7 +303,7 @@ Three rules, and the framework has a tool for each:
 |---|---|
 | **Make every name unique**, so parallel scenarios and other people's runs never clash | in steps: `scenarioName(data, 'Ada Lovelace')` → `"Ada Lovelace 3f9c2a1b"`; in templates: `"Ada Lovelace {unique}"`; emails: `uniqueEmail()` |
 | **Pass data between steps through `data`**, never through variables in the step file | `data.put(Keys.ORDER, order)` in one step, `data.get(Keys.ORDER)` in the next |
-| **Delete what you created** | typed clients: `customersApi.create(...)` deletes it after the scenario; generic: `"/orders/${orderId}" is deleted after the scenario` |
+| **Delete what you created** | typed clients: `itemsApi.create(...)` deletes it after the scenario; generic: `"/orders/${orderId}" is deleted after the scenario` |
 
 **A new kind of data** gets a key in `src/core/keys.ts`, so it is typed and named once:
 
@@ -321,7 +321,7 @@ Then `data.get(Keys.ORDER)` is an `Order` everywhere, and a step that runs befor
 **JSON request bodies** go in `testdata/requests/<name>.json`, changed in the scenario before they are sent:
 
 ```json
-{ "item": "Book {unique}", "quantity": 1, "customerEmail": "ada.{unique}@example.com" }
+{ "item": "Book {unique}", "quantity": 1, "itemEmail": "ada.{unique}@example.com" }
 ```
 
 ```gherkin
@@ -352,7 +352,7 @@ Feature: Orders API
 **A typed client** when many steps call the API (it gives names and types, and the steps read better):
 
 1. The model, `src/api/model/Order.ts`: the shape of the JSON, like a Java model class but a TypeScript type (no
-   constructor, no getters: read `order.item` directly). See `model/Customer.ts`:
+   constructor, no getters: read `order.item` directly). See `model/Item.ts`:
 
    ```ts
    export type Order = { id: number; item: string; quantity: number };
@@ -361,7 +361,7 @@ Feature: Orders API
    A field with a fixed set of values gets its own type, so the editor suggests them and a typo is caught:
    `status: 'new' | 'shipped'`.
 
-2. The client, `src/api/OrdersApi.ts`, the same shape as `CustomersApi`:
+2. The client, `src/api/OrdersApi.ts`, the same shape as `ItemsApi`:
 
    ```ts
    import { APIRequestContext, expect } from '@playwright/test';
@@ -375,7 +375,9 @@ Feature: Orders API
      constructor(private readonly request: APIRequestContext, private readonly log: ApiLog) {}
 
      async create(input: Omit<Order, 'id'>): Promise<Order> {
-       const response = await this.log.record('POST', await this.request.post(OrdersApi.PATH, { data: input }));
+       const response = await this.log.call('POST', OrdersApi.PATH, { body: input }, () =>
+         this.request.post(OrdersApi.PATH, { data: input }),
+       );
        expect(response.status(), `POST ${OrdersApi.PATH} (body: ${await response.text()})`).toBe(201);
        const order = (await response.json()) as Order;
        this.tracked.add(order.id);      // deleted after the scenario
@@ -385,7 +387,8 @@ Feature: Orders API
      async deleteTracked(): Promise<string[]> {
        const failures: string[] = [];
        for (const id of [...this.tracked].reverse()) {
-         const response = await this.log.record('DELETE', await this.request.delete(`${OrdersApi.PATH}/${id}`));
+         const path = `${OrdersApi.PATH}/${id}`;
+         const response = await this.log.call('DELETE', path, {}, () => this.request.delete(path));
          if (![204, 404].includes(response.status())) failures.push(`delete order ${id}: ${response.status()}`);
        }
        return failures;
@@ -393,7 +396,7 @@ Feature: Orders API
    }
    ```
 
-3. A fixture in `src/fixtures/test.ts`: its type in `TestFixtures`, and the function next to `customersApi`:
+3. A fixture in `src/fixtures/test.ts`: its type in `TestFixtures`, and the function next to `itemsApi`:
 
    ```ts
    /** The orders API, on the scenario's browser context. */
@@ -450,7 +453,7 @@ Tags go on the line above `Feature:` (they then apply to every scenario) or abov
 | `@Parallel` | the scenarios make their own data: they can run side by side (**most features**) |
 | `@Sequential:<group>` | scenarios that clash only with each other (same user, same record): one at a time within the group, beside everything else |
 | `@Sequential` | must run alone, after everything else (rare: a reset of shared data) |
-| `@CustomerSuite`, `@PriceSuite` | the pipeline suite it belongs to |
+| `@ItemSuite`, `@PriceSuite` | the pipeline suite it belongs to |
 | `@windows`, `@klm`, `@gsn` | needs the real application / KLM / GSN; skipped elsewhere |
 | `@PRGBATR-1234` | the Jira test case, shown in the reports' test id |
 
@@ -484,7 +487,7 @@ When a scenario fails, look in this order:
 | an error that several step definitions match a line | two steps match the same text | change the wording of the new one |
 | a step change has no effect, or "Cannot read properties of undefined" | the generated tests are old | run `npx bddgen` (`npm run bdd:test` does it for you) |
 | passes alone, fails with the others | a name or record that is not unique | `scenarioName(...)`, `{unique}`, `uniqueEmail()` |
-| "No "customer" in this scenario yet" | a step reads data no earlier step stored | add the step that creates it, before |
+| "No "item" in this scenario yet" | a step reads data no earlier step stored | add the step that creates it, before |
 | flaky timing | a fixed wait, or a check before the page is ready | remove `waitForTimeout`; check with `expect(...).toBeVisible()` |
 | data left behind | created without the client's `create` or a "deleted after the scenario" step | use them, so the framework cleans up |
 | a selector in a step | logic in the wrong place | move it to the locator file and the page object |

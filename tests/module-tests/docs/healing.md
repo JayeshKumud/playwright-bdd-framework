@@ -1,6 +1,6 @@
 # Self-healing locators
 
-When a page object's selector stops matching (say a release renamed `#search-input` to `#customer-search`), the
+When a page object's selector stops matching (say a release renamed `#search-input` to `#item-search`), the
 framework finds the element anyway. It compares what is on the page with a **fingerprint** of the element, saved the
 last time the selector worked. The test keeps running, and the heal is reported in every report, so someone updates
 the locator file.
@@ -41,24 +41,24 @@ In `env/common.env`, except `HEALING_UPDATE_BASELINE` (`env/dev-z.env`, `env/kt-
 ## Turning it on for an element
 
 Healing is on for every element of a locator file unless the entry says otherwise
-([`locators/customers.json`](../src/pages/locators/customers.json)), so page objects contain no healing code:
+(`locators/items.json`), so page objects contain no healing code:
 
 ```json
 "searchInput": { "selector": "#search-input", "description": "search by name input" },
-"rows":        { "selector": "#customers-table tbody tr.customer-row", "description": "the customer rows", "heal": false }
+"rows":        { "selector": "#items-table tbody tr.item-row", "description": "the item rows", "heal": false }
 ```
 
 ```ts
 await this.el.get('searchInput').fill(name);   // heals if #search-input is gone
 ```
 
-- **Key:** `<locator file>.<name>` (`customers.searchInput`); with placeholders, each value is part of the key
-  (`common.dropdownOption.Price Booking`), so each option has its own fingerprint and a heal never returns another
+- **Key:** `<locator file>.<name>` (`items.searchInput`); with placeholders, each value is part of the key
+  (`common.dropdownOption.Price Item`), so each option has its own fingerprint and a heal never returns another
   option. The key names the stored fingerprint: rename the entry and it starts over without a baseline.
 - **Description:** what people read in logs and reports, and what `the "..." locator was healed to "..."` matches
   (the key works there too).
 - **Use it only for elements that are always there:** inputs, buttons, links, headings. Elements that can
-  legitimately be missing, such as result rows, a "No customers found." message, a banner that comes and goes or a
+  legitimately be missing, such as result rows, a "No items found." message, a banner that comes and goes or a
   dropdown list that closes, get `"heal": false`. Otherwise their absence would start a search for a look-alike,
   and a wrong element could pass an assertion. The files already mark these, like agentic-qa-java's.
 - **Never healed:** grid elements (`GridLibrary` uses `{ heal: false }` for its whole file), and selectors taken
@@ -136,7 +136,7 @@ Lookups run one at a time per scenario (like Java's `synchronized`), so one elem
 Empty values are left out of the file, and the scorer ignores them. The search input:
 
 ```json
-"customers.searchInput": {
+"items.searchInput": {
   "tag": "input",
   "id": "search-input",
   "name": "q",
@@ -229,7 +229,7 @@ On success the healer:
 
 1. records a heal (scores rounded to 2 decimals),
 2. reuses the new selector for that element for the rest of the scenario,
-3. logs `[HEAL] HEALED search by name input: '#search-input' -> '#customer-search' (score 0.80, runner-up 0.27) on http://… - update locators/customers.json`,
+3. logs `[HEAL] HEALED search by name input: '#search-input' -> '#item-search' (score 0.80, runner-up 0.27) on http://… - update locators/items.json`,
 4. appends the heal as one JSON line to `reports/healing/heals.jsonl`,
 5. runs the action on the new element, and the step goes on.
 
@@ -240,14 +240,14 @@ These are the two scenarios in [`self_healing.feature`](../features/ui/self_heal
 then on (any window) has the id replaced. It simulates a release; the app is not changed, and API calls are not
 routed.
 
-### Search input: `#search-input` → `#customer-search`
+### Search input: `#search-input` → `#item-search`
 
 Baseline: `input`, id `search-input`, name `q`, type `text`, placeholder `Search by name`. Total weight = 1 + 3 + 3 + 1 + 2 = **10**.
 
-| Property (weight) | `#customer-search` | `#new-customer-name` (runner-up) |
+| Property (weight) | `#item-search` | `#new-item-name` (runner-up) |
 |---|---|---|
 | tag (1) | input ✔ → 1 | input ✔ → 1 |
-| id (3) | {search,input} vs {customer,search} → 1/3 → 1.00 | no common word → 0 |
+| id (3) | {search,input} vs {item,search} → 1/3 → 1.00 | no common word → 0 |
 | name (3) | `q` ✔ → 3 | `name` ✘ → 0 |
 | type (1) | text ✔ → 1 | text ✔ → 1 |
 | placeholder (2) | equal → 2 | {search,by,name} vs {name} → 1/3 → 0.67 |
@@ -255,16 +255,16 @@ Baseline: `input`, id `search-input`, name `q`, type `text`, placeholder `Search
 
 0.80 ≥ 0.6 and the margin 0.53 ≥ 0.15, so the heal goes ahead.
 
-### Add button: `#add-customer-button` → `#create-customer`
+### Add button: `#add-item-button` → `#create-item`
 
-Baseline: `button`, id `add-customer-button`, type `submit`, text `Add Customer`. Total weight = 1 + 3 + 1 + 2 = **7**.
+Baseline: `button`, id `add-item-button`, type `submit`, text `Add Item`. Total weight = 1 + 3 + 1 + 2 = **7**.
 
-| Property (weight) | `#create-customer` | `#search-button` |
+| Property (weight) | `#create-item` | `#search-button` |
 |---|---|---|
 | tag (1) | 1 | 1 |
-| id (3) | {add,customer,button} vs {create,customer} → 1/4 → 0.75 | vs {search,button} → 1/4 → 0.75 |
+| id (3) | {add,item,button} vs {create,item} → 1/4 → 0.75 | vs {search,button} → 1/4 → 0.75 |
 | type (1) | 1 | 1 |
-| text (2) | `Add Customer` ✔ → 2 | `Search` ✘ → 0 |
+| text (2) | `Add Item` ✔ → 2 | `Search` ✘ → 0 |
 | **score** | **4.75 / 7 = 0.68** | **2.75 / 7 = 0.39** |
 
 The id alone cannot tell the two buttons apart; the visible text decides, with a margin of 0.29.
@@ -319,7 +319,7 @@ HEALING_ENABLED=false npm run bdd:test  # everything with plain locators
   probably not reach 0.6, and the test fails normally.
 - **The main frame only:** elements inside iframes are not scanned.
 - **Cached heals are not checked again** for the rest of the scenario.
-- **Changing text:** for elements like `customers.pageIndicator` ("Page 1 of 2") the text is part of the fingerprint,
+- **Changing text:** for elements like `items.pageIndicator` ("Page 1 of 2") the text is part of the fingerprint,
   so the baseline changes whenever the text does. Harmless, but it shows as churn in `fingerprints.json`.
 - **Local runs rewrite the baseline** (`HEALING_UPDATE_BASELINE=true` in dev): review those diffs.
 - **A heal is a to-do, not a fix:** update the selector in the locator file. The healing report gives the line to
