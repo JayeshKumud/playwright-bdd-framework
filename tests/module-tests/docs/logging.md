@@ -148,7 +148,61 @@ You do not need to log these yourself:
 | `Cleanup`, `ApiClient` | clean-up failures |
 | `request.steps` | the request templates loaded and changed, and what they created |
 | `Scenario` | the start of each scenario, and its result with the error |
-| `PublishReporter`, `AllurePublisher`, `ArtifactoryPublisher` | publishing the reports at the end of a pipeline run |
+| `PublishReporter`, `AllurePublisher`, `ArtifactoryPublisher` | publishing the reports at the end of a run, or why they were not published ([below](#publishing-the-reports-what-the-log-says-and-local-runs)) |
+
+## Publishing the reports: what the log says, and local runs
+
+At the end of a run, `PublishReporter` publishes the Allure report to Allure Docker Service and the Extent report
+(zipped) to JFrog Artifactory, **in a pipeline only**. A local run publishes nothing unless you turn it on. Details of
+the publishing itself: [reporting.md](reporting.md#publishing-allure-docker-service-and-jfrog-artifactory).
+
+**When it publishes** (`shouldPublish()` in [run.ts](../src/reporting/publish/run.ts)):
+
+| `PUBLISH_REPORTS` | `CI` variable | Publishes? |
+|---|---|---|
+| empty (the default) | not set: your machine | **no** |
+| empty (the default) | set: a pipeline | yes |
+| `true` | anything | yes |
+| `false` | anything | no, not even in a pipeline |
+
+**What the log says**
+
+| Line | Means |
+|---|---|
+| `INFO  PublishReporter - Reports not published: not a pipeline run (PUBLISH_REPORTS=true publishes anyway)` | a local run: nothing was sent (the normal case on your machine) |
+| `WARN  AllurePublisher - The Allure report was not published: ALLURE_SERVICE_URL is empty` | publishing is on, but there is no Allure service to send to |
+| `WARN  ArtifactoryPublisher - The Extent report was not uploaded to Artifactory: ARTIFACTORY_URL or ARTIFACTORY_REPO is empty` | publishing is on, but there is no Artifactory to upload to |
+| `ERROR PublishReporter - Publishing to Artifactory failed: ...` / `... to Allure failed: ...` | the service could not be reached or refused it (the status and its answer follow); the run does not fail, and the other one still publishes |
+| `INFO  AllurePublisher - Allure report published: <url>` / `INFO  ArtifactoryPublisher - Extent report published: <url>` | done; the URLs are also printed as `ALLURE REPORT URL : ...` and `JFROG ARTIFACTORY REPORT URL : ...` and added to `reports/test-execution-summary.json` |
+
+So even with publishing on, a publisher whose URL is empty is only skipped with a warning
+(`ALLURE_SERVICE_URL` and `ARTIFACTORY_URL` are empty in `env/common.env`), and a failed upload never fails the run.
+
+**Publishing from your machine on purpose** (to try it once): put this in `env/local.env`, which is git-ignored, so
+the token stays on your machine:
+
+```text
+PUBLISH_REPORTS=true
+ALLURE_SERVICE_URL=http://<allure-host>:5050/allure-docker-service
+ARTIFACTORY_URL=https://<company>.jfrog.io/artifactory
+ARTIFACTORY_REPO=<repo>
+ARTIFACTORY_TOKEN=<your token>
+```
+
+Add `ALLURE_USERNAME` and `ALLURE_PASSWORD` if the Allure service has security on. Afterwards remove
+`PUBLISH_REPORTS=true` again, or every local run uploads.
+
+For a single run, set it in the shell instead. In PowerShell:
+
+```powershell
+$env:PUBLISH_REPORTS='true'; npm.cmd run bdd:test; Remove-Item Env:PUBLISH_REPORTS
+```
+
+The URLs and the token are needed either way (in `env/local.env` or the shell).
+
+**Check your machine:** if a `CI` variable is set on it for everything (rare, but some tools set it), local runs count
+as pipeline runs. `echo $env:CI` in PowerShell should print nothing. With the URLs empty nothing is uploaded even
+then; to be sure, put `PUBLISH_REPORTS=false` in `env/local.env`.
 
 ## Good to know
 
