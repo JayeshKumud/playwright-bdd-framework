@@ -1,5 +1,5 @@
 import { defineConfig } from '@playwright/test';
-import { cucumberReporter, defineBddConfig } from 'playwright-bdd';
+import { defineBddConfig } from 'playwright-bdd';
 import * as path from 'path';
 import { env } from './src/config/env';
 import { executionProjects } from './src/config/execution';
@@ -72,15 +72,12 @@ export default defineConfig({
                 ],
             },
         ],
-        cucumberReporter('html', { outputFile: reports('cucumber/report.html') }),
-        cucumberReporter('json', { outputFile: reports('cucumber/report.json') }),
         // the Extent-style report and the run summary, the same as agentic-qa-java's (src/reporting/)
         [
             './src/reporting/ExtentReporter.ts',
             {
                 outputFile: reports('extent/index.html'),
                 title: 'Playwright BDD - test report',
-                embedScreenshotsUpToMb: env.reportEmbedScreenshotsMb,
             },
         ],
         [
@@ -89,6 +86,16 @@ export default defineConfig({
         ],
         // the self-healing report (reports/healing/) and the baseline update (healing/fingerprints.json), docs/healing.md
         ['./src/reporting/HealingReporter.ts'],
+        // last, so every report above is written: publishes them in a pipeline (src/reporting/publish/), the same as
+        // agentic-qa-java's TestRunner.afterSuite
+        [
+            './src/reporting/PublishReporter.ts',
+            {
+                allureResultsDir: reports('allure-results'),
+                extentDir: reports('extent'),
+                summaryFile: reports('test-execution-summary.json'),
+            },
+        ],
     ],
     use: {
         baseURL: baseUrl,

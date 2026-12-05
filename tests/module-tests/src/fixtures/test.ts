@@ -1,3 +1,4 @@
+import * as path from 'path';
 import { test as bddTest, createBdd } from 'playwright-bdd';
 import { ApiClient } from '../api/ApiClient';
 import { ApiLog } from '../api/ApiLog';
@@ -10,6 +11,7 @@ import { Healer } from '../healing/Healer';
 import { HEALS_ATTACHMENT, summary } from '../healing/HealEvent';
 import { Pages } from '../pages/Pages';
 import { UiState, WindowNavigator } from '../pages/shared/WindowNavigator';
+import { readStepData, tableAsCsv } from '../reporting/stepDataReader';
 import { maximizes, maximizeWindows } from '../ui/maximize';
 
 /**
@@ -139,12 +141,9 @@ export const test = bddTest.extend<TestFixtures, WorkerFixtures>({
         await use(new Pages(page));
     },
 
+    // Every API call is attached at the step that made it: "Request: ..." and "Response: ..." (src/api/ApiLog.ts).
     apiLog: async ({}, use, testInfo) => {
-        const log = new ApiLog();
-        await use(log);
-        if (failed(testInfo) && log.calls.length) {
-            await testInfo.attach('api calls', { body: log.toString(), contentType: 'text/plain' });
-        }
+        await use(new ApiLog((name, text) => testInfo.attach(name, { body: text, contentType: 'text/plain' })));
     },
 
     api: async ({ context, apiLog }, use, testInfo) => {
@@ -170,12 +169,34 @@ export const { Given, When, Then, Step, Before, After, BeforeStep, AfterStep } =
 export { expect } from '@playwright/test';
 
 /**
+ * Before every step: its data table (as CSV, which Allure shows as a table) or doc string, attached to the step, so
+ * the reports show what the step was given. playwright-bdd passes them to the step function only, so they are read
+ * from the feature file (src/reporting/stepDataReader.ts).
+ */
+BeforeStep(async ({ $bddContext, $testInfo }) => {
+    const { config, featureUri, bddTestData, stepIndex } = $bddContext;
+    const step = bddTestData.steps[stepIndex];
+    if (!step) return;
+    const data = readStepData(path.resolve(config.configDir, featureUri), step.gherkinStepLine, bddTestData.pickleLine);
+    if (data?.kind === 'table') {
+        await $testInfo.attach('Data table', { body: tableAsCsv(data.rows), contentType: 'text/csv' });
+    } else if (data) {
+        await $testInfo.attach('Doc string', { body: data.text, contentType: 'text/plain' });
+    }
+});
+
+/**
  * After every step: a screenshot of the window the scenario is on (not always the first window), when
- * SCREENSHOT_EVERY_STEP is on and the scenario has opened a page. API steps before any page get none.
+ * SCREENSHOT_EVERY_STEP is on and the scenario has opened a page. API steps before any page get none. JPEG, several
+ * times smaller than PNG, because every step's screenshot is embedded in the Extent report; the failure screenshot
+ * stays PNG.
  */
 AfterStep(async ({ ui, $testInfo, $step }) => {
     if (!env.screenshotEveryStep || !ui.current || ui.current.isClosed()) return;
     if (ui.current.url() === 'about:blank') return; // nothing opened yet, for example after an API step
-    const png = await ui.current.screenshot().catch(() => undefined);
-    if (png) await $testInfo.attach($step.title || 'step', { body: png, contentType: 'image/png' });
+    const jpeg = await ui.current.screenshot({ type: 'jpeg', quality: STEP_SCREENSHOT_QUALITY }).catch(() => undefined);
+    if (jpeg) await $testInfo.attach($step.title || 'step', { body: jpeg, contentType: 'image/jpeg' });
 });
+
+/** JPEG quality of the step screenshots: text stays readable at a fraction of the PNG's size. */
+const STEP_SCREENSHOT_QUALITY = 75;

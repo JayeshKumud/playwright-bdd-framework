@@ -212,7 +212,9 @@ No `Before` hook matches its tags (`@e2e @Parallel @CustomerSuite @PRGBATR-1014`
 | `Then the API responds with status 204` | `api/customers.steps.ts` | `expect` |
 | `When I search the customers page for that customer` / `Then the page says no customers were found` | `ui/customers.steps.ts` | the page, `expect` |
 
-After every step, `AfterStep` attaches a screenshot of the current window, from the first GUI step on (**hook**).
+Before every step, `BeforeStep` attaches the step's data table or doc string, if it has one (**hook**). During the
+step, `apiLog` attaches each API call's request and response. After every step, `AfterStep` attaches a screenshot of
+the current window, from the first GUI step on (**hook**).
 
 **After the last step (or the failing one), torn down in reverse** (**Playwright** runs each **fixture**'s code
 after `await use(...)`)
@@ -223,7 +225,7 @@ after `await use(...)`)
 | 2 | `windows` | **if failed**: a full-page screenshot of the current window, attached as `failure screenshot` | **fixture** code: `if (failed(testInfo)) ...` |
 | 3 | `page`, `ui`, `data` | nothing of their own (the page closes with the context) | |
 | 4 | `customersApi` | deletes every customer it tracked, newest first (a 404 counts as already gone); failures attached as `clean-up failures` | **fixture** code: `api.deleteTracked()` |
-| 5 | `apiLog` | **if failed**: every API call with its status and body, attached as `api calls` | **fixture** code |
+| 5 | `apiLog` | nothing: each call was attached in its step | |
 | 6 | `context` | closed; **if failed**, the trace and video are kept | **Playwright**'s own fixture; **config** `trace: 'retain-on-failure'`, `video: 'retain-on-failure'` |
 | 7 | `scenarioLog` | logs `PASSED` / `FAILED` (with the error), attaches the scenario's log as `log` | **fixture** code; last, because it was created first |
 
@@ -265,9 +267,9 @@ Every reporter runs because it is listed in the **config** `reporter: [...]` of 
 | during the run | `allure-playwright` | `reports/allure-results/` (a JSON file per scenario, plus attachments) | the `allure-playwright` package |
 | at `onTestEnd` | `ExtentReporter`, `SummaryReporter` | screenshots to `reports/extent/screenshots/` and `reports/run-summary-screenshots/` (each once) | the framework (`src/reporting/`) |
 | at the end (`onEnd`) | `html` | `reports/html/` | Playwright |
-| at the end | `cucumberReporter` | `reports/cucumber/report.html` and `report.json` | playwright-bdd |
-| at the end | `ExtentReporter` | `reports/extent/index.html`; screenshots embedded if they total ≤ `REPORT_EMBED_SCREENSHOTS_MB` | the framework |
+| at the end | `ExtentReporter` | `reports/extent/index.html`, screenshots embedded | the framework |
 | at the end | `SummaryReporter` | `run-summary.html` / `.json`, `test-execution-summary.json`, `failed-scenarios.txt`, the `[REPORT]` lines | the framework |
+| at the end, last | `PublishReporter` | in a pipeline: the Extent report, zipped, to JFrog, the Allure results to Allure Docker Service; their URLs into `test-execution-summary.json` | the framework (`src/reporting/publish/`) |
 
 Not reporters, but written during the run too:
 
@@ -280,14 +282,17 @@ Details of each report: [reporting.md](reporting.md).
 
 ## Phase 8: publishing
 
-Nothing is uploaded automatically: the reports stay in `tests/module-tests/reports/`.
+In a pipeline (`CI` set, or `PUBLISH_REPORTS=true`), `PublishReporter` publishes the Allure report to Allure Docker
+Service and the Extent report, zipped, to JFrog Artifactory at the end of the run
+([reporting.md](reporting.md#publishing-allure-docker-service-and-jfrog-artifactory)). On your machine nothing is
+uploaded: the reports stay in `tests/module-tests/reports/`.
 
 | Where | How | Why it runs |
 |---|---|---|
 | on your machine | `npm run bdd:report:html` | **npm script**: `playwright show-report reports/html` |
 | | `npm run bdd:allure:serve` (or `bdd:allure:generate` then `bdd:allure:open`) | **npm script**: the Allure command line, reading `reports/allure-results/` |
 | | open `reports/extent/index.html` or `reports/run-summary.html` in a browser | by hand: they are plain HTML files |
-| in a pipeline | publish the whole `tests/module-tests/reports/` folder as the job's artifact; keep `reports/extent/` together (it may link to its screenshots folder). Use `test-execution-summary.json` or `failed-scenarios.txt` for a job summary, and `cucumber/report.json` for tools that read Cucumber JSON (Jira / Xray) | the pipeline's own steps (the repository's only workflow so far checks formatting; [running-tests.md](running-tests.md#ci) lists the commands a test workflow needs) |
+| in a pipeline | `PublishReporter`: Allure Docker Service and JFrog, by itself; their URLs are printed and in `test-execution-summary.json`. Keep `tests/module-tests/reports/` as the job's artifact too (traces and videos of failures). Use `test-execution-summary.json` or `failed-scenarios.txt` for a job summary | the pipeline's own steps (the repository's only workflow so far checks formatting; [running-tests.md](running-tests.md#ci) lists the commands a test workflow needs) |
 
 ## When something goes wrong: where the flow stops
 

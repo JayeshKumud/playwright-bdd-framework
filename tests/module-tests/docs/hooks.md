@@ -19,7 +19,8 @@ The Java framework does its set-up and clean-up in `TestInitializeHooks` and `Se
 | screenshot after each step | `AfterStep` hook in `fixtures/test.ts` (`SCREENSHOT_EVERY_STEP`) | hook |
 | `@After(order = 4) closeBrowser`: stop tracing, save trace if failed, close context | `trace: 'retain-on-failure'`, `video: 'retain-on-failure'` in `playwright.config.ts`; Playwright closes the context | built in |
 | `@After(order = 2)` `ServiceCleanup`: delete what the scenario created | `customersApi` tear-down (tracked customers), `cleanup` tear-down (any action) | fixture |
-| API calls attached on failure | `apiLog` tear-down | fixture |
+| API request and response attached (`AllureReportLogFilter`) | `apiLog`, in the step that makes the call | fixture |
+| step data table in the report (`stepDataTable`) | `BeforeStep` hook: the step's data table or doc string | hook |
 
 ## The hooks
 
@@ -44,20 +45,39 @@ export const { Given, When, Then, Step, Before, After, BeforeStep, AfterStep } =
 Under the hood `Before` / `After` are Playwright `test.beforeEach` / `test.afterEach`, and `BeforeAll` /
 `AfterAll` are `test.beforeAll` / `test.afterAll` guarded so they run once per worker.
 
-### The hook the framework uses
+### The hooks the framework uses
 
 ```ts
 /**
- * After every step: a screenshot of the window the scenario is on (not always the first window), when
+ * Before every step: its data table (CSV, shown as a table in Allure and Extent) or doc string. playwright-bdd passes
+ * them only to the step function, so they are read from the feature file (reporting/stepDataReader.ts).
+ */
+BeforeStep(async ({ $bddContext, $testInfo }) => {
+  const { config, featureUri, bddTestData, stepIndex } = $bddContext;
+  const step = bddTestData.steps[stepIndex];
+  if (!step) return;
+  const data = readStepData(path.resolve(config.configDir, featureUri), step.gherkinStepLine, bddTestData.pickleLine);
+  if (data?.kind === 'table') {
+    await $testInfo.attach('Data table', { body: tableAsCsv(data.rows), contentType: 'text/csv' });
+  } else if (data) {
+    await $testInfo.attach('Doc string', { body: data.text, contentType: 'text/plain' });
+  }
+});
+
+/**
+ * After every step: a screenshot (JPEG) of the window the scenario is on (not always the first window), when
  * SCREENSHOT_EVERY_STEP is on and the scenario has opened a page. API steps before any page get none.
  */
 AfterStep(async ({ ui, $testInfo, $step }) => {
   if (!env.screenshotEveryStep || !ui.current || ui.current.isClosed()) return;
   if (ui.current.url() === 'about:blank') return;
-  const png = await ui.current.screenshot().catch(() => undefined);
-  if (png) await $testInfo.attach($step.title || 'step', { body: png, contentType: 'image/png' });
+  const jpeg = await ui.current.screenshot({ type: 'jpeg', quality: STEP_SCREENSHOT_QUALITY }).catch(() => undefined);
+  if (jpeg) await $testInfo.attach($step.title || 'step', { body: jpeg, contentType: 'image/jpeg' });
 });
 ```
+
+Both run inside the step, so what they attach shows under the step in Allure and Extent. An outline's
+`<placeholders>` in a table are filled from the scenario's example row.
 
 It asks for `ui`, not `page`: asking for `page` would open a browser in every API scenario.
 

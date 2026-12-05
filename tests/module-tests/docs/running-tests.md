@@ -87,6 +87,10 @@ Highest priority first:
 | `WORKERS` | 4 | 2 | scenarios at a time |
 | `RETRIES` | 0 | 1 | retries of a failed scenario |
 | `SCREENSHOT_EVERY_STEP` | `true` | `true` | screenshot after each GUI step |
+| `REPORT_EMBED_SCREENSHOTS_MB` | `5` (common) | same | the run summary embeds its failure screenshots up to this total, else links them; the Extent report always embeds |
+| `PUBLISH_REPORTS` | empty (common) | same | publish the reports at the end: empty = in a pipeline only (`CI` set), `true` always, `false` never ([reporting.md](reporting.md#publishing-allure-docker-service-and-jfrog-artifactory)) |
+| `ALLURE_SERVICE_URL`, `ALLURE_PROJECT_ID` | empty, `module-tests` (common) | same | Allure Docker Service's API (`http://allure:5050/allure-docker-service`) and project; empty URL: not published. `ALLURE_USERNAME` / `ALLURE_PASSWORD` in CI secrets |
+| `ARTIFACTORY_URL`, `ARTIFACTORY_REPO`, `ARTIFACTORY_PATH` | empty, empty, `module-tests/reports` (common) | same | where the Extent report's zip is uploaded (`<path>/<env>/extent-report-<env>-<run id>.zip`); empty URL or repo: not uploaded. `ARTIFACTORY_TOKEN` (or `ARTIFACTORY_USER` / `ARTIFACTORY_PASSWORD`) in CI secrets |
 | `HEALING_*` | on, baseline updated | on, baseline not updated | self-healing locators, see [healing.md](healing.md#configuration) |
 
 A URL that can't be composed fails, naming the missing key, for example
@@ -292,7 +296,9 @@ npx playwright install --with-deps chromium
 TEST_ENV=kt-1 npm run bdd:test
 ```
 
-Then publish `tests/module-tests/reports` (HTML, Cucumber and Allure results, plus traces and videos of failures in
+With `CI` set (every pipeline sets it) and `ALLURE_SERVICE_URL` / `ARTIFACTORY_URL` and their secrets given, the run
+publishes the Allure and Extent reports itself ([reporting.md](reporting.md#publishing-allure-docker-service-and-jfrog-artifactory)).
+Keep `tests/module-tests/reports` as the job's artifact too (the HTML report, traces and videos of failures in
 `reports/test-results`).
 
 ## Prerequisites

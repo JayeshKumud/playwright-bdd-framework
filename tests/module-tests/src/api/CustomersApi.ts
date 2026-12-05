@@ -26,7 +26,7 @@ export class CustomersApi {
     }
 
     async listResponse(): Promise<APIResponse> {
-        return this.log.record('GET', await this.request.get(CustomersApi.PATH));
+        return this.log.call('GET', CustomersApi.PATH, {}, () => this.request.get(CustomersApi.PATH));
     }
 
     async get(id: number): Promise<Customer> {
@@ -34,7 +34,8 @@ export class CustomersApi {
     }
 
     async getResponse(id: number): Promise<APIResponse> {
-        return this.log.record('GET', await this.request.get(`${CustomersApi.PATH}/${id}`));
+        const path = `${CustomersApi.PATH}/${id}`;
+        return this.log.call('GET', path, {}, () => this.request.get(path));
     }
 
     async create(input: CustomerInput): Promise<Customer> {
@@ -44,7 +45,9 @@ export class CustomersApi {
     }
 
     async createResponse(input: CustomerInput): Promise<APIResponse> {
-        return this.log.record('POST', await this.request.post(CustomersApi.PATH, { data: input }));
+        return this.log.call('POST', CustomersApi.PATH, { body: input }, () =>
+            this.request.post(CustomersApi.PATH, { data: input }),
+        );
     }
 
     async update(id: number, input: CustomerInput): Promise<Customer> {
@@ -53,11 +56,13 @@ export class CustomersApi {
 
     /** PUT /customers/{id}, whatever the status. */
     async updateResponse(id: number, input: CustomerInput): Promise<APIResponse> {
-        return this.log.record('PUT', await this.request.put(`${CustomersApi.PATH}/${id}`, { data: input }));
+        const path = `${CustomersApi.PATH}/${id}`;
+        return this.log.call('PUT', path, { body: input }, () => this.request.put(path, { data: input }));
     }
 
     async deleteResponse(id: number): Promise<APIResponse> {
-        return this.log.record('DELETE', await this.request.delete(`${CustomersApi.PATH}/${id}`));
+        const path = `${CustomersApi.PATH}/${id}`;
+        return this.log.call('DELETE', path, {}, () => this.request.delete(path));
     }
 
     /** Deletes a customer; a customer that is already gone (404) is fine, for clean-up. */

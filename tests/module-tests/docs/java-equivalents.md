@@ -42,7 +42,9 @@ This page lists every Java piece and what replaces it. The other pages explain e
 | `failed-scenarios.txt` rerun | `npx playwright test --last-failed` | [running-tests.md](running-tests.md#re-running-only-what-failed) |
 | `EnvConfig` + `Settings` + `config/common.properties` + `config/env/<env>.properties` | `env` in `config/env.ts` + `env/common.env` + `env/<TEST_ENV>.env` (+ `env/local.env`); `getUrl(moduleName)` → `getUrl(moduleName)` in `config/urls.ts` | [src/config/env.ts](../src/config/env.ts), [running-tests.md](running-tests.md#configuration) |
 | `-Denv=uat`, `-Dui.baseUrl=...`, `-Dnamespace=...` | `TEST_ENV=kt-1`, `BASE_URL=...`, `NAMESPACE=...` (environment variables) | [running-tests.md](running-tests.md) |
-| `RunSummaryPlugin`, `ReportSetupPlugin`, Extent | Playwright `list` + HTML reporter, Allure, Cucumber HTML/JSON | [reporting.md](reporting.md) |
+| `RunSummaryPlugin`, `ReportSetupPlugin`, Extent | Playwright `list` + HTML reporter, Allure, `ExtentReporter`, `SummaryReporter` | [reporting.md](reporting.md) |
+| `AllureReportLogFilter` (request and response in Allure) | `ApiLog`: `Request: ...` / `Response: ...` attachments in the step, in Allure and Extent | [reporting.md](reporting.md#per-scenario-what-gets-attached) |
+| `TestRunner.afterSuite`: `ArtifactoryPublisher.publishArtifactoryReports()`, `AllurePublisher.publishAllureReports()`, `Config.isRunningInPipeline()` | `PublishReporter` (last reporter): `publishArtifactoryReports`, `publishAllureReports`, `shouldPublish` in `src/reporting/publish/` | [reporting.md](reporting.md#publishing-allure-docker-service-and-jfrog-artifactory) |
 | Screenshot and trace in `TestInitializeHooks.closeBrowser` | `windows` fixture teardown (screenshot on failure), `trace` / `video: 'retain-on-failure'` in the config | [reporting.md](reporting.md) |
 | Cleaning reports before a run (`cleanup.beforeRun`) | `scripts/clean.cjs`, run by `npm run bdd:test` | [running-tests.md](running-tests.md#clean-results-before-each-run) |
 | — | popups (`windows`), grids (`GridLibrary`) | [page-objects.md](page-objects.md) |

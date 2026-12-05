@@ -85,7 +85,7 @@ scenario at a time. To debug a `@Sequential` scenario, the same works: its filte
 
 ## Reports from the IDE
 
-Open `reports/extent/index.html`, `reports/run-summary.html` or `reports/cucumber/report.html` with
+Open `reports/extent/index.html` or `reports/run-summary.html` with
 right-click → *Open In → Browser*; `npm run bdd:report:html` and `npm run bdd:allure:serve` open the Playwright and Allure
 reports. See [reporting.md](reporting.md).
 

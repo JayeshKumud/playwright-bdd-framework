@@ -1,7 +1,19 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import type { FullConfig, FullResult, Reporter, Suite, TestCase, TestResult } from '@playwright/test/reporter';
-import { allImages, duration, html, ImageStore, ResultCollector, RunResult, ScenarioResult, Status } from './results';
+import {
+    allImages,
+    duration,
+    html,
+    Image,
+    ImageStore,
+    ResultCollector,
+    RunResult,
+    ScenarioResult,
+    Status,
+    StepResult,
+    TextAttachment,
+} from './results';
 
 /**
  * An HTML report in the style of the Extent Spark report agentic-qa-java writes (target/reports/extent/index.html),
@@ -9,16 +21,16 @@ import { allImages, duration, html, ImageStore, ResultCollector, RunResult, Scen
  * so this reporter writes the same kind of page from Playwright's results:
  *
  * - Dashboard: totals, pass rate, a chart per status, start and end time, features and tags with their results,
- * - Tests: every scenario with its tags, its Gherkin steps (status, time, error), the screenshot after each step,
- *   the failure screenshot, and the scenario's log (core/log.ts); filter by status, search by name,
+ * - Tests: every scenario with its tags, its Gherkin steps (status, start, time, error and stack trace), each step's
+ *   data table or doc string, its API requests and responses, the screenshot after each step, the failure
+ *   screenshot, and the scenario's log (core/log.ts); filter by status, search by name,
  * - Tags: scenarios per tag (Extent's categories),
  * - Environment: the settings of the run (Extent's system info).
  *
- * Screenshots are written to reports/extent/screenshots/ as the run goes (each one once), so a large run never holds
- * them in memory or makes a huge HTML file. When all of them together are at most `embedScreenshotsUpToMb` (5 MB by
- * default), they are embedded at the end instead and the folder is removed: a small report is one file that can be
- * mailed or archived as it is (agentic-qa-java's extent.reporter.spark.base64imagesrc=true). A large report needs
- * its screenshots folder next to it: archive the reports/extent folder.
+ * Screenshots are embedded in the page (base64), the same as agentic-qa-java's
+ * extent.reporter.spark.base64imagesrc=true, so the report is one file to publish (JFrog), mail or archive. A step
+ * shows a screenshot icon, as in Extent Spark; clicking it opens the screenshot full size. While the run goes they are
+ * written to reports/extent/screenshots/ (each one once), and embedded at the end.
  */
 export default class ExtentReporter implements Reporter {
     private readonly results: ResultCollector;
@@ -26,12 +38,10 @@ export default class ExtentReporter implements Reporter {
     private ran = false;
     private readonly file: string;
     private readonly title: string;
-    private readonly embedBytes: number;
 
-    constructor(options: { outputFile?: string; title?: string; embedScreenshotsUpToMb?: number } = {}) {
+    constructor(options: { outputFile?: string; title?: string } = {}) {
         this.file = path.resolve(options.outputFile ?? 'reports/extent/index.html');
         this.title = options.title ?? 'Test report';
-        this.embedBytes = (options.embedScreenshotsUpToMb ?? 5) * 1024 * 1024;
         this.store = new ImageStore(path.dirname(this.file), 'screenshots');
         this.results = new ResultCollector(this.store);
     }
@@ -50,7 +60,7 @@ export default class ExtentReporter implements Reporter {
         if (!this.ran) return; // --list, or no scenario selected: keep the reports of the last run
         fs.mkdirSync(path.dirname(this.file), { recursive: true });
         const run = this.results.end(result.status);
-        this.store.inline(allImages(run), this.embedBytes);
+        this.store.inline(allImages(run), Number.POSITIVE_INFINITY);
         fs.writeFileSync(this.file, page(this.title, run));
     }
 
@@ -127,26 +137,91 @@ function page(title: string, run: RunResult): string {
 }
 
 function scenario(s: ScenarioResult): string {
-    const steps = s.steps
-        .map(
-            (
-                st,
-            ) => `<li class="step ${st.status}"><span class="icon">${ICONS[st.status]}</span><span class="st-title">${html(st.title)}</span><span class="time">${duration(st.durationMs)}</span>
-${st.error ? `<pre class="error">${html(st.error)}</pre>` : ''}${st.images.map((i) => `<img class="shot" src="${i.src}" alt="${html(i.name)}">`).join('')}</li>`,
-        )
-        .join('');
+    const steps = s.steps.map(stepItem).join('');
     return `<details class="test ${s.status}" data-status="${s.status}" data-name="${html(`${s.title} ${s.feature} ${s.tags.join(' ')}`.toLowerCase())}">
 <summary><span class="badge ${s.status}">${s.status}</span><span class="t-title">${html(s.title)}</span>${s.heals.length ? `<span class="healed">healed ${s.heals.length}</span>` : ''}<span class="time">${duration(s.durationMs)}</span></summary>
 <div class="body">
   <div class="muted">${html(s.feature)} · ${html(s.file)}:${s.line} · ${html(s.project)} · started ${html(new Date(s.startTime).toLocaleTimeString())}${s.retries ? ` · retry ${s.retries}` : ''}</div>
   <div class="tags">${s.tags.map((t) => `<span class="tag">${html(t)}</span>`).join('')}</div>
-  ${s.error && !s.steps.some((st) => st.error) ? `<pre class="error">${html(s.error)}</pre>` : ''}
+  ${s.error && !s.steps.some((st) => st.error) ? errorBlock(s.error, s.stack) : ''}
   <ol class="steps">${steps}</ol>
   ${s.heals.length ? `<div class="heals"><h4>Locators healed - update the locator file</h4><ul>${s.heals.map((h) => `<li><b>${html(h.description)}</b> <span class="muted">(${html(h.file)})</span>: <code>${html(h.oldSelector)}</code> → <code>${html(h.newSelector)}</code> <span class="muted">score ${h.score.toFixed(2)}, runner-up ${h.runnerUp.toFixed(2)}</span></li>`).join('')}</ul></div>` : ''}
-  ${s.images.length ? `<h4>Screenshots</h4>${s.images.map((i) => `<figure><img class="shot" src="${i.src}" alt="${html(i.name)}"><figcaption>${html(i.name)}</figcaption></figure>`).join('')}` : ''}
+  ${s.images.length ? `<h4>Screenshots</h4>${screenshotIcons(s.images, true)}` : ''}
   ${s.log ? `<details class="log"><summary>Log</summary><pre>${html(s.log)}</pre></details>` : ''}
 </div></details>`;
 }
+
+/** One Gherkin step: status, text, start and duration, then its error, data, API calls and screenshot. */
+function stepItem(st: StepResult): string {
+    const started = new Date(st.startTime).toLocaleTimeString();
+    return `<li class="step ${st.status}"><span class="icon">${ICONS[st.status]}</span><span class="st-title">${html(st.title)}</span>${screenshotIcons(st.images, false)}<span class="time" title="started ${html(started)}">${duration(st.durationMs)}</span>
+${st.attachments.map(attachmentBlock).join('')}${st.error ? errorBlock(st.error, st.stack) : ''}</li>`;
+}
+
+/**
+ * Screenshot icons, as in Extent Spark: clicking one opens the screenshot full size (the script below). The image
+ * itself is in data-src, so it is embedded once and only drawn when opened.
+ */
+function screenshotIcons(images: Image[], withNames: boolean): string {
+    return images
+        .map(
+            (i) =>
+                `<button type="button" class="shot" data-src="${i.src}" title="${html(i.name)}">${CAMERA}${withNames ? `<span>${html(i.name)}</span>` : ''}</button>`,
+        )
+        .join('');
+}
+
+/** A step's data table as a table; any other text attachment (a request, a response, a doc string) collapsed. */
+function attachmentBlock(a: TextAttachment): string {
+    if (a.contentType === 'text/csv') return csvTable(a.text);
+    const open = a.name.startsWith('Doc string') ? ' open' : '';
+    return `<details class="att"${open}><summary>${html(a.name)}</summary><pre>${html(a.text)}</pre></details>`;
+}
+
+/** A data table (CSV, as the BeforeStep hook attaches it) as an HTML table. */
+function csvTable(csv: string): string {
+    const rows = csvRows(csv).map((row) => `<tr>${row.map((cell) => `<td>${html(cell)}</td>`).join('')}</tr>`);
+    return `<table class="data">${rows.join('')}</table>`;
+}
+
+/** An error message, with its stack trace collapsed under it. */
+function errorBlock(error: string, stack?: string): string {
+    const trace = stack ? `<details class="att"><summary>Stack trace</summary><pre>${html(stack)}</pre></details>` : '';
+    return `<pre class="error">${html(error)}</pre>${trace}`;
+}
+
+/** The rows of a CSV text: cells split at commas, quoted cells may hold commas, quotes ("") and line breaks. */
+function csvRows(csv: string): string[][] {
+    const rows: string[][] = [[]];
+    let cell = '';
+    let quoted = false;
+    const endCell = () => {
+        rows[rows.length - 1].push(cell);
+        cell = '';
+    };
+    for (let i = 0; i < csv.length; i++) {
+        const c = csv[i];
+        if (quoted && c === '"' && csv[i + 1] === '"') {
+            cell += '"';
+            i++;
+        } else if (c === '"') {
+            quoted = !quoted;
+        } else if (!quoted && c === ',') {
+            endCell();
+        } else if (!quoted && c === '\n') {
+            endCell();
+            rows.push([]);
+        } else {
+            cell += c;
+        }
+    }
+    endCell();
+    return rows;
+}
+
+/** A small camera icon for the screenshot buttons. */
+const CAMERA =
+    '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>';
 
 function groupTable(scenarios: ScenarioResult[], keys: (s: ScenarioResult) => string[]): string {
     const groups = new Map<string, Record<Status, number>>();
@@ -253,8 +328,11 @@ ol.steps { list-style: none; padding: 0; margin: 10px 0; }
 .step .st-title { margin-right: 8px; }
 pre { white-space: pre-wrap; font-size: 12px; background: #f6f8fa; padding: 8px; border-radius: 6px; max-height: 360px; overflow: auto; }
 pre.error { background: #fff4f4; border: 1px solid #f3c4c4; }
-img.shot { display: block; max-width: 240px; margin: 6px 0 0 18px; border: 1px solid #dde2e9; border-radius: 4px; cursor: zoom-in; }
-figure { margin: 6px 0; display: inline-block; } figcaption { font-size: 12px; color: #6b7585; margin-left: 18px; }
+button.shot { display: inline-flex; align-items: center; gap: 4px; border: 1px solid #ccd3dd; background: #fff; color: #3b6fd8; border-radius: 4px; padding: 1px 5px; margin: 0 6px; cursor: zoom-in; font: inherit; font-size: 12px; vertical-align: middle; }
+button.shot:hover { background: #eef3ff; }
+details.att { margin: 4px 0 0 18px; } details.att > summary { cursor: pointer; color: #3b6fd8; font-size: 12px; }
+table.data { border-collapse: collapse; margin: 6px 0 2px 18px; font-size: 12px; background: #fff; }
+table.data td { border: 1px solid #dde2e9; padding: 3px 8px; }
 details.log > summary, details.tag-group > summary { cursor: pointer; color: #3b6fd8; margin-top: 8px; }
 details.tag-group { background: #fff; border-radius: 8px; padding: 8px 14px; margin-bottom: 8px; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
 #zoom { position: fixed; inset: 0; background: rgba(0,0,0,.75); display: flex; align-items: center; justify-content: center; cursor: zoom-out; }
@@ -287,7 +365,9 @@ document.querySelectorAll('.filters button').forEach(function (b) {
 document.getElementById('search').addEventListener('input', apply);
 var zoom = document.getElementById('zoom');
 document.addEventListener('click', function (e) {
-  if (e.target.classList && e.target.classList.contains('shot')) { zoom.querySelector('img').src = e.target.src; zoom.classList.remove('hidden'); }
+  var shot = e.target.closest && e.target.closest('button.shot');
+  if (shot) { zoom.querySelector('img').src = shot.dataset.src; zoom.classList.remove('hidden'); }
   else if (zoom.contains(e.target)) zoom.classList.add('hidden');
 });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') zoom.classList.add('hidden'); });
 `;

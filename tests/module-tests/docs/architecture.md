@@ -166,14 +166,14 @@ sequenceDiagram
         end
         W->>FX: After hooks, then fixture tear-downs (newest first)
         FX->>A: delete tracked customers, run cleanup actions
-        FX->>R: failure screenshot, api calls, clean-up failures
+        FX->>R: failure screenshot, clean-up failures
         W->>R: trace + video if failed
         opt failed and retries left
             P->>W: new worker, run the scenario again
         end
     end
     W->>FX: worker tear-down: close the browser
-    P->>R: list · html · allure · cucumber html/json
+    P->>R: list · html · allure · extent · summary · healing, then PublishReporter
 ```
 
 ### Scenario lifecycle in words

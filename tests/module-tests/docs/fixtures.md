@@ -62,7 +62,7 @@ this `test`, so every step can use these fixtures with full type checking. Steps
 | `windows` | [`WindowNavigator`](../src/pages/shared/WindowNavigator.ts) | `page`, `pages`, `ui` | first window = `page`; `windows.current()` = the home page until a switch | on failure: full-page screenshot of the **current** window, as `failure screenshot` |
 | `healer` | [`Healer`](../src/healing/Healer.ts) | `page` | registered for the scenario's browser context, so every page object on any window heals through it | attaches `self-healing` / `self-healing.json` when something healed, and `element lookups` when the scenario failed ([healing.md](healing.md)) |
 | `pages` | [`Pages`](../src/pages/Pages.ts) | `page`, `healer` | no page object yet: each is created on first use by its `PageComponentFactory` (`pages.customers()`, `pages.price()`) | — |
-| `apiLog` | [`ApiLog`](../src/api/ApiLog.ts) | — | empty log | on failure: attaches every API call as `api calls` |
+| `apiLog` | [`ApiLog`](../src/api/ApiLog.ts) | — | a log that attaches each call's request and response to the current step | nothing |
 | `customersApi` | [`CustomersApi`](../src/api/CustomersApi.ts) | `context`, `apiLog` | client on `context.request` | deletes every tracked customer, newest first; attaches failures |
 
 Playwright's own fixtures are available too: `page`, `context`, `browser`, `request`, `browserName`, and
@@ -113,7 +113,7 @@ Tear-down, newest first, and never before the fixtures that depend on it:
   page          → closed
   data          (nothing)
   customersApi  → DELETE /customers/<id>  (context still open: same session)
-  apiLog        → attaches the API calls, if failed
+  apiLog                                              (nothing: each call was attached in its step)
   context       → closed (trace and video saved if failed)
 ```
 

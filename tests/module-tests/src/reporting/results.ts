@@ -82,12 +82,25 @@ export class ImageStore {
     }
 }
 
+/** A text attachment of a step: an API request or response, the step's data table (CSV) or doc string. */
+export interface TextAttachment {
+    name: string;
+    contentType: string;
+    text: string;
+}
+
 export interface StepResult {
     title: string;
     status: 'passed' | 'failed' | 'skipped';
+    /** When the step started, ISO 8601. */
+    startTime: string;
     durationMs: number;
     error?: string;
+    /** The error's stack trace, when the step failed. */
+    stack?: string;
     images: Image[];
+    /** Its text attachments, in the order they were made. */
+    attachments: TextAttachment[];
 }
 
 export interface ScenarioResult {
@@ -105,6 +118,8 @@ export interface ScenarioResult {
     retries: number;
     startTime: string;
     error?: string;
+    /** The stack trace of the scenario's first error. */
+    stack?: string;
     steps: StepResult[];
     /** Screenshots not taken in a step: the failure screenshot of the current window. */
     images: Image[];
@@ -159,7 +174,8 @@ export class ResultCollector {
         // named after the step (src/fixtures/test.ts), so those are handed out in order: a repeated step gets its own.
         const unclaimed = attachments.filter((a) => a.contentType.startsWith('image/'));
         const steps = gherkinSteps(result.steps).map((step): StepResult => {
-            let own = (step.attachments ?? []).filter((a) => a.contentType.startsWith('image/'));
+            const mine = stepAttachments(step);
+            let own = mine.filter((a) => a.contentType.startsWith('image/'));
             if (!own.length) {
                 const i = unclaimed.findIndex((a) => step.title.endsWith(a.name));
                 own = i >= 0 ? [unclaimed[i]] : [];
@@ -173,9 +189,12 @@ export class ResultCollector {
             return {
                 title: step.title,
                 status: step.error ? 'failed' : 'passed',
+                startTime: step.startTime.toISOString(),
                 durationMs: step.duration,
                 error: step.error ? clean(step.error.message ?? String(step.error.value)) : undefined,
+                stack: stackOf(step.error),
                 images: this.stepImages ? this.images(own) : [],
+                attachments: textAttachments(mine),
             };
         });
         markNotRun(steps);
@@ -196,6 +215,7 @@ export class ResultCollector {
             error: result.errors.length
                 ? clean(result.errors.map((e) => e.message ?? String(e.value)).join('\n\n'))
                 : undefined,
+            stack: stackOf(result.errors[0]),
             steps,
             images: this.images(unclaimed),
             log: log ? text(log) : undefined,
@@ -275,6 +295,23 @@ function markNotRun(steps: StepResult[]): void {
 }
 
 type Attachment = TestResult['attachments'][number];
+
+/** The attachments made in a step, also those of its hooks and inner steps (BeforeStep, a page object's step). */
+function stepAttachments(step: TestStep): Attachment[] {
+    return [...(step.attachments ?? []), ...step.steps.flatMap(stepAttachments)];
+}
+
+/** The text attachments among them: requests, responses, data tables, doc strings. */
+function textAttachments(attachments: Attachment[]): TextAttachment[] {
+    return attachments
+        .filter((a) => a.contentType.startsWith('text/') || a.contentType === 'application/json')
+        .map((a) => ({ name: a.name, contentType: a.contentType, text: text(a) }));
+}
+
+/** An error's stack trace without terminal colours; undefined when it has none. */
+function stackOf(error: { stack?: string } | undefined): string | undefined {
+    return error?.stack ? clean(error.stack) : undefined;
+}
 
 /** The heals of a test result, from the attachment the `healer` fixture adds; [] when nothing healed. */
 export function heals(result: TestResult): HealEvent[] {

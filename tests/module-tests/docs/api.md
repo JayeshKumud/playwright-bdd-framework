@@ -11,7 +11,7 @@ share cookies and session: log in through the GUI and call the API as that user,
 |---|---|---|
 | `CustomersApi` | `src/api/CustomersApi.ts` | One method per call. Typed body methods check the status; `...Response` methods return the raw response |
 | `Customer`, `CustomerInput`, `CustomerStatus` | `src/api/model/Customer.ts` | The response body and the request body, as TypeScript types; `customerStatus(text)` turns a status from a feature into a `CustomerStatus` and fails on a typo |
-| `ApiLog` | `src/api/ApiLog.ts` | Records every call of the scenario; attached to the report when the scenario fails |
+| `ApiLog` | `src/api/ApiLog.ts` | Sends a call (`call(...)`) and records it: the request and the response are attached to the step that made it, in Allure and Extent, with secret headers masked ([reporting.md](reporting.md#per-scenario-what-gets-attached)) |
 | `customersApi` fixture | `src/fixtures/test.ts` | Creates the client on `context.request`; deletes tracked customers after the scenario |
 | Steps | `src/steps/api/customers.steps.ts` | Call the client and store results in `data` |
 | Base URL | FE_MODULE's URL, `getUrl('FE_MODULE')` (or `BASE_URL`), [running-tests.md](running-tests.md#module-urls) | `use.baseURL` in `playwright.config.ts`; paths like `/customers` are relative to it. A backend module: `${getUrl('BE_MODULE01')}/orders`, or `${url:BE_MODULE01}/orders` in a feature |

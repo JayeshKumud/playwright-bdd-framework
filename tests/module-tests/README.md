@@ -9,8 +9,9 @@ BDD test framework in TypeScript: Cucumber features run by **Playwright Test** t
   framework.
 - **API**: typed API clients. They use the same browser context as the GUI steps, so cookies and session are
   shared.
-- **Reports**: Allure, the Playwright HTML report, and Cucumber HTML/JSON. Every report gets a screenshot after
-  each GUI step; failed scenarios also get a full-page screenshot, the trace and the video.
+- **Reports**: Allure, an Extent-style report, the run summary and the Playwright HTML report, published to
+  Allure Docker Service and (zipped) JFrog Artifactory at the end of a pipeline run. Every step shows its data table, its API
+  requests and responses, and a screenshot after each GUI step; failed scenarios also get a full-page screenshot, the trace and the video.
 
 **Setting it up in an existing application repository?** Follow
 [docs/setup-in-existing-repo.md](docs/setup-in-existing-repo.md): step by step, with a check after each step.

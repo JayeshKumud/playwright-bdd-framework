@@ -42,15 +42,12 @@ export class ApiClient {
     /** Sends a request and returns the response, whatever its status. */
     async send(method: HttpMethod, path: string, options: RequestOptions = {}): Promise<APIResponse> {
         const { body, query, headers } = options;
-        const response = await this.request.fetch(path, {
-            method,
-            params: query,
-            headers,
-            ...(body === undefined ? {} : { data: body }),
-        });
+        const response = await this.apiLog.call(method, path, { headers, body }, () =>
+            this.request.fetch(path, { method, params: query, headers, ...(body === undefined ? {} : { data: body }) }),
+        );
         // the scenario deleted it itself: nothing left to clean up
         if (method === 'DELETE' && response.ok()) this.cancelDelete(path);
-        return this.apiLog.record(method, response);
+        return response;
     }
 
     /** Deletes the resource at the path after the scenario (DELETE; 404 counts as already gone). */

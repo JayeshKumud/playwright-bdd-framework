@@ -160,7 +160,7 @@ VS Code would warn that it can't use it.
 
 ## Reports
 
-Right-click `reports/extent/index.html`, `reports/run-summary.html` or `reports/cucumber/report.html` →
+Right-click `reports/extent/index.html` or `reports/run-summary.html` →
 *Reveal in File Explorer* and open it in a browser, or *Show Preview* with Live Preview. The tasks `bdd:report:html`
 and `bdd:allure:serve` open the Playwright and Allure reports. See [reporting.md](reporting.md).
 

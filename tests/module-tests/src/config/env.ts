@@ -151,8 +151,35 @@ export const env = {
     retries: int('RETRIES', 0),
     /** Attach a screenshot of the current window after every GUI step (a full-page one is always taken on failure). */
     screenshotEveryStep: bool('SCREENSHOT_EVERY_STEP', true),
-    /** Screenshots are embedded in the Extent report and run summary while all of them together are at most this (MB); else linked files. */
+    /** Screenshots are embedded in the run summary while all of them together are at most this (MB); else linked files. The Extent report always embeds them. */
     reportEmbedScreenshotsMb: int('REPORT_EMBED_SCREENSHOTS_MB', 5),
+    /**
+     * Publishing the reports at the end of the run (src/reporting/publish/), the same as agentic-qa-java's
+     * TestRunner.afterSuite: the Allure results to Allure Docker Service, the Extent report zipped to JFrog Artifactory.
+     * `PUBLISH_REPORTS`: empty publishes in a pipeline only (CI is set), true always, false never. A publisher whose
+     * URL is empty is skipped. Passwords and tokens go in env/local.env or CI secrets, never in a committed file.
+     */
+    publish: {
+        reports: text('PUBLISH_REPORTS').toLowerCase(),
+        allure: {
+            /** The service's API, with its path: http://allure:5050/allure-docker-service */
+            url: text('ALLURE_SERVICE_URL'),
+            projectId: text('ALLURE_PROJECT_ID') || 'module-tests',
+            username: text('ALLURE_USERNAME'),
+            password: text('ALLURE_PASSWORD'),
+        },
+        artifactory: {
+            /** The Artifactory, without the repository: https://company.jfrog.io/artifactory */
+            url: text('ARTIFACTORY_URL'),
+            repository: text('ARTIFACTORY_REPO'),
+            /** The folder in the repository; the zip goes to <path>/<env>/extent-report-<env>-<run id>.zip. */
+            path: text('ARTIFACTORY_PATH') || 'module-tests/reports',
+            /** An access token (sent as Bearer), or else a user and password (Basic). */
+            token: text('ARTIFACTORY_TOKEN'),
+            username: text('ARTIFACTORY_USER'),
+            password: text('ARTIFACTORY_PASSWORD'),
+        },
+    },
     /**
      * The real application (home page, windows, login), not the sample app: scenarios tagged @windows run only when
      * this is true; otherwise they are skipped. The same as agentic-qa-java, where they are not part of the CI suites.
