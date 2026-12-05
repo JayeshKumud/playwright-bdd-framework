@@ -16,9 +16,9 @@ import { env } from '../config/env';
  * A line looks like `19:42:07.318 [worker-2] INFO  CustomersApi - Created customer 17 (Ada Lovelace 3f9c2a1b)`;
  * the worker tells parallel scenarios apart. Every line goes to
  * - reports/logs/run.log (all workers, the same as agentic-qa-java's target/logs/run.log),
- * - the report of the scenario that is running, as its "log" attachment (Allure, HTML, Extent, Cucumber),
+ * - the report of the scenario that is running, as its "log" attachment (Allure, HTML, Extent),
  * - the console, unless LOG_TO_CONSOLE=false.
- * Lines below LOG_LEVEL (debug, info, warn, error; info by default) are dropped.
+ * Lines below LOG_LEVEL (debug, info, warn, error; info by default) are dropped. How to use it: docs/logging.md.
  */
 export class Logger {
     private constructor(private readonly name: string) {}

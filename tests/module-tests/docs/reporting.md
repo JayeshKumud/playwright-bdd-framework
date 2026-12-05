@@ -94,7 +94,8 @@ Change its title in `playwright.config.ts`.
 
 ## Logs
 
-Classes and steps log with [`Logger`](../src/core/log.ts), the same as agentic-qa-java's SLF4J (`@Slf4j`):
+Classes and steps log with [`Logger`](../src/core/log.ts), the same as agentic-qa-java's SLF4J (`@Slf4j`). All the
+details (levels, placeholders, names, settings, examples) are in [logging.md](logging.md); in short:
 
 ```ts
 import { Logger } from '../core/log';

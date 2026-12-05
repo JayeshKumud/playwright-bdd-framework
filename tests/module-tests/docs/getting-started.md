@@ -202,7 +202,7 @@ Then('the page says no customers were found', async ({ pages }) => {
   `expect(status, 'status of the customer in the API').toBe('active')`.
 - **Never wait a fixed time** (`waitForTimeout`). Playwright's actions and `expect` wait by themselves.
 - **Log** what helps when it fails: `const log = Logger.of(__filename); log.info('Created order {}', id);`
-  ([reporting.md](reporting.md#logs)).
+  ([logging.md](logging.md)).
 
 ## 8. A new page
 
@@ -512,5 +512,6 @@ When a scenario fails, look in this order:
 | [api.md](api.md) | API clients, the generic steps, clean-up |
 | [request-templates.md](request-templates.md) | JSON templates in detail |
 | [execution-modes.md](execution-modes.md) | parallel, sequential, suites |
-| [reporting.md](reporting.md) | the reports and logs |
+| [reporting.md](reporting.md) | the reports |
+| [logging.md](logging.md) | logging: `log.info`, `log.error` and the others |
 | [java-equivalents.md](java-equivalents.md) | if you know agentic-qa-java: what each Java piece became here |
