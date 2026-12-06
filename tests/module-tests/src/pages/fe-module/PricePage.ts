@@ -41,6 +41,12 @@ export class PricePage extends PageComponent {
     /** What separates the two sides of a Splited range, as in "10->20". */
     static readonly RANGE = '->';
 
+    /**
+     * Every column header the Price grid must show, in the grid's order (see {@link verifyGridHeadersShown}).
+     * Examples: replace them with the real headers.
+     */
+    static readonly GRID_HEADERS = ['Booking', 'Price', 'Status', 'Splited', 'Unit'] as const;
+
     private readonly el: PageElements;
 
     /**
@@ -70,6 +76,22 @@ export class PricePage extends PageComponent {
         await expect(this.page).toHaveTitle(PricePage.TITLE);
         await expect(this.el.get('searchDataButton'), 'the Search Data button of the Price window').toBeVisible();
         await this.shared().waitUntilReady();
+        return this;
+    }
+
+    /**
+     * Checks that the Price grid shows every header of {@link GRID_HEADERS}. It waits for the grid to load, checks
+     * all of them, then fails once, naming every missing header.
+     *
+     * @returns this page
+     * @throws Error naming the headers that are not shown
+     *
+     * @example
+     * await price.verifyGridHeadersShown();
+     */
+    async verifyGridHeadersShown(): Promise<this> {
+        const grid = await this.grid().waitUntilLoaded();
+        await grid.verifyColumnsVisible([...PricePage.GRID_HEADERS]);
         return this;
     }
 
