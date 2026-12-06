@@ -320,7 +320,7 @@ export class GridLibrary {
      * @example
      * await (await price.grid().waitUntilLoaded()).verifyColumnsVisible(['Booking', 'Price', 'Status']);
      */
-    async verifyColumnsVisible(headers: string[]): Promise<this> {
+    async verifyColumnsVisible(headers: readonly string[]): Promise<this> {
         const missing: string[] = [];
         for (const header of headers) {
             const cell = this.inGrid('headerCell', { HEADER: header }).first();

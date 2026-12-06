@@ -91,7 +91,7 @@ export class PricePage extends PageComponent {
      */
     async verifyGridHeadersShown(): Promise<this> {
         const grid = await this.grid().waitUntilLoaded();
-        await grid.verifyColumnsVisible([...PricePage.GRID_HEADERS]);
+        await grid.verifyColumnsVisible(PricePage.GRID_HEADERS);
         return this;
     }
 
