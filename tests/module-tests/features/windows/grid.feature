@@ -51,3 +51,13 @@ Feature: Data grid on three pages
     When I click the "link" in column "Customer" of the grid rows matching
       | Customer | Ada Lovelace    |
       | Email    | ada@example.com |
+
+  @PRGBATR-1019
+  Scenario: Price Booking grid - columns shown and resized
+    When I open the Price Booking window
+    Then the grid columns are shown
+      | Booking |
+      | Price   |
+      | Status  |
+    When I resize the grid column "Price" by 20 pixels
+    And I resize the grid column "Price" by -10 pixels

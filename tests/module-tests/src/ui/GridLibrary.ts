@@ -7,6 +7,12 @@ export const AG_GRID_LOCATORS = 'grid.ag-grid';
 /** The element types {@link GridLibrary.elements} knows; anything else is used as a CSS selector. */
 export const ELEMENT_TYPES = ['checkbox', 'radio', 'button', 'link', 'input', 'dropdown', 'image'] as const;
 
+/** How far a resized column's width may be from the expected one, in px: widths can have fractions. */
+export const WIDTH_TOLERANCE = 1;
+
+/** How long {@link GridLibrary.verifyColumnsVisible} waits for each column, in ms, after the grid has loaded. */
+const COLUMN_TIMEOUT = 5_000;
+
 /**
  * The values a row must show, as { header: value }: `{ Name: 'COE', Role: 'Admin' }` is the row whose Name is
  * "COE" and whose Role is "Admin".
@@ -301,6 +307,103 @@ export class GridLibrary {
     async columnValues(header: string): Promise<string[]> {
         const cells = this.inGrid('row').locator(await this.cellSelector(header));
         return (await this.scan(cells)).map((c) => c.value.trim());
+    }
+
+    /**
+     * Checks that every column is shown in the header. Each header is scrolled into view first: AG Grid draws only
+     * the columns in or near its visible area. All are checked, then it fails once, naming every missing one.
+     *
+     * @param headers - the columns' header texts
+     * @returns this grid
+     * @throws Error naming the columns that are not shown
+     *
+     * @example
+     * await (await price.grid().waitUntilLoaded()).verifyColumnsVisible(['Booking', 'Price', 'Status']);
+     */
+    async verifyColumnsVisible(headers: string[]): Promise<this> {
+        const missing: string[] = [];
+        for (const header of headers) {
+            const cell = this.inGrid('headerCell', { HEADER: header }).first();
+            try {
+                await cell.scrollIntoViewIfNeeded({ timeout: COLUMN_TIMEOUT });
+                await expect(cell).toBeVisible({ timeout: COLUMN_TIMEOUT });
+            } catch {
+                missing.push(header);
+            }
+        }
+        if (missing.length > 0) {
+            throw new Error(
+                `${missing.length} of the ${headers.length} columns are not shown in ${this.name()}: ` +
+                    `${JSON.stringify(missing)} (expected ${JSON.stringify(headers)})`,
+            );
+        }
+        return this;
+    }
+
+    /**
+     * A column's width in pixels, measured on its header cell (scrolled into view first).
+     *
+     * @param header - the column's header text
+     * @returns the width, in px (may have a fraction)
+     * @throws Error if the column is not shown
+     */
+    async columnWidth(header: string): Promise<number> {
+        const cell = this.inGrid('headerCell', { HEADER: header }).first();
+        await expect(cell, `the column "${header}" of ${this.name()} is shown`).toBeAttached();
+        await cell.scrollIntoViewIfNeeded();
+        const box = await cell.boundingBox();
+        if (!box) throw new Error(`The column "${header}" of ${this.name()} is not shown`);
+        return box.width;
+    }
+
+    /**
+     * Drags the column's resize handle (`headerResize` in the locator file, AG Grid's .ag-header-cell-resize) by `by`
+     * pixels, then checks that the width is the starting width plus `by`, to within {@link WIDTH_TOLERANCE} px: a
+     * column 10 px wide resized by 2 must end 12 px wide. A negative `by` narrows the column.
+     *
+     * @param header - the column's header text
+     * @param by - the pixels to add (negative: to take away)
+     * @returns the width before and after, in px
+     * @throws Error if the grid has no resize handle, or the width did not change by `by` (a minWidth, maxWidth or
+     *         flex of the column can stop it)
+     *
+     * @example
+     * const { before, after } = await grid.resizeColumn('Price', 2);   // 10 -> 12
+     */
+    async resizeColumn(header: string, by: number): Promise<{ before: number; after: number }> {
+        if (!this.el.has('headerResize')) {
+            throw new Error(
+                `The grid locator file of ${this.name()} has no "headerResize": its columns cannot be resized`,
+            );
+        }
+        const before = await this.columnWidth(header);
+        const expected = before + by;
+        const cell = this.inGrid('headerCell', { HEADER: header }).first();
+        const handle = cell.locator(this.el.selector('headerResize'));
+        await cell.hover(); // some themes show the handle only on hover
+        const box = await handle.boundingBox();
+        if (!box) throw new Error(`The column "${header}" of ${this.name()} has no resize handle: is it resizable?`);
+
+        const x = box.x + box.width / 2;
+        const y = box.y + box.height / 2;
+        const mouse = this.gridRoot.page().mouse;
+        await mouse.move(x, y);
+        await mouse.down();
+        await mouse.move(x + by, y, { steps: 10 }); // AG Grid resizes on mousemove, so move in steps
+        await mouse.up();
+
+        try {
+            await expect
+                .poll(async () => Math.abs((await this.columnWidth(header)) - expected) <= WIDTH_TOLERANCE)
+                .toBe(true);
+        } catch {
+            throw new Error(
+                `The column "${header}" of ${this.name()} should be ${expected} px wide (${before} px resized by ` +
+                    `${by}), but is ${await this.columnWidth(header)} px: a minWidth, maxWidth or flex of the column ` +
+                    'can stop a resize',
+            );
+        }
+        return { before, after: await this.columnWidth(header) };
     }
 
     /**

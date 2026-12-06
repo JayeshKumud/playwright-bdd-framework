@@ -18,6 +18,10 @@ import { expect, Then, When } from '../../fixtures/test';
 //   Then the grid column "Name" shows
 //     | Ada Lovelace |
 //     | Alan Turing  |
+//   Then the grid columns are shown
+//     | Name   |
+//     | Email  |
+//   When I resize the grid column "Name" by 20 pixels      (checks the width went from w to w + 20; -20 narrows)
 //
 // A row is found by one or more columns: the step ends in "matching" and the columns and values follow as a
 // two-column table (header | value). Every row that shows all of them is used: check, uncheck and the checks work
@@ -97,6 +101,19 @@ Then('the grid column {string} shows', async ({ windows, data }, header: string,
             true,
         );
     }
+});
+
+// Every header of the table must be shown; it fails once, naming all the missing ones.
+Then('the grid columns are shown', async ({ windows, data }, table: DataTable) => {
+    const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
+    await grid.verifyColumnsVisible(table.raw().map(([header]) => header));
+});
+
+// Drags the column's resize handle by that many pixels (negative: narrower) and checks the new width is the old one
+// plus that many. AG Grid only: a grid locator file without "headerResize" fails here.
+When('I resize the grid column {string} by {int} pixels', async ({ windows, data }, header: string, by: number) => {
+    const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
+    await grid.resizeColumn(header, by);
 });
 
 Then(
