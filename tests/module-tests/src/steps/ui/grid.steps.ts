@@ -1,7 +1,9 @@
+import { Locator } from '@playwright/test';
 import { DataTable } from 'playwright-bdd';
 import { scenarioName } from '../../core/keys';
 import { ScenarioState } from '../../core/ScenarioState';
-import { GridLibrary, RowMatch, sameValue, useGrid, useGridIn } from '../../ui/GridLibrary';
+import { AG_GRID_LOCATORS, GridLibrary, RowMatch, sameValue, useGrid, useGridIn } from '../../ui/GridLibrary';
+import { PageElements } from '../../ui/PageElements';
 import { WindowNavigator } from '../../pages/shared/WindowNavigator';
 import { expect, Then, When } from '../../fixtures/test';
 
@@ -22,6 +24,8 @@ import { expect, Then, When } from '../../fixtures/test';
 //     | Name   |
 //     | Email  |
 //   When I resize the grid column "Name" by 20 pixels      (checks the width went from w to w + 20; -20 narrows)
+//   Then the filter button of grid column "Name" is shown
+//   When I click the filter button of grid column "Name"   (checks it is shown first)
 //
 // A row is found by one or more columns: the step ends in "matching" and the columns and values follow as a
 // two-column table (header | value). Every row that shows all of them is used: check, uncheck and the checks work
@@ -114,6 +118,19 @@ Then('the grid columns are shown', async ({ windows, data }, table: DataTable) =
 When('I resize the grid column {string} by {int} pixels', async ({ windows, data }, header: string, by: number) => {
     const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
     await grid.resizeColumn(header, by);
+});
+
+// The filter button in a column's header (headerFilterButton in locators/grid.ag-grid.json). AG Grid only, and only
+// on a column that has a filter: AG Grid draws no button for the others.
+Then('the filter button of grid column {string} is shown', async ({ windows, data }, header: string) => {
+    const button = await filterButton(await currentGrid(windows, data), header);
+    await expect(button, `the filter button of grid column "${header}" is shown`).toBeVisible();
+});
+
+When('I click the filter button of grid column {string}', async ({ windows, data }, header: string) => {
+    const button = await filterButton(await currentGrid(windows, data), header);
+    await expect(button, `the filter button of grid column "${header}" is shown`).toBeVisible();
+    await button.click();
 });
 
 Then(
@@ -239,6 +256,24 @@ async function expectCheckboxes(current: CurrentGrid, table: DataTable, checked:
             `checkbox in the grid rows matching ${describe(match)} is ${checked ? '' : 'not '}checked`,
         ).toBeChecked({ checked });
     }
+}
+
+/**
+ * The filter button in a column's header cell, inside the current grid (grid.root(), so never another grid's). The
+ * selectors come from locators/grid.ag-grid.json: headerCell and headerFilterButton. The header is scrolled into view
+ * (AG Grid draws only the columns near the visible area) and hovered (some themes show the button only then).
+ */
+async function filterButton(current: CurrentGrid, header: string): Promise<Locator> {
+    const grid = await current.grid.waitUntilLoaded();
+    const agGrid = new PageElements(grid.root().page(), AG_GRID_LOCATORS, { heal: false, name: 'grid' });
+    const headerCell = grid
+        .root()
+        .locator(agGrid.selector('headerCell', { HEADER: header }))
+        .first();
+    await expect(headerCell, `the column "${header}" of the grid is shown`).toBeAttached();
+    await headerCell.scrollIntoViewIfNeeded();
+    await headerCell.hover();
+    return headerCell.locator(agGrid.selector('headerFilterButton'));
 }
 
 /** A | header | value | table as a grid row match, values as the grid shows them. */
