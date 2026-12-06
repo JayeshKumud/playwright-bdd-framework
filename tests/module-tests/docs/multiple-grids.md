@@ -5,9 +5,9 @@ mixed in. Which grid a step or a call uses is decided in one of three ways.
 
 | Way | Use it when | In steps | In code |
 |---|---|---|---|
-| [1. Switch window, use the current grid](#1-switch-window-use-the-current-grid) | the scenario moves between windows, each with a grid | `When I switch to the "Price Booking" window`, then any grid step | `windows.switchToWindow(Window.PRICE_BOOKING)`, then `windows.current().grid()` |
+| [1. Switch window, use the current grid](#1-switch-window-use-the-current-grid) | the scenario moves between windows, each with a grid | `When I switch to the "Price Item" window`, then any grid step | `windows.switchToWindow(Window.PRICE_ITEM)`, then `windows.current().grid()` |
 | [2. A window's grid, without switching](#2-a-windows-grid-without-switching) | you know which window's grid you need | (no step: code only) | `pages.price().grid()`, `pages.home().grid()` |
-| [3. One of several grids on one window](#3-one-of-several-grids-on-one-window) | one window shows two grids or more | `When I use the grid with column "Booking"` / `When I use the grid in "bookingsGrid"` | `price.grid('Booking')`, `price.gridIn('bookingsGrid')` |
+| [3. One of several grids on one window](#3-one-of-several-grids-on-one-window) | one window shows two grids or more | `When I use the grid with column "Item"` / `When I use the grid in "itemsGrid"` | `price.grid('Item')`, `price.gridIn('itemsGrid')` |
 
 They combine: way 1 or 2 says **which window**, way 3 says **which grid in it**.
 
@@ -19,41 +19,42 @@ The scenario has a **current window**: the one it last opened or switched to
 so to work on another window's grid, switch to it first:
 
 ```gherkin
-When I open the Price Booking window             # Price Booking is now current
-Then the grid columns are shown                  # the Price grid
-  | Booking |
-  | Price   |
-When I switch to the "Home" window               # Home is now current
-Then the grid column "Name" contains "COE"       # the Home grid
-When I go back to the "Price Booking" window     # Price Booking again
+When I open the Price Item window               # Price Item is now current
+Then the grid columns are shown                 # the Price grid
+  | Item  |
+  | Price |
+When I switch to the "Home" window              # Home is now current
+Then the grid column "Name" contains "COE"      # the Home grid
+When I go back to the "Price Item" window       # Price Item again
 When I resize the grid column "Price" by 20 pixels
 ```
 
-The windows are named in [`Window.ts`](../src/pages/Window.ts): `Home`, `Price Booking`, `Customer Window`,
+The windows are named in [`Window.ts`](../src/pages/Window.ts): `Home`, `Price Item`, `Item Window`,
 `Unique Window`. In code:
 
 ```ts
-await windows.switchToWindow(Window.PRICE_BOOKING);
-const grid = await windows.current().grid().waitUntilLoaded();                   // the Price grid
+await windows.switchToWindow(Window.PRICE_ITEM);
+const grid = await windows.current().grid().waitUntilLoaded();              // the Price grid
 
-const price = await windows.switchToWindow<PricePage>(Window.PRICE_BOOKING);      // or keep the page object
+const price = await windows.switchToWindow<PricePage>(Window.PRICE_ITEM);   // or keep the page object
 await price.verifyGridHeadersShown();
 ```
 
 `windows.current()` is the current window's page object (a `PricePage` on the Price window), so
 `windows.current().grid()` also follows a grid picked on that window with way 3.
 
-**A window opened without the navigator** (by its URL with `page.goto`, or by a click of your own) is switched to
-by its title. If the title is one of the app's windows, it gets that window's page object and the navigator
-remembers it, so it is the same as a window opened from the dropdown:
+**A window opened by its URL or by a click of your own** works the same once the navigator knows it. Open it with
+`windows.open`: it becomes current with its own page object (a `PricePage`), and dropdown navigation, tile clicks
+and `switchToWindow` then work from it:
 
 ```ts
-await page.goto(priceUrl);
-await windows.switchTo('Price Booking');                 // windows.current() is a PricePage (= pages.price())
-await windows.switchToWindow(Window.CUSTOMER_WINDOW);     // opened from the Price window's dropdown
-await windows.switchToWindow(Window.PRICE_BOOKING);       // the same Price window, no click
-await windows.open(() => pages.price().elements().get('someTile').click(), 'Unique Window'); // a tile: UniquePage
+await windows.open(() => page.goto(priceUrl), 'Price Item');   // windows.current() is a PricePage
+await windows.switchToWindow(Window.ITEM_WINDOW);               // from the Price window's dropdown
+await windows.switchToWindow(Window.PRICE_ITEM);                // the same Price window, no click
 ```
+
+Which URLs need this, and which call to use when:
+[Windows opened by URL or by your own click](page-objects.md#windows-opened-by-url-or-by-your-own-click).
 
 ## 2. A window's grid, without switching
 
@@ -82,8 +83,8 @@ current. Mixing the two ways is fine; just know that `pages.price()` always mean
 ## 3. One of several grids on one window
 
 The rest of this page. In short: on a window with two grids, pick one by a column only it has
-(`I use the grid with column "Booking"`, `price.grid('Booking')`) or by the element it is in
-(`I use the grid in "bookingsGrid"`, `price.gridIn('bookingsGrid')`). The choice belongs to that window: other
+(`I use the grid with column "Item"`, `price.grid('Item')`) or by the element it is in
+(`I use the grid in "itemsGrid"`, `price.gridIn('itemsGrid')`). The choice belongs to that window: other
 windows keep theirs, so after switching back (way 1) the window's grid is still the one picked there.
 
 ---

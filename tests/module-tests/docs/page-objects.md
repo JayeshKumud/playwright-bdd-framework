@@ -174,8 +174,8 @@ await windows.current().grid().waitUntilLoaded();       // its grid
 | Method | Does |
 |---|---|
 | `switchToWindow(window)` | one of the app's windows ([`Window`](../src/pages/Window.ts)): `HOME` is the home page on the first window; one opened earlier and still showing is brought to the front; otherwise it is opened from the current page's dropdown (below). Returns the window's page object |
-| `open(action, title?, ready?)` | runs `ready` (if given), then the action; finds the window that opened (see below), waits for it to load, checks its title, makes it current (with a `GenericPage` unless it is one of the app's windows) |
-| `switchTo(title)` | makes an open window current, by title; fails with `No open window has the title "..."` |
+| `open(action, title?, ready?)` | runs `ready` (if given), then the action; finds the window that opened (see below), waits for it to load, checks its title, makes it current. A window whose title is one of the app's windows gets that window's page object and is remembered, so `switchToWindow` finds it; any other gets a `GenericPage`. Also the way to open a window by its URL ([below](#windows-opened-by-url-or-by-your-own-click)) |
+| `switchTo(title)` | makes an open window current, by title, however it was opened; its page object as for `open`. Fails with `No open window has the title "..."` |
 | `window(title)` | an open window by title, without making it current (for page objects of one window) |
 | `makeCurrent(page)` | makes a page object the current page: for a page a step opened by its URL (the items steps do this) |
 | `current()` | the current page object |
@@ -198,6 +198,66 @@ shows up, it fails with the open windows' titles:
 ```text
 Opened "Unique Window" from "Price Item", but within 30000 ms no new window opened and no open window has the title "Unique Window". Open windows: ["Home","Unique Window"]
 ```
+
+### Windows opened by URL or by your own click
+
+A window can be reached three ways: from the dropdown, by its URL, or by a click (a tile, a title, a link). The
+navigator only works with windows it knows, so open every window **through it**. Then `windows.current()` is the
+window's own page object, and the next window opens from it, whichever way that one opens:
+
+```ts
+// Price by its URL, in the same window or in a new tab
+await windows.open(() => page.goto(priceUrl), 'Price Item');
+await windows.open(async () => (await page.context().newPage()).goto(priceUrl), 'Price Item');
+
+// from it, any way: the dropdown, or a tile
+await windows.switchToWindow(Window.ITEM_WINDOW);                                          // Price's dropdown
+await windows.open(() => pages.price().elements().get('someTile').click(), 'Unique Window'); // a UniquePage
+
+// back
+await windows.switchToWindow(Window.PRICE_ITEM);   // the same Price window, no click
+await windows.switchTo('Report');                  // a window with no Window entry, by title
+```
+
+`open` finds the window by its title (`Price Item`): in the same window it is "a page replaced in the same window",
+in a new tab "a new window" (the cases above). A title that is one of the app's windows ([`Window`](../src/pages/Window.ts))
+gets that window's page object, the same object as `pages.price()`, and the navigator remembers the window, so
+`switchToWindow` returns it later without a click. This is not in agentic-qa-java, whose navigator knows only the
+windows it opened from the dropdown.
+
+**Which call to use**
+
+| You want to | Use |
+|---|---|
+| open one of the app's windows from the dropdown | `switchToWindow(Window.X)` |
+| open a window by its URL | `windows.open(() => page.goto(url), 'Title')` |
+| open a window with a tile, a title or any other click | `windows.open(() => ....click(), 'Title')` |
+| go back to a window with a `Window` entry, however it was opened | `switchToWindow(Window.X)` |
+| go back to a window without a `Window` entry | `switchTo('Title')` |
+| make a page object current that a step opened by its URL in the first window, when its title is not a `Window` (the sample app's items page) | `makeCurrent(await pages.items().open())` |
+
+Always pass the title to `open`: without it a page replaced in the same window is not found, and the window gets a
+`GenericPage`.
+
+**Which URLs need `windows.open`**
+
+| What you open by its URL | How |
+|---|---|
+| the app's start page at the start of a scenario (login, Home) | as now: the first window is the home page |
+| one of the app's windows you then switch to, use the dropdown of, or click tiles on | `windows.open(() => page.goto(url), 'Title')` |
+| a page with its own page object and no `Window` entry | `makeCurrent(...)`, as above |
+| a page you only check, without going on from it | `page.goto` is enough |
+
+Put the line in one place, for example a method on the page object or a step, rather than repeating it in every
+step.
+
+**Limits**
+
+- `page.goto(url)` on its own does not tell the navigator. If you used it, call `switchTo('Title')` next: that
+  gives the window its page object too. `switchToWindow(Window.X)` straight after a bare `page.goto` does not find
+  the window: it tries to open it from the current page's dropdown.
+- `Window.HOME` is always the first window. If a URL was opened in the first window, the home page is not shown
+  there any more, and `switchToWindow(Window.HOME)` returns a home page object on a window that shows another page.
 
 ### The app's windows and the dropdown
 
