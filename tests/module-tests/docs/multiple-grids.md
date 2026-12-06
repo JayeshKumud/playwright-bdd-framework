@@ -1,4 +1,92 @@
-# Several grids on one page
+# Several grids: on several windows, and on one page
+
+A grid is always looked up **inside one window** (one Playwright `Page`): a grid on another open window is never
+mixed in. Which grid a step or a call uses is decided in one of three ways.
+
+| Way | Use it when | In steps | In code |
+|---|---|---|---|
+| [1. Switch window, use the current grid](#1-switch-window-use-the-current-grid) | the scenario moves between windows, each with a grid | `When I switch to the "Price Booking" window`, then any grid step | `windows.switchToWindow(Window.PRICE_BOOKING)`, then `windows.current().grid()` |
+| [2. A window's grid, without switching](#2-a-windows-grid-without-switching) | you know which window's grid you need | (no step: code only) | `pages.price().grid()`, `pages.home().grid()` |
+| [3. One of several grids on one window](#3-one-of-several-grids-on-one-window) | one window shows two grids or more | `When I use the grid with column "Booking"` / `When I use the grid in "bookingsGrid"` | `price.grid('Booking')`, `price.gridIn('bookingsGrid')` |
+
+They combine: way 1 or 2 says **which window**, way 3 says **which grid in it**.
+
+## 1. Switch window, use the current grid
+
+The scenario has a **current window**: the one it last opened or switched to
+([`WindowNavigator`](../src/pages/shared/WindowNavigator.ts)). Every general grid step of
+[`grid.steps.ts`](../src/steps/ui/grid.steps.ts) works on the grid of that window, `windows.current().grid()`,
+so to work on another window's grid, switch to it first:
+
+```gherkin
+When I open the Price Booking window             # Price Booking is now current
+Then the grid columns are shown                  # the Price grid
+  | Booking |
+  | Price   |
+When I switch to the "Home" window               # Home is now current
+Then the grid column "Name" contains "COE"       # the Home grid
+When I go back to the "Price Booking" window     # Price Booking again
+When I resize the grid column "Price" by 20 pixels
+```
+
+The windows are named in [`Window.ts`](../src/pages/Window.ts): `Home`, `Price Booking`, `Customer Window`,
+`Unique Window`. In code:
+
+```ts
+await windows.switchToWindow(Window.PRICE_BOOKING);
+const grid = await windows.current().grid().waitUntilLoaded();                   // the Price grid
+
+const price = await windows.switchToWindow<PricePage>(Window.PRICE_BOOKING);      // or keep the page object
+await price.verifyGridHeadersShown();
+```
+
+`windows.current()` is the current window's page object (a `PricePage` on the Price window), so
+`windows.current().grid()` also follows a grid picked on that window with way 3.
+
+**A window opened without the navigator** (by its URL with `page.goto`, or by a click of your own) is switched to
+by its title. If the title is one of the app's windows, it gets that window's page object and the navigator
+remembers it, so it is the same as a window opened from the dropdown:
+
+```ts
+await page.goto(priceUrl);
+await windows.switchTo('Price Booking');                 // windows.current() is a PricePage (= pages.price())
+await windows.switchToWindow(Window.CUSTOMER_WINDOW);     // opened from the Price window's dropdown
+await windows.switchToWindow(Window.PRICE_BOOKING);       // the same Price window, no click
+await windows.open(() => pages.price().elements().get('someTile').click(), 'Unique Window'); // a tile: UniquePage
+```
+
+## 2. A window's grid, without switching
+
+The `pages` fixture ([`Pages.ts`](../src/pages/Pages.ts)) gives the page object of any open window, and every page
+object has `grid()`. Use it in a step or a page object when you know which window you mean:
+
+```ts
+When('the Price grid shows all its headers', async ({ pages }) => {
+    await pages.price().verifyGridHeadersShown();                                   // the Price window's grid
+});
+
+await (await pages.price().grid().waitUntilLoaded()).verifyColumnsVisible(PricePage.GRID_HEADERS);
+await (await pages.home().grid().waitUntilLoaded()).columnValues('Name');      // the Home window's grid
+```
+
+This does **not** change the current window: the general grid steps that follow still work on the window that was
+current. Mixing the two ways is fine; just know that `pages.price()` always means the Price window and
+`windows.current()` means whichever window the scenario is on.
+
+| | `windows.current().grid()` | `pages.price().grid()` |
+|---|---|---|
+| Which window | the current one (last opened or switched to) | always the Price window |
+| Changes the current window | no | no |
+| Used by | the general grid steps | the Price steps, `PricePage` methods, your own steps |
+
+## 3. One of several grids on one window
+
+The rest of this page. In short: on a window with two grids, pick one by a column only it has
+(`I use the grid with column "Booking"`, `price.grid('Booking')`) or by the element it is in
+(`I use the grid in "bookingsGrid"`, `price.gridIn('bookingsGrid')`). The choice belongs to that window: other
+windows keep theirs, so after switching back (way 1) the window's grid is still the one picked there.
+
+---
 
 Some windows of the real application show two AG Grids at once, both visible and side by side or one above the
 other. The grid steps and [`GridLibrary`](../src/ui/GridLibrary.ts) work on **one grid at a time**, and on such
@@ -52,9 +140,9 @@ All are in [`grid.steps.ts`](../src/steps/ui/grid.steps.ts). After `I use the gr
 No step text changes: the steps you already have keep working, on the grid you picked.
 
 The general grid steps (`the grid is loaded`, `the grid column ... contains ...`, `I check the grid rows matching`,
-...) work on the items page of the first window (`pages.items().grid()`, a plain `<table>`), as before. They
-follow a choice only if it was made on the first window. `I use the grid with column` checks the grid with the AG
-Grid locator file, so use it on AG Grid windows such as Price Item.
+`the grid columns are shown`, ...) work on the grid of the current window (`windows.current().grid()`, see
+[way 1](#1-switch-window-use-the-current-grid)), so they follow the choice made on that window. `I use the grid
+with column` checks the grid with the AG Grid locator file, so use it on AG Grid windows such as Price Item.
 
 ### How long a choice lasts
 

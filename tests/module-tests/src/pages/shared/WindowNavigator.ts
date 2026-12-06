@@ -132,20 +132,28 @@ export class WindowNavigator {
      */
     async open(openAction: () => Promise<unknown>, title?: string, ready?: () => Promise<unknown>): Promise<Page> {
         const window = await this.openWindow(openAction, title, ready);
-        await this.makeCurrent(this.pageObjectOf(window));
+        await this.makeCurrent(await this.pageObjectOf(window));
         return window;
     }
 
     /**
-     * Switches to an open window.
+     * Switches to an open window, however it was opened. A window of the app opened without the navigator (for
+     * example `page.goto(url)`) gets its own page object: after `switchTo('Price Booking')` the current page is a
+     * PricePage, `switchToWindow(Window.PRICE_BOOKING)` returns it without a click, and its dropdown opens other
+     * windows ({@link pageObjectOf}).
      *
      * @param title - the window's page title
      * @returns the window; its page object is now the current page
+     *
+     * @example
+     * await page.goto(priceUrl);
+     * await windows.switchTo('Price Booking');                      // windows.current() is a PricePage
+     * await windows.switchToWindow(Window.CUSTOMER_WINDOW);          // from the Price window's dropdown
      * @throws Error if no open window has that title
      */
     async switchTo(title: string): Promise<Page> {
         const window = await this.window(title);
-        await this.makeCurrent(this.pageObjectOf(window));
+        await this.makeCurrent(await this.pageObjectOf(window));
         return window;
     }
 
@@ -265,11 +273,35 @@ export class WindowNavigator {
     }
 
     /**
+     * The page object of a window, for {@link open} and {@link switchTo}, in this order:
+     *
+     * 1. a window this scenario opened or found before: its page object;
+     * 2. a window whose title is one of the app's windows (other than Home), for example "Price Booking": that
+     *    window's page object ({@link pageOf}), kept as that type's instance and remembered, so that
+     *    {@link switchToWindow} switches to it without opening it again and its dropdown can open other windows. This
+     *    is how a window opened without the navigator (`page.goto(url)`, a click) gets its own page object;
+     * 3. the first window: the home page;
+     * 4. any other window: a GenericPage.
+     *
+     * Step 2 is not in agentic-qa-java, whose WindowNavigator knows only the windows it opened.
+     *
      * @param window - an open window
-     * @returns the page object of the app's window it shows, the home page for the first window, else a GenericPage
+     * @returns its page object
      */
-    private pageObjectOf(window: Page): PageComponent {
+    private async pageObjectOf(window: Page): Promise<PageComponent> {
         for (const page of this.opened.values()) if (page.window() === window) return page;
+        const app = windowWithTitle(await titleOf(window));
+        if (app !== undefined) {
+            const type = pageOf(app);
+            const known = this.pages.factory.known(type);
+            const page =
+                known && known.window() === window
+                    ? known // pages.price() is already on this window: the same object
+                    : this.pages.factory.keep(type, this.pages.factory.create(type, window));
+            this.opened.set(app, page);
+            log.info('Found the window "{}", opened without the navigator', app);
+            return page;
+        }
         if (window === this.first) return this.pages.home();
         return this.pages.factory.create(GenericPage, window);
     }
@@ -281,6 +313,14 @@ export class WindowNavigator {
  */
 async function titleOf(page: Page): Promise<string> {
     return page.isClosed() ? '' : page.title().catch(() => '');
+}
+
+/**
+ * @param title - a window's page title
+ * @returns the app's window with that title, or undefined; never Home (the first window is always the home page's)
+ */
+function windowWithTitle(title: string): Window | undefined {
+    return Object.values(Window).find((window) => window !== Window.HOME && window === title);
 }
 
 /**

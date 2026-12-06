@@ -40,6 +40,16 @@ export class PageComponentFactory {
     }
 
     /**
+     * The scenario's page object of a type if there is one, without creating it.
+     *
+     * @param type - the page class, for example PricePage
+     * @returns the scenario's instance of that page, or undefined if none was created yet
+     */
+    known<T extends PageComponent>(type: PageType<T>): T | undefined {
+        return this.created.get(type) as T | undefined;
+    }
+
+    /**
      * A new page object of a type on a window, not kept: for a window WindowNavigator has just opened.
      *
      * @param type - the page class

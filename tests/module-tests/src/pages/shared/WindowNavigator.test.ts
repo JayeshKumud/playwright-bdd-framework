@@ -105,3 +105,52 @@ test.describe('WindowNavigator.makeCurrent', () => {
         expect(await grid.columnValues('Status')).toEqual(['active']);
     });
 });
+
+/**
+ * The Price window as a page opened by its URL would show it: its title, its Search Data button, and its dropdown,
+ * whose "Customer Window" option opens the Customer window.
+ */
+const PRICE_BY_URL =
+    `<title>${PricePage.TITLE}</title>${SEARCH_DATA}` +
+    `<button data-testid="dropdown-menu-price" onclick="document.getElementById('menu').hidden = false">Price Booking</button>` +
+    `<ul aria-label="Dropdown Menu" id="menu" hidden><li onclick="openCustomer()"><span>Customer Window</span></li></ul>` +
+    `<script>window.opened = 0; function openCustomer() { window.opened++; const w = window.open('', '_blank'); ` +
+    `w.document.title = 'Customer Window'; ${LOAD('w.document')} }</script>`;
+
+test.describe('WindowNavigator with a window opened without it (page.goto)', () => {
+    test('in the first window: switchTo gives its page object, and its dropdown opens the next window', async ({
+        page,
+    }) => {
+        await page.setContent(PRICE_BY_URL); // as page.goto(priceUrl) would show it
+        const pages = new Pages(page);
+        const windows = new WindowNavigator(page, pages, new UiState());
+
+        await windows.switchTo(PricePage.TITLE);
+        const price = windows.current();
+        expect(price, 'the current page after switchTo').toBeInstanceOf(PricePage);
+        expect(price.window()).toBe(page);
+        expect(pages.price(), 'pages.price() is the same object').toBe(price);
+        expect(await windows.switchToWindow(Window.PRICE_BOOKING), 'switchToWindow, without a click').toBe(price);
+
+        const customer = await windows.switchToWindow(Window.CUSTOMER_WINDOW); // from the Price window's dropdown
+        await expect(customer.window()).toHaveTitle('Customer Window');
+        expect(customer.window()).not.toBe(page);
+        expect(await page.evaluate(() => (window as unknown as { opened: number }).opened), 'times opened').toBe(1);
+
+        expect(await windows.switchToWindow(Window.PRICE_BOOKING), 'back to Price').toBe(price);
+    });
+
+    test('in a new tab: switchTo gives its page object, and switchToWindow finds it', async ({ page, context }) => {
+        const pages = new Pages(page);
+        const windows = new WindowNavigator(page, pages, new UiState());
+        const tab = await context.newPage();
+        await tab.setContent(PRICE_BY_URL);
+
+        await windows.switchTo(PricePage.TITLE);
+        const price = windows.current();
+        expect(price, 'the current page after switchTo').toBeInstanceOf(PricePage);
+        expect(price.window()).toBe(tab);
+        expect(await windows.switchToWindow(Window.HOME)).toBe(pages.home());
+        expect(await windows.switchToWindow(Window.PRICE_BOOKING), 'switchToWindow, without a click').toBe(price);
+    });
+});
