@@ -61,7 +61,15 @@ test.describe('Locators written in page objects', () => {
         const { healer, store, search } = setUp(page);
         await page.setContent(FORM);
         await search.searchButton.click();
-        expect(store.get(BUTTON_KEY)).toEqual({ tag: 'button', id: 'search-button', type: 'submit', text: 'Search' });
+        expect(store.get(BUTTON_KEY)).toEqual({
+            tag: 'button',
+            id: 'search-button',
+            type: 'submit',
+            text: 'Search',
+            role: 'button',
+            accessibleName: 'Search',
+            container: 'form',
+        });
 
         // a release renames the button
         await page.setContent(FORM.replace('>Search</button>', '>Find</button>'));
@@ -104,8 +112,11 @@ test.describe('Locators written in page objects', () => {
         expect(store.get("SearchPage > getByTestId('save')")).toEqual({
             tag: 'button',
             text: 'Save',
+            role: 'button',
             title: 'Save the customer',
             testId: 'save',
+            accessibleName: 'Save',
+            container: 'form',
         });
         await page.setContent(FORM.replace('data-testid="save"', 'data-testid="save-customer"'));
         await search.save.click();

@@ -132,13 +132,16 @@ Lookups run one at a time per scenario, so one element is never healed twice at 
 | `name`, `type`, `placeholder`, `ariaLabel` | the attributes | trimmed; blank values left out |
 | `text` | `innerText` | whitespace collapsed, cut to 80 characters; never set for `input`, `textarea` and `select` |
 | `classes` | `classList` | |
-| `role` | the `role` attribute | only an explicit one: a button's implied role is already in `tag` |
+| `role` | the `role` attribute, else the role the browser gives the element | `input type=text` → `textbox`, `button` → `button`, `a href` → `link`; none for a password field |
 | `label` | the text of the element's `<label>`s and of the elements its `aria-labelledby` names | what `getByLabel` finds by; cut to 80 characters |
 | `alt`, `title` | the attributes | what `getByAltText` and `getByTitle` find by |
 | `testId` | `data-testid` | what `getByTestId` finds by |
+| `accessibleName` | `aria-label`, else its labels, the `alt` of an image, its text (buttons, links, headings, cells ...), `title`, `placeholder` | the name `getByRole(role, { name })` matches; cut to 80 characters |
+| `container` | the nearest `form`, `dialog`, `fieldset`, landmark (`section`, `nav`, `main` ...), element with a container role, or element with an id around it | its tag, `#id` and label: `form#kc-form-login`, `dialog Help`. Tells look-alikes in different forms or dialogs apart |
 
-The last five come after the others, so an element that has none of them keeps the fingerprint and score it had
-before they were added.
+The fields after `classes` come after the others, so an element that has none of them keeps the fingerprint and
+score it had before they were added. A baseline captured before `accessibleName` and `container` existed scores as
+it did; the next passing run adds them.
 
 Empty values are left out of the file, and the scorer ignores them. The search input:
 
@@ -228,6 +231,11 @@ fingerprint has count.**
 | `testId` | 3 | words |
 | `label`, `alt`, `title` | 2 | words |
 | `role` | 1 | exact, case-insensitive |
+| `accessibleName` | 3 | words |
+| `container` | 2 | words |
+
+`accessibleName`, `role` and `container` are what usually stays when a release renames ids and names: the name a
+user reads, what kind of element it is, and where it is.
 
 - **exact**: full weight if equal, 0 otherwise.
 - **words**: full weight if equal (ignoring case), otherwise `weight × Jaccard` of the two word sets. Values are
@@ -255,7 +263,7 @@ On success the healer:
 
 1. records a heal (scores rounded to 2 decimals),
 2. reuses the new selector for that element for the rest of the scenario,
-3. logs `[HEAL] HEALED locator('#search-input'): 'locator('#search-input')' -> 'getByPlaceholder('Search by name', { exact: true })' (score 0.80, runner-up 0.27) on http://… - update src/pages/sample/CustomersPage.ts:20`,
+3. logs `[HEAL] HEALED locator('#search-input'): 'locator('#search-input')' -> 'getByPlaceholder('Search by name', { exact: true })' (score 0.88, runner-up 0.42) on http://… - update src/pages/sample/CustomersPage.ts:20`,
 4. appends the heal as one JSON line to `reports/healing/heals.jsonl`,
 5. runs the action on the new element, and the step goes on.
 
@@ -294,6 +302,33 @@ Baseline: `button`, id `add-item-button`, type `submit`, text `Add Item`. Total 
 | **score** | **4.75 / 7 = 0.68** | **2.75 / 7 = 0.39** |
 
 The id alone cannot tell the two buttons apart; the visible text decides, with a margin of 0.29.
+
+(These two use the sample app's baseline as committed, without `role`, `accessibleName` and `container`. Once a run
+has captured those, both score higher, and so do their runner-ups, which share the form and the role.)
+
+### Login input: id and name both renamed
+
+A release renames the username input's id and name (`username` → `login`); its label stays. The locator is
+`locator('#username')`, which now finds nothing.
+
+| Property (weight) | the renamed input | the password field |
+|---|---|---|
+| tag (1) | input → 1 | input → 1 |
+| id (3), name (3) | `login` ✘ → 0 | `password` ✘ → 0 |
+| type (1) | text → 1 | `password` ✘ → 0 |
+| label (2) | `Username or email` → 2 | `Password` ✘ → 0 |
+| role (1) | textbox → 1 | none ✘ → 0 |
+| accessibleName (3) | `Username or email` → 3 | `Password` ✘ → 0 |
+| container (2) | `form#kc-form-login` → 2 | `form#kc-form-login` → 2 |
+| **score** | **10 / 16 = 0.63** | **3 / 16 = 0.19** |
+
+It heals, and suggests `getByRole('textbox', { name: 'Username or email', exact: true })`. Without the last three
+properties it would have been 4 / 10 = 0.40, below the minimum.
+
+If another form on the page has the same field (a `Username or email` input in `form#register`), that one scores
+0.53: everything matches except the form. 0.63 against 0.53 is less than the 0.15 margin, so the healer refuses
+rather than guess, and the step fails with both scores in the message.
+[`Fingerprint.test.ts`](../src/healing/Fingerprint.test.ts) checks all three cases.
 [`HealingScorer.test.ts`](../src/healing/HealingScorer.test.ts) checks both cases, and three more.
 
 ## Where heals show up

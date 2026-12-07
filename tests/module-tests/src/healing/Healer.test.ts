@@ -46,6 +46,9 @@ test.describe('Healer', () => {
             name: 'q',
             type: 'text',
             placeholder: 'Search by name',
+            role: 'textbox',
+            accessibleName: 'Search by name',
+            container: 'form',
         });
         expect(healer.events()).toEqual([]);
 
@@ -61,8 +64,8 @@ test.describe('Healer', () => {
             file: 'locators/test.json',
             oldSelector: '#search-input',
             newSelector: '#customer-search',
-            score: 0.8,
-            runnerUp: 0.27,
+            score: 0.88,
+            runnerUp: 0.42,
         });
         // heals never change the baseline
         expect(store.get('test.searchInput')?.id).toBe('search-input');

@@ -21,6 +21,9 @@ export const WEIGHTS = {
     alt: 2,
     title: 2,
     role: 1,
+    // what stays when ids and names change: the name a user reads, and where the element is
+    accessibleName: 3,
+    container: 2,
 } as const;
 
 /**
@@ -43,6 +46,8 @@ export function score(expected: Fingerprint, candidate: Fingerprint): number {
         words(WEIGHTS.alt, expected.alt, candidate.alt),
         words(WEIGHTS.title, expected.title, candidate.title),
         exact(WEIGHTS.role, expected.role, candidate.role),
+        words(WEIGHTS.accessibleName, expected.accessibleName, candidate.accessibleName),
+        words(WEIGHTS.container, expected.container, candidate.container),
     ];
     const total = parts.reduce((sum, [counted]) => sum + counted, 0);
     const matched = parts.reduce((sum, [, got]) => sum + got, 0);
