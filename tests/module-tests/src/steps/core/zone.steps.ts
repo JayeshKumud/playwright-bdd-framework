@@ -4,8 +4,7 @@ import { uniqueNumber } from '../../core/unique';
 import { putVariable, resolve, variable } from '../../core/variables';
 import { expect, Given, Then, When } from '../../fixtures/test';
 
-// A zone id set in one step and read in the next ones, the same as agentic-qa-java's ZoneSteps. Steps read it from
-// the scenario's data (Keys.ZONE_ID), feature files as ${zoneId}. Parallel scenarios never share one.
+// A zone id set in one step and read in the next (Keys.ZONE_ID; ${zoneId} in features).
 //
 //   Given a unique zone id is set
 //   And I save the zone id as "firstZone"
@@ -36,7 +35,7 @@ Given('the zone id is {string}', async ({ data }, value: string) => {
 });
 
 When('I read the zone id', async ({ data }) => {
-    READ.set(data, data.get(Keys.ZONE_ID)); // fails with a clear message if no earlier step set one
+    READ.set(data, data.get(Keys.ZONE_ID)); // fails clearly if no earlier step set one
 });
 
 Then('the zone id read is the one that was set', async ({ data }) => {

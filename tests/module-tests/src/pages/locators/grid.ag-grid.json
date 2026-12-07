@@ -1,5 +1,5 @@
 {
-  "_comment": "GridLibrary locators for AG Grid's standard markup: header cells and cells carry col-id, rows row-index. HEADER is replaced with the column header text. headerResize and headerFilterButton are searched inside a header cell (the handle dragged to resize the column; the column's filter button, used by grid.steps.ts).",
+  "_comment": "GridLibrary locators for AG Grid: header cells and cells carry col-id, rows row-index; HEADER is the header text. headerResize and headerFilterButton are searched inside a header cell.",
   "root": ".ag-root-wrapper",
   "header": ".ag-header",
   "headerCell": ".ag-header-cell:has(.ag-header-cell-text:text-is('HEADER'))",

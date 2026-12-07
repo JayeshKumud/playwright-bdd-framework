@@ -6,8 +6,8 @@ import { Keys, scenarioName } from '../../core/keys';
 import { uniqueEmail } from '../../core/unique';
 import { expect, Given, Then, When } from '../../fixtures/test';
 
-// Steps of the customers API. They run on the scenario's browser context (context.request), so a scenario can mix
-// them with GUI steps and both see the same session. Customers created here are deleted after the scenario.
+// Steps of the sample API, on the scenario's browser context, so they share the GUI's session. What they create is
+// deleted after the scenario.
 
 Given('a customer named {string} exists', async ({ customersApi, data }, name: string) => {
     data.put(Keys.CUSTOMER, await customersApi.create({ name: scenarioName(data, name), email: uniqueEmail() }));
@@ -27,12 +27,12 @@ When('I create a customer named {string} through the API', async ({ customersApi
     await createCustomer(customersApi, data, name);
 });
 
-// The same step as "I create a customer named ... through the API", worded as agentic-qa-java's CustomerApiSteps.
+// Another wording of the step above.
 When('I create a customer named {string}', async ({ customersApi, data }, name: string) => {
     await createCustomer(customersApi, data, name);
 });
 
-// Keeps the response (for "the API responds with status ...") and the changed customer.
+// Keeps the response and the changed entry.
 When('I change the customer status to {string}', async ({ customersApi, data }, status: string) => {
     const customer = data.get(Keys.CUSTOMER);
     const response = await customersApi.updateResponse(customer.id, {
@@ -101,7 +101,7 @@ Then('that customer no longer exists', async ({ customersApi, data }) => {
     expect((await customersApi.getResponse(data.get(Keys.CUSTOMER).id)).status()).toBe(404);
 });
 
-/** POST /customers with a name made unique for the scenario; keeps the response and, if created, the customer. */
+/** POST with a unique name; keeps the response and, if created, the entry. */
 async function createCustomer(customersApi: CustomersApi, data: ScenarioState, name: string): Promise<void> {
     const response = await customersApi.createResponse({ name: scenarioName(data, name), email: uniqueEmail() });
     data.put(Keys.RESPONSE, response);

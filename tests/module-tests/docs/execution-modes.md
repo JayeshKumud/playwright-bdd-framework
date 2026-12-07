@@ -1,7 +1,7 @@
 # Parallel, sequential and suites
 
-How scenarios run side by side, the same as agentic-qa-java's `@Parallel` / `@Sequential` and
-`execution.defaultMode`, plus suites that run at the same time for pipelines. Everything is in
+How scenarios run side by side (`@Parallel` / `@Sequential` and `EXECUTION_MODE`), plus suites that run at the same
+time for pipelines. Everything is in
 [`src/config/execution.ts`](../src/config/execution.ts); `playwright.config.ts` takes its projects from there.
 
 ## Feature mode (the default, for local runs)
@@ -121,14 +121,3 @@ Two things to know:
   (`npx playwright test some.feature.spec.js`) does not narrow the sequential scenarios: filter by tag or name.
 - `@mode:serial` (playwright-bdd) still works inside a project: it runs a feature's scenarios in order in one worker and
   skips the rest after a failure. `@Sequential` is usually what you want instead.
-
-## Compared with agentic-qa-java
-
-| agentic-qa-java | Here |
-|---|---|
-| `@Parallel` / `@Sequential` on a feature or scenario, `@Sequential` wins | the same |
-| `execution.defaultMode=parallel` in `common.properties` | `EXECUTION_MODE`, `sequential` by default |
-| `-Dthreads=N` | `WORKERS` |
-| sequential scenarios after the parallel ones, alone (`priority = 1`, `parallel = false`) | project `sequential`, the teardown of the others, 1 worker |
-| — | `@Sequential:<group>`: one at a time within the group, beside everything else |
-| — | `SUITES` / `SUITE_WORKERS`: suites at the same time |

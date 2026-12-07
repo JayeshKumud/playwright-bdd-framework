@@ -8,8 +8,8 @@
   "cucumber.features": ["features/**/*.feature"],
   "cucumber.glue": ["src/steps/**/*.ts", "src/fixtures/test.ts"],
 
-  // Playwright Test extension: extra environment variables for runs from the Testing view, e.g. { "TEST_ENV": "dev-z" }.
-  // The settings themselves come from env/*.env, as on the command line.
+  // Playwright Test extension: extra environment variables for runs from the Testing view. Leave it empty: choose
+  // the environment with TEST_ENV=kt-1 in env/local.env, and the settings come from env/*.env, as on the command line.
   "playwright.env": {},
 
   // The generated Playwright tests (npx bddgen) and the reports: not edited, kept out of the explorer and search.

@@ -1,9 +1,8 @@
 @windows @grid @PriceSuite
 Feature: Data grid on three pages
-  The grid steps work on the grid of the window the scenario is on, so the same steps serve the home page, the
-  Price Booking window and the Customer window. Columns are named by their header text and values are written
-  exactly as shown. Needs the real application (not the sample app): skipped unless REAL_APP=true, the same as
-  agentic-qa-java. The column names and values below are examples: replace them with the real ones.
+  The grid steps work on the grid of the current window, so the same steps serve every page. Columns are named by
+  their header text and values are written exactly as shown. Needs the real application: skipped unless
+  REAL_APP=true. The column names and values below are examples: replace them with the real ones.
 
   # Replace the @PRGBATR- ids with the real Jira test case ids.
 

@@ -1,5 +1,5 @@
 {
-  "_comment": "Locators of the GSN GUI (GsnPage). Name -> selector, or { selector, description }. Keys starting with _ are ignored. The login selectors are Keycloak's defaults, the same as agentic-qa-java's locators/gsn.json: check them against the real page.",
+  "_comment": "Locators of the GSN GUI (GsnPage). The login selectors are Keycloak's defaults: check them against the real page.",
   "loginInput": {
     "selector": "#username",
     "description": "user name input of the login form"

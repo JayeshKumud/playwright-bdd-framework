@@ -16,20 +16,11 @@ export interface RequestOptions {
 }
 
 /**
- * Any REST API, without a class of its own: the `api` fixture. Like the typed clients (CustomersApi), it runs on the
- * scenario's browser context, so it shares cookies and the session with the GUI steps; every call goes to the
- * scenario's API log (attached when the scenario fails) and to the run log.
+ * Any REST API (the `api` fixture), on the scenario's browser context, so it shares the GUI's session. Paths are
+ * relative to the base URL, or full URLs. Calls are logged; registered deletes run after the scenario, newest first.
  *
  *   const response = await api.send('POST', '/orders', { body: { item: 'book' } });
  *   api.deleteAfterScenario(`/orders/${(await response.json()).id}`);
- *
- * A path is relative to the base URL (`/orders`, FE_MODULE's), or a full URL for another service: a backend module
- * (`${getUrl('BE_MODULE01')}/orders` in code, `${url:BE_MODULE01}/orders` in a feature; src/config/urls.ts),
- * or `${env:ORDERS_URL}/orders` in a feature. Resources registered with {@link deleteAfterScenario} are deleted
- * after the scenario, newest first, while its browser context is still open.
- *
- * A typed client is still worth writing for an API many steps use (see CustomersApi): it gives names and types.
- * For an API a few scenarios call, the generic steps (steps/api/rest.steps.ts) and a request template are enough.
  */
 export class ApiClient {
     private readonly deletes: string[] = [];
@@ -50,18 +41,18 @@ export class ApiClient {
         return response;
     }
 
-    /** Deletes the resource at the path after the scenario (DELETE; 404 counts as already gone). */
+    /** Deletes a resource after the scenario (404 counts as gone). */
     deleteAfterScenario(path: string): void {
         if (!this.deletes.includes(path)) this.deletes.push(path);
     }
 
-    /** Forgets a registered delete, for a resource the scenario deleted itself. */
+    /** Forgets a registered delete. */
     cancelDelete(path: string): void {
         const i = this.deletes.indexOf(path);
         if (i >= 0) this.deletes.splice(i, 1);
     }
 
-    /** Runs the registered deletes, newest first; returns the ones that failed. Called by the `api` fixture. */
+    /** Runs the registered deletes, newest first; returns the failures. */
     async runDeletes(): Promise<string[]> {
         const failures: string[] = [];
         for (const path of [...this.deletes].reverse()) {

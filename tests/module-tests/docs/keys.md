@@ -5,7 +5,6 @@ Steps of one scenario often live in different files: the API step that creates a
 share values through the **`data` fixture**, a [`ScenarioState`](../src/core/ScenarioState.ts), and every value
 is stored under a **key** declared once in [src/core/keys.ts](../src/core/keys.ts).
 
-This is the Java framework's `TestSession.data()` store with `Keys.java`, under another name.
 
 ```ts
 // steps/api/items.steps.ts: an API step stores the item it created
@@ -96,8 +95,7 @@ what later steps see, which is what `${variables}` rely on.
 
 ## Why there is no `clear()`
 
-The Java framework's old style kept scenario data in static `ThreadLocal`s and needed a `clear()` after every
-scenario. Here `data` is a fixture: Playwright creates a **new** `ScenarioState` for each scenario and drops it
+`data` is a fixture: Playwright creates a **new** `ScenarioState` for each scenario and drops it
 when the scenario ends, pass or fail, retry or not. There is nothing to clear, for any key added later either.
 
 | Moment | What happens to the data |
@@ -124,8 +122,8 @@ export function scenarioName(data: ScenarioState, name: string): string {
 }
 ```
 
-The step passes its `data` in. There is no `TestSession.current()` equivalent, and none is needed: see
-[explanation.md](explanation.md#q5-is-there-an-equivalent-of-testsessioncurrent).
+The step passes its `data` in: see
+[explanation.md](explanation.md#q5-how-does-a-helper-get-the-scenarios-objects).
 
 ## Adding a key
 

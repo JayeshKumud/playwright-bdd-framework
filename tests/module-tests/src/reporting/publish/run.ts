@@ -2,17 +2,9 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { env } from '../../config/env';
 
-/**
- * What the publishers share: whether to publish, the run's name, and the files of a folder.
- */
+/** What the publishers share. */
 
-/**
- * Whether the reports are published at the end of this run, the same as agentic-qa-java's
- * Config.isRunningInPipeline: in a pipeline (the CI variable is set and not "false"), unless PUBLISH_REPORTS says
- * otherwise (true: also on your machine; false: never).
- *
- * @returns true if the reports are published
- */
+/** Whether to publish: in CI, unless PUBLISH_REPORTS says otherwise. */
 export function shouldPublish(): boolean {
     if (env.publish.reports === 'true') return true;
     if (env.publish.reports === 'false') return false;
@@ -20,12 +12,7 @@ export function shouldPublish(): boolean {
     return ci !== '' && ci.toLowerCase() !== 'false';
 }
 
-/**
- * The run's id: the pipeline's build or run number when there is one, else the time it started.
- *
- * @param started - when the run started
- * @returns for example "1234" or "20261204-153012"
- */
+/** The run's id: the pipeline's build number, else its start time ("20261204-153012"). */
 export function runId(started: Date): string {
     const ci = ['BUILD_NUMBER', 'CI_PIPELINE_ID', 'GITHUB_RUN_ID', 'BUILD_BUILDID']
         .map((key) => (process.env[key] ?? '').trim())
@@ -33,21 +20,14 @@ export function runId(started: Date): string {
     return ci || started.toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
 }
 
-/**
- * @returns the URL of the pipeline job that ran this, when the pipeline gives it; else ""
- */
+/** The pipeline job's URL, or "". */
 export function jobUrl(): string {
     return (
         ['BUILD_URL', 'CI_JOB_URL', 'CI_PIPELINE_URL'].map((key) => (process.env[key] ?? '').trim()).find(Boolean) ?? ''
     );
 }
 
-/**
- * Every file in a folder and its sub-folders.
- *
- * @param dir - the folder
- * @returns the files' paths relative to `dir`, with forward slashes; none if the folder does not exist
- */
+/** Every file under a folder, relative, with forward slashes. */
 export function filesIn(dir: string): string[] {
     if (!fs.existsSync(dir)) return [];
     return fs
@@ -57,12 +37,9 @@ export function filesIn(dir: string): string[] {
 }
 
 /**
- * Fails clearly when an HTTP call did not succeed.
+ * Returns the response if it is 2xx.
  *
- * @param response - the response
- * @param what - what was called, for the message
- * @returns the same response
- * @throws Error with the status and the start of the body when it is not 2xx
+ * @throws Error with the status and body start otherwise
  */
 export async function ok(response: Response, what: string): Promise<Response> {
     if (response.ok) return response;

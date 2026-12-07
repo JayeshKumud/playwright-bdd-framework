@@ -5,28 +5,23 @@ import { filesIn, ok } from './run';
 
 const log = Logger.of(__filename);
 
-/** The size of one send-results call: the service and proxies in front of it refuse very large requests. */
+/** Most bytes per send-results call. */
 const MAX_BATCH_BYTES = 20 * 1024 * 1024;
 
 /** Where and as what the Allure results are published. */
 export type AllureSettings = { url: string; projectId: string; username: string; password: string };
 
-/** The run, as the Allure report shows it in its executor widget. */
+/** The run, for Allure's executor widget. */
 export type AllureExecution = { name: string; from: string };
 
-/** Headers of a signed-in session: the cookies and the CSRF token. None when the service has no security. */
+/** A signed-in session's cookies and CSRF token. */
 type Session = Record<string, string>;
 
 /**
- * Publishes the run's Allure results to Allure Docker Service and has it generate the report, the same as
- * agentic-qa-java's AllurePublisher.publishAllureReports. The project's earlier results are cleaned first, so the
- * report shows this run (the service keeps the history of earlier reports).
+ * Sends the Allure results to Allure Docker Service (earlier results cleaned first) and generates the report.
  *
- * @param resultsDir - the allure-results folder
- * @param settings - the service (ALLURE_SERVICE_URL, ALLURE_PROJECT_ID, ALLURE_USERNAME, ALLURE_PASSWORD)
- * @param execution - the run's name and the pipeline job it came from
- * @returns the report's URL, or undefined when ALLURE_SERVICE_URL is empty or there are no results
- * @throws Error if the service refuses a call (the message has its status and answer)
+ * @returns the report's URL, or undefined when not configured or no results
+ * @throws Error if the service refuses a call
  */
 export async function publishAllureReports(
     resultsDir: string,
@@ -51,7 +46,7 @@ function skip(reason: string): undefined {
     return undefined;
 }
 
-/** Signs in when a user is set: the service answers with its token cookies and a CSRF token. */
+/** Signs in when a user is set. */
 async function signIn(settings: AllureSettings): Promise<Session> {
     if (!settings.username) return {};
     const response = await ok(
@@ -67,7 +62,7 @@ async function signIn(settings: AllureSettings): Promise<Session> {
     return { Cookie: cookies.join('; '), 'X-CSRF-TOKEN': csrf };
 }
 
-/** Creates the project on the service if it does not have it yet. */
+/** Creates the project if missing. */
 async function ensureProject(settings: AllureSettings, session: Session): Promise<void> {
     const id = encodeURIComponent(settings.projectId);
     const found = await fetch(`${base(settings)}/projects/${id}`, { headers: session });
@@ -75,7 +70,7 @@ async function ensureProject(settings: AllureSettings, session: Session): Promis
     await call(settings, session, 'projects', { id: settings.projectId });
 }
 
-/** The result files in groups of at most {@link MAX_BATCH_BYTES}, each file base64-encoded as the service wants. */
+/** Result files in base64 groups of at most {@link MAX_BATCH_BYTES}. */
 function* batches(dir: string, files: string[]): Generator<{ file_name: string; content_base64: string }[]> {
     let batch: { file_name: string; content_base64: string }[] = [];
     let bytes = 0;
@@ -101,7 +96,7 @@ async function sendResults(
     await call(settings, session, `send-results?project_id=${encodeURIComponent(settings.projectId)}`, { results });
 }
 
-/** Has the service build the report from the results it was sent, and returns the report's URL. */
+/** Generates the report and returns its URL. */
 async function generateReport(settings: AllureSettings, session: Session, execution: AllureExecution): Promise<string> {
     const query = new URLSearchParams({
         project_id: settings.projectId,

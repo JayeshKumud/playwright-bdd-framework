@@ -5,13 +5,9 @@ import { expect, test } from '@playwright/test';
 import type { FullConfig, FullResult, Suite, TestCase, TestResult, TestStep } from '@playwright/test/reporter';
 import ExtentReporter from './ExtentReporter';
 
-/**
- * The Extent report of one scenario, built from Playwright's results as a run would give them, then opened in a
- * browser: the step's screenshot is embedded and opens full size from its icon; its data table, request and response
- * and the error's stack trace are shown.
- */
+/** The Extent report of one scenario, opened in a browser: screenshots, data tables, API calls and stack traces. */
 
-/** A tiny JPEG-typed image (the content does not matter to the report). */
+/** A tiny JPEG-typed image. */
 const IMAGE = Buffer.from('ffd8ffe000104a464946', 'hex');
 
 /** A Gherkin step as playwright-bdd reports it. */
@@ -27,7 +23,7 @@ function step(title: string, attachments: TestStep['attachments'], error?: TestS
     } as unknown as TestStep;
 }
 
-/** The scenario: a passed step with a table, a request, a response and a screenshot; a failed step with a stack. */
+/** A passed step with attachments, and a failed step with a stack. */
 function scenario(): { test: TestCase; result: TestResult } {
     const steps = [
         step('When I create a customer', [

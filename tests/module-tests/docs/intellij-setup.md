@@ -35,8 +35,7 @@ from the npm tool window. The scenarios run in the installed Microsoft Edge (`BR
 
 ## Format code on save
 
-The code is formatted by **Prettier** with the layout of agentic-qa-java (IntelliJ's Java defaults): 4 spaces in
-TypeScript, lines up to 120 characters, single quotes; 2 spaces in JSON and Gherkin. The settings are in
+The code is formatted by **Prettier**: 4 spaces in TypeScript, lines up to 120 characters, single quotes; 2 spaces in JSON and Gherkin. The settings are in
 `tests/module-tests/.prettierrc.json` and `tests/module-tests/.editorconfig`, so every IDE and the command line format the same way.
 `.idea/` is not in git (it holds personal settings), so switch it on once per machine:
 

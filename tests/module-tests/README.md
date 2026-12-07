@@ -5,8 +5,7 @@ BDD test framework in TypeScript: Cucumber features run by **Playwright Test** t
 
 - **GUI**: page objects with JSON locator files, a grid library and window (popup) switching.
 - **Self-healing locators**: a selector that stops matching is replaced by the element that best matches its last
-  known fingerprint, and the heal is reported with what to fix ([docs/healing.md](docs/healing.md)), like the Java
-  framework.
+  known fingerprint, and the heal is reported with what to fix ([docs/healing.md](docs/healing.md)).
 - **API**: typed API clients. They use the same browser context as the GUI steps, so cookies and session are
   shared.
 - **Reports**: Allure, an Extent-style report, the run summary and the Playwright HTML report, published to
@@ -19,8 +18,7 @@ BDD test framework in TypeScript: Cucumber features run by **Playwright Test** t
 **New to the framework?** Start with [docs/getting-started.md](docs/getting-started.md): where to start, and how to
 write a feature, steps, a page object, test data and an API client, step by step.
 
-**Documentation** is in [docs/](docs/README.md): architecture, fixtures, hooks, shared data, and a page mapping
-every part of the Java framework to its equivalent here ([docs/java-equivalents.md](docs/java-equivalents.md)).
+**Documentation** is in [docs/](docs/README.md): architecture, fixtures, hooks, shared data, locators and healing.
 
 **The code lives in this `tests/module-tests/` folder** (config, features, steps, pages, env files). **Its libraries
 and commands are in the repository's root `package.json`**, the same one the application's developers use: the
@@ -55,7 +53,7 @@ The examples test the sample app (`sample-target-app`, FastAPI) on `http://127.0
 | `npm run bdd:test:unit` | unit tests of the framework (healing engine), no app needed |
 | `SUITES=@ItemSuite,@PriceSuite npm run bdd:test` | suites at the same time, for pipelines ([execution-modes.md](docs/execution-modes.md)) |
 | `npm run bdd:typecheck` | TypeScript check of the whole framework |
-| `npm run bdd:format` / `bdd:format:check` | format the code with Prettier (4 spaces, 120 columns, like the Java framework), or check it; IDEs format on save ([code-formatting.md](docs/code-formatting.md)) |
+| `npm run bdd:format` / `bdd:format:check` | format the code with Prettier (4 spaces, 120 columns), or check it; IDEs format on save ([code-formatting.md](docs/code-formatting.md)) |
 | `npm run bdd:allure:generate` then `bdd:allure:open` | static Allure report in `reports/allure` |
 | `npm run bdd:report:html` | Playwright's HTML report (traces open in it) |
 | `reports/extent/index.html`, `reports/run-summary.html` | the Extent-style report and the run summary ([reporting.md](docs/reporting.md)) |
@@ -111,7 +109,7 @@ When('I search the items page for that item', async ({ pages, data }) => {
 | `page`, `context` | Playwright's. One browser context per scenario. |
 | `windows` | the windows of the scenario: `switchToWindow(Window.X)`, `open(action, title)`, `switchTo(title)`, `current()` (the page object of the window it is on) |
 | `healer` | self-healing of the scenario's locators; steps can read its heals (`healer.events()`) |
-| `pages` | the page objects of the scenario: `pages.items()`, `pages.price()` (agentic-qa-java's `Pages`) |
+| `pages` | the page objects of the scenario: `pages.items()`, `pages.price()` |
 | `itemsApi`, ... | API clients on `context.request`: same cookies and session as the GUI |
 | `data` | data shared between the steps of a scenario, under typed keys (`core/keys.ts`) |
 | `cleanup` | clean-up actions run after the scenario, newest first |
@@ -133,7 +131,7 @@ browser context is still open.
 
 ### Grids
 
-`page.grid()` returns a `GridLibrary`, with the same functions as agentic-qa-java's. Columns are named by their
+`page.grid()` returns a `GridLibrary`. Columns are named by their
 header text; rows are found by `{ header: value, ... }` and must show every value:
 
 ```ts

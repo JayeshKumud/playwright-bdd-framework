@@ -2,7 +2,7 @@
 Feature: A zone id set in one step and read in the next steps
   "Given a unique zone id is set" creates a number no other scenario gets, even when scenarios run in parallel.
   Later steps of the same scenario read the same zone id: steps from the scenario's data (Keys.ZONE_ID), feature
-  files as ${zoneId}. The same as agentic-qa-java's feature.
+  files as ${zoneId}.
 
   @PRGBATR-1006
   Scenario: Set a unique zone id and read the same zone id in the next step

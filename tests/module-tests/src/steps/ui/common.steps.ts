@@ -8,24 +8,19 @@ import { Pages } from '../../pages/Pages';
 import { Window } from '../../pages/Window';
 import { Before, expect, Given, Then, When } from '../../fixtures/test';
 
-// Steps every window of the real application has, the same as agentic-qa-java's CommonSteps, and the sign in /
-// log out steps. They act on the window the scenario is on (WindowNavigator), without moving to another one.
+// Steps every window of the application has, and sign in / log out. They act on the current window.
 //
 //   When I open help
-//   And I open the keyboard shortcuts
 //   When I log out
-//   Then the login page is displayed
 //   When I sign in
-//   Then the home page is displayed
 
-// The real application is not the sample app, so its scenarios only run where it is: the same as agentic-qa-java,
-// where they are not part of the CI suites. Skipped (not failed) elsewhere, with the reason in the report.
+// The application's scenarios run only where it is; elsewhere they are skipped with the reason.
 Before({ tags: '@windows' }, async ({ $test }) => {
     $test.skip(!env.realApp, '@windows needs the real application: set REAL_APP=true and NAMESPACE (or BASE_URL)');
 });
 
-// Then every @windows scenario starts on the home page, signed in (APP_USERNAME / APP_PASSWORD) if the app asks.
-// A separate hook, so a skipped scenario never opens a browser.
+// Every @windows scenario starts on the home page, signed in if asked. A separate hook, so skipped scenarios open
+// no browser.
 Before({ tags: '@windows' }, async ({ page, pages }) => {
     await openHomePage(page, pages);
 });
@@ -52,7 +47,7 @@ When('I open the keyboard shortcuts', async ({ windows }) => {
     await CommonActions.openKeyboardShortcuts(windows.current().window());
 });
 
-// Logging out is on the home page, so this goes back to the first window first.
+// Logging out is on the home page, so go back to the first window first.
 When('I log out', async ({ windows, pages }) => {
     await windows.switchToWindow(Window.HOME);
     await CommonActions.logout(pages.home());
@@ -72,8 +67,7 @@ Then('the home page is displayed', async ({ pages }) => {
     await pages.home().verifyDisplayed();
 });
 
-// A front-end module at its URL (getUrl): skipped, not failed, where this environment does not have the module (kt-1
-// has FE_MODULE, which opens on the login page) or its URL can't be composed.
+// A front-end module at its URL; skipped where the environment lacks it.
 When('I open the login page of {string}', async ({ $test, pages }, moduleName: string) => {
     $test.skip(!hasUrl(moduleName), missingUrlReason(moduleName));
     await pages.login().open(moduleName);
@@ -83,7 +77,7 @@ Then('the login page is displayed', async ({ pages }) => {
     await pages.login().verifyDisplayed();
 });
 
-/** Opens the application (BASE_URL), signs in if it shows the login page, and checks the home page is shown. */
+/** Opens the app, signs in if asked, and checks the home page. */
 async function openHomePage(page: Page, pages: Pages): Promise<void> {
     await page.goto('/');
     const titles = [HomePage.TITLE, LoginPage.TITLE];

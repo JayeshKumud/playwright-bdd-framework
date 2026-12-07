@@ -7,7 +7,7 @@ import { BaselineChanges, FingerprintStore } from '../healing/FingerprintStore';
 import { HealEvent } from '../healing/HealEvent';
 import { duration, heals, html, scenarioLocation } from './results';
 
-/** The tag of scenarios that heal on purpose (features/ui/self_healing.feature): their heals are expected. */
+/** The tag of scenarios that heal on purpose. */
 const EXPECTED_TAG = '@healing';
 
 /** A heal with the scenario it happened in. */
@@ -20,7 +20,7 @@ interface ScenarioHeal extends HealEvent {
     expected: boolean;
 }
 
-/** One locator to fix: every heal of the same element to the same selector. */
+/** One locator to fix: the heals of one element to one selector. */
 interface Fix {
     file: string;
     key: string;
@@ -33,21 +33,13 @@ interface Fix {
     heals: number;
     scenarios: string[];
     expected: boolean;
+    /** A page object locator: `file` is its line; the selectors are code. */
+    code?: true;
 }
 
 /**
- * The self-healing report and the baseline update, the same information agentic-qa-java spreads over heals.jsonl,
- * the "self-healing" attachment and the run summary, in one place:
- *
- * | File (reports/healing/) | What |
- * |---|---|
- * | healing-report.html | what to fix in which locator file, every heal with its scenario, the baseline changes |
- * | healing-report.json | the same as data, for a pipeline |
- * | heals.jsonl | one line per heal, written by the workers as they heal (src/healing/Healer.ts) |
- * | fingerprints.updated.json | the new baseline, when HEALING_UPDATE_BASELINE=false keeps the real one unchanged |
- *
- * At the end of the run it merges the fingerprints the workers captured (reports/healing/captures/) into
- * HEALING_FINGERPRINTS_FILE, and prints `[HEAL]` lines: what healed, what to fix, what the baseline got.
+ * Writes the self-healing report (reports/healing/healing-report.html and .json), merges the captured fingerprints into
+ * the baseline, and prints `[HEAL]` lines.
  */
 export default class HealingReporter implements Reporter {
     private readonly dir: string;
@@ -58,9 +50,9 @@ export default class HealingReporter implements Reporter {
     private ran = false;
 
     /**
-     * @param options.outputDir        the report folder (HEALING_REPORT_DIR)
-     * @param options.fingerprintsFile the baseline (HEALING_FINGERPRINTS_FILE)
-     * @param options.updateBaseline   write the merged baseline back (HEALING_UPDATE_BASELINE)
+     * @param options.outputDir - the report folder
+     * @param options.fingerprintsFile - the baseline
+     * @param options.updateBaseline - write the merged baseline back
      */
     constructor(options: { outputDir?: string; fingerprintsFile?: string; updateBaseline?: boolean } = {}) {
         this.dir = path.resolve(options.outputDir ?? env.healing.reportDir);
@@ -75,8 +67,7 @@ export default class HealingReporter implements Reporter {
     onTestBegin(): void {
         if (this.ran) return;
         this.ran = true;
-        // the files of an earlier run (npm run bdd:test cleans reports/ anyway; a plain `playwright test` does not). Workers have
-        // only just started: a worker rewrites its whole captures file on every change, so nothing it captured is lost.
+        // an earlier run's files; workers rewrite their captures file on every change, so nothing is lost
         for (const name of [
             'captures',
             'heals.jsonl',
@@ -162,7 +153,7 @@ export default class HealingReporter implements Reporter {
         }
     }
 
-    /** Merges the workers' captures into the baseline; writes it back, or next to the report if updates are off. */
+    /** Merges captures into the baseline; writes it back, or next to the report. */
     private mergeBaseline(): { changes: BaselineChanges; file: string; written: boolean } {
         let before: Record<string, Fingerprint> = {};
         try {
@@ -192,7 +183,7 @@ export default class HealingReporter implements Reporter {
     }
 }
 
-/** Groups the heals by element and new selector: one line per thing to change in a locator file. */
+/** Groups heals by element and new selector. */
 function toFixes(all: ScenarioHeal[]): Fix[] {
     const byKey = new Map<string, Fix>();
     for (const h of all) {
@@ -202,7 +193,9 @@ function toFixes(all: ScenarioHeal[]): Fix[] {
             fix = {
                 file: h.file,
                 key: h.key,
-                name: h.key.split('.')[1] ?? h.key,
+                // a locator file entry is named in its key; a page object locator is not
+                name: h.code ? h.description : (h.key.split('.')[1] ?? h.key),
+                ...(h.code ? { code: true as const } : {}),
                 description: h.description,
                 oldSelector: h.oldSelector,
                 newSelector: h.newSelector,
@@ -265,16 +258,21 @@ function page(report: Report, changes: BaselineChanges): string {
     const expected = report.fixes.filter((f) => f.expected);
     const snippets = [...new Set(toFix.map((f) => f.file))]
         .map((file) => {
-            const lines = toFix
-                .filter((f) => f.file === file)
-                .map((f) => `  "${f.name}": { "selector": "${f.newSelector.replace(/"/g, '\\"')}", ... },`);
-            return `<div class="snippet"><div class="muted">src/pages/${html(file)}</div><pre>${html(lines.join('\n'))}</pre></div>`;
+            const fixes = toFix.filter((f) => f.file === file);
+            // a page object's line gets the new locator code; a locator file its new entry
+            const lines = fixes.map((f) =>
+                f.code
+                    ? `this.page.${f.newSelector}`
+                    : `  "${f.name}": { "selector": "${f.newSelector.replace(/"/g, '\\"')}", ... },`,
+            );
+            const where = fixes[0].code ? file : `src/pages/${file}`;
+            return `<div class="snippet"><div class="muted">${html(where)}</div><pre>${html(lines.join('\n'))}</pre></div>`;
         })
         .join('');
 
     const fixTable = (
         fixes: Fix[],
-    ) => `<table><thead><tr><th>Locator file</th><th>Element</th><th>Selector in the file</th><th>Selector that worked</th><th>Score vs runner-up</th><th class="num">Heals</th><th>Scenarios</th></tr></thead>
+    ) => `<table><thead><tr><th>Locator file or line</th><th>Element</th><th>Locator now</th><th>Locator that worked</th><th>Score vs runner-up</th><th class="num">Heals</th><th>Scenarios</th></tr></thead>
 <tbody>${fixRows(fixes)}</tbody></table>`;
 
     const healRows = report.heals

@@ -5,40 +5,27 @@ import { PageElements } from '../../ui/PageElements';
 import { PageComponent } from '../PageComponent';
 
 /**
- * Page object of the KLM GUI, the same as agentic-qa-java's KlmPage: a separate application at getUrl('FE_KLM')
- * with a Keycloak login form. Selectors live in locators/klm.json.
+ * The KLM GUI, with a Keycloak login form. Selectors are in locators/klm.json.
  *
  * @example
  * await (await pages.klm().open()).login(env.appUsername, env.appPassword);
  */
 export class KlmPage extends PageComponent {
-    /** The locator file: src/pages/locators/klm.json. */
+    /** Its locator file. */
     static readonly LOCATORS = 'klm';
 
     private readonly el: PageElements;
 
-    /**
-     * @param page - the window the KLM GUI is opened in
-     */
+    /** @param page - the window */
     constructor(page: Page) {
         super(page);
         this.el = new PageElements(page, KlmPage.LOCATORS);
     }
 
     /**
-     * The page's elements.
+     * Opens the KLM GUI and waits for its login form.
      *
-     * @returns its elements, by their name in locators/klm.json
-     */
-    elements(): PageElements {
-        return this.el;
-    }
-
-    /**
-     * Opens the KLM GUI and waits until its login form is shown (up to GUI_OPEN_TIMEOUT_MS).
-     *
-     * @returns this page
-     * @throws Error if its URL can't be composed (FE_KLM, src/config/urls.ts), or the login form is not shown
+     * @throws Error if the URL can't be composed, or the form is not shown
      */
     async open(): Promise<this> {
         await this.page.goto(getUrl('FE_KLM'), { waitUntil: 'domcontentloaded', timeout: env.guiOpenTimeoutMs });
@@ -47,13 +34,7 @@ export class KlmPage extends PageComponent {
         return this;
     }
 
-    /**
-     * Logs in with the login form and waits until the next page has loaded.
-     *
-     * @param userName - the user, like APP_USERNAME
-     * @param password - the user's password, like APP_PASSWORD
-     * @returns this page
-     */
+    /** Logs in and waits for the next page to load. */
     async login(userName: string, password: string): Promise<this> {
         await this.el.get('loginInput').fill(userName);
         await this.el.get('passwordInput').fill(password);
@@ -63,10 +44,9 @@ export class KlmPage extends PageComponent {
     }
 
     /**
-     * Checks that the login form is gone, so the login worked.
+     * Checks that the login form is gone.
      *
-     * @returns this page
-     * @throws Error if the login form is still shown after GUI_OPEN_TIMEOUT_MS
+     * @throws Error if it is still shown after GUI_OPEN_TIMEOUT_MS
      */
     async verifyLoggedIn(): Promise<this> {
         await this.el.get('loginInput').waitFor({ state: 'hidden', timeout: env.guiOpenTimeoutMs });

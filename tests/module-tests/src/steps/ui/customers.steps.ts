@@ -2,10 +2,8 @@ import { Keys, scenarioName, suffixOf } from '../../core/keys';
 import { uniqueEmail, uniqueSuffix } from '../../core/unique';
 import { expect, Given, Then, When } from '../../fixtures/test';
 
-// Steps of the customers page. Names in the features are made unique per scenario ("Ada Lovelace" becomes
-// "Ada Lovelace 3f9c2a1b"), so parallel scenarios never see each other's customers. The page is opened by its URL in
-// the first window, so the steps that open it make it the current page (windows.makeCurrent): the grid steps
-// (windows.current().grid()) then read its table.
+// Steps of the sample app's page. Names get the scenario's unique suffix, so parallel scenarios never meet. Opening
+// the page makes it current, so the grid steps read its table.
 
 Given('I am on the customers page', async ({ pages, windows }) => {
     await windows.makeCurrent(await pages.customers().open());
@@ -21,7 +19,7 @@ When("I search the customers page for this scenario's customers", async ({ pages
     await pages.customers().search(suffixOf(data));
 });
 
-// Customers named "<tag> #1" ... "<tag> #n", created through the API with a tag no other scenario has.
+// Entries named "<tag> #1" ... "<tag> #n", created through the API.
 Given('{int} customers share a unique name tag', async ({ customersApi, data }, count: number) => {
     const tag = data.put(Keys.NAME_TAG, `Batch ${uniqueSuffix()}`);
     for (let i = 1; i <= count; i++) await customersApi.create({ name: `${tag} #${i}`, email: uniqueEmail() });
@@ -45,7 +43,7 @@ Then('the page shows {int} customer(s) and {string}', async ({ pages }, count: n
     await expect(pages.customers().pageIndicator()).toHaveText(indicator);
 });
 
-// The page searched for the customer shows no row for it (the API delete is checked by "that customer no longer exists").
+// The search shows no row for the entry.
 Then('the customer no longer appears in the customer list', async ({ pages, windows, data }) => {
     await windows.makeCurrent(await pages.customers().open());
     await pages.customers().search(data.get(Keys.CUSTOMER).name);

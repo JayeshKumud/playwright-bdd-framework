@@ -2,13 +2,7 @@ import { getUrl } from '../config/urls';
 import { Keys } from './keys';
 import { ScenarioState } from './ScenarioState';
 
-/**
- * Values a feature file reads as `${name}`, the same as agentic-qa-java's Variables. A step saves one, a later step
- * of the same scenario reads it; parallel scenarios never see each other's:
- *
- *   Given I save the zone id as "firstZone"
- *   Then the zone id is not "${firstZone}"
- */
+/** Values a feature reads as `${name}`, saved by an earlier step of the same scenario. */
 
 /** Saves a variable for the rest of the scenario. */
 export function putVariable(data: ScenarioState, name: string, value: string): void {
@@ -21,15 +15,9 @@ export function variable(data: ScenarioState, name: string): string | undefined 
 }
 
 /**
- * Replaces the placeholders of a feature's text.
+ * Replaces `${name}` (a variable), `${env:NAME}` (a setting) and `${url:MODULE}` (a module's URL) in a feature's text.
  *
- * @param data - the scenario's state, which holds its saved variables
- * @param text - the text: `${name}` is a saved variable, `${env:NAME}` the setting NAME (an environment variable or a
- *               key of env/*.env), `${url:moduleName}` the module's URL ({@link getUrl}), for example
- *               `${url:BE_MODULE01}/orders`
- * @returns the text with every placeholder replaced
- * @throws Error if a `${name}` was never saved in this scenario, a `${env:NAME}` is not set, or a `${url:...}` can't
- *         be composed
+ * @throws Error if a placeholder can't be filled
  */
 export function resolve(data: ScenarioState, text: string): string {
     return text.replace(/\$\{([^}]+)\}/g, (_, name: string) => {

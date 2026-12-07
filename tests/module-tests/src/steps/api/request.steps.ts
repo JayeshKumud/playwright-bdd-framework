@@ -6,18 +6,13 @@ import { RequestTemplate } from '../../core/RequestTemplate';
 import { putVariable, resolve } from '../../core/variables';
 import { expect, Given, Then, When } from '../../fixtures/test';
 
-// JSON requests read from a template (testdata/requests/<name>.json), changed at run time by the next steps,
-// checked, sent to the API, and then used on the page. Templates may hold {unique} (the scenario's suffix, so
-// "Ada Lovelace {unique}" is the name the GUI steps look for) and ${variables} saved by an earlier step.
+// JSON requests from a template (testdata/requests/<name>.json): changed, checked, sent, then used on the page.
+// Templates may hold {unique} (the scenario's suffix) and ${variables}.
 //
-//   Given I load the "create-customer" request template
+//   Given I load the "<name>" request template
 //   When I update the request
-//     | name   | Grace Hopper {unique} |
-//     | status | inactive              |
+//     | status | inactive |
 //   Then the request field "status" is "inactive"
-//   When I send the request to create a customer
-//   And I search the customers page for the request's name
-//   Then the page shows the customer as in the request
 
 const log = Logger.of(__filename);
 
@@ -43,7 +38,7 @@ When('I remove the request field {string}', async ({ data }, fieldPath: string) 
     data.get(Keys.REQUEST).remove(fieldPath);
 });
 
-// Saves customerId, customerName, customerEmail and customerStatus of "that customer", for ${...} in templates.
+// Saves the entry's id, name, email and status, for ${...} in templates.
 Given("I save the customer's fields as variables", async ({ data }) => {
     const { id, name, email, status } = data.get(Keys.CUSTOMER);
     putVariable(data, 'customerId', String(id));
@@ -105,7 +100,7 @@ When('I send the request to update that customer', async ({ customersApi, data }
     if (response.ok()) data.put(Keys.CUSTOMER, (await response.json()) as Customer);
 });
 
-// The request's "customers" list, one POST each; every one is deleted after the scenario.
+// The request's list, one POST each; each is deleted after the scenario.
 When('I create the customers of the request', async ({ customersApi, data }) => {
     const list = data.get(Keys.REQUEST).get('customers');
     expect(Array.isArray(list), 'the request has a "customers" list').toBe(true);
@@ -163,7 +158,7 @@ Then('the page shows what the request expects', async ({ pages, data }) => {
     await expect(pages.customers().pageIndicator()).toHaveText(String(request.get('expected.indicator')));
 });
 
-/** The customer fields of a request: name, email and status. */
+/** A request's name, email and status. */
 function customerInput(body: Record<string, unknown>): CustomerInput {
     return {
         name: String(body.name),

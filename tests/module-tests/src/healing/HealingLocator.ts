@@ -1,10 +1,10 @@
 import type { Locator } from '@playwright/test';
-import type { LookupMode } from './Healer';
+import type { ElementDefinition, LookupMode } from './Healer';
 
-/** Finds the element now: the original locator, or a healed one. */
+/** Finds the element now: the original or a healed locator. */
 export type Resolve = (mode: LookupMode) => Promise<Locator>;
 
-/** Locator methods that make another locator; on a healing locator they make another healing locator. */
+/** Methods that return another locator. */
 const CHAINED = new Set([
     'locator',
     'within',
@@ -25,7 +25,7 @@ const CHAINED = new Set([
     'or',
 ]);
 
-/** Locator methods that talk to the browser (they return a promise): the element is resolved first. */
+/** Methods that talk to the browser: the element is resolved first. */
 const ASYNC = new Set([
     'check',
     'click',
@@ -77,11 +77,11 @@ const ASYNC = new Set([
     'screenshot',
     'scrollIntoViewIfNeeded',
     'selectText',
-    // what expect(locator).toBeVisible(), toHaveText(), ... call: assertions resolve the element too
+    // called by expect(locator) assertions
     '_expect',
 ]);
 
-/** Methods that may legitimately find nothing: they never start a heal (an earlier heal is still used). */
+/** Methods that may rightly find nothing: they never start a heal. */
 const CHECKS = new Set([
     'count',
     'isVisible',
@@ -96,7 +96,7 @@ const CHECKS = new Set([
 /** Assertions that pass when the element is missing. */
 const ABSENCE_EXPECTATIONS = new Set(['to.be.hidden', 'to.be.detached', 'to.have.count']);
 
-/** Whether a call may heal: actions and positive assertions do, counts and "is it gone?" checks do not. */
+/** Whether a call may heal: actions and positive assertions do; counts and absence checks do not. */
 function modeOf(method: string, args: unknown[]): LookupMode {
     if (CHECKS.has(method)) return 'check';
     if (method === 'waitFor') {
@@ -111,19 +111,11 @@ function modeOf(method: string, args: unknown[]): LookupMode {
 }
 
 /**
- * A Locator that resolves its element through the scenario's Healer each time it is used, so page objects keep
- * returning `Locator` and steps keep writing `await el.get('searchInput').fill(name)` and
- * `await expect(el.get('heading')).toBeVisible()`. The same as Java's `SmartLocator.locator()`, which is called on
- * every use; in TypeScript, where finding an element is asynchronous, the lookup happens inside the call instead:
+ * A self-healing Locator for a locator file entry. Browser calls resolve the element first; chained calls heal the
+ * entry, then apply the chain.
  *
- * - every method that talks to the browser (click, fill, textContent, the assertions of `expect` ...) first resolves
- *   the element, then runs on the original or the healed locator;
- * - `first()`, `nth()`, `locator()`, `filter()` ... return a healing locator too: the element is healed, then the
- *   same chain is applied to it;
- * - everything else (`page()`, `toString()`, the locator's own selector) is the original locator's.
- *
- * @param original the locator of the selector in the locator file
- * @param resolve  finds the element now (Healer.resolve)
+ * @param original - the entry's locator
+ * @param resolve - finds the element now
  */
 export function healingLocator(original: Locator, resolve: Resolve): Locator {
     return new Proxy(original, {
@@ -148,4 +140,99 @@ export function healingLocator(original: Locator, resolve: Resolve): Locator {
             return typeof value === 'function' ? value.bind(target) : value;
         },
     });
+}
+
+/** Where a page object's locator comes from. */
+export interface CodeOrigin {
+    /** The page object class: the key's first part. */
+    owner: string;
+    /** The line it is written on. */
+    file: string;
+    /** The name from `.describe()`. */
+    description?: string;
+}
+
+/** Finds an element now. */
+export type ResolveElement = (element: ElementDefinition, mode: LookupMode) => Promise<Locator>;
+
+/** The Playwright locator inside each healing locator. */
+const plainLocators = new WeakMap<object, Locator>();
+
+/**
+ * The Playwright locator a healing locator wraps, for code that must never heal.
+ *
+ * @param locator - a healing or plain locator
+ */
+export function plainLocator(locator: Locator): Locator {
+    return plainLocators.get(locator) ?? locator;
+}
+
+/** An argument with healing locators unwrapped, for Playwright. */
+export function plainArgument(arg: unknown): unknown {
+    if (arg && typeof arg === 'object') {
+        const plain = plainLocators.get(arg);
+        if (plain) return plain;
+        const options = arg as { has?: Locator; hasNot?: Locator };
+        if (options.has || options.hasNot) {
+            return {
+                ...options,
+                ...(options.has ? { has: plainLocator(options.has) } : {}),
+                ...(options.hasNot ? { hasNot: plainLocator(options.hasNot) } : {}),
+            };
+        }
+    }
+    return arg;
+}
+
+/**
+ * A self-healing Locator for a locator written in a page object. Each chained call is a new element, keyed
+ * `<page class> > <locator code>`; `.describe()` names it without changing the key.
+ *
+ * @param original - the Playwright locator
+ * @param origin - the page object and line
+ * @param resolve - finds the element now
+ * @param code - the code for the key
+ */
+export function codeLocator(
+    original: Locator,
+    origin: CodeOrigin,
+    resolve: ResolveElement,
+    code: string = String(original),
+): Locator {
+    const element: ElementDefinition = {
+        key: `${origin.owner} > ${code}`,
+        description: origin.description ?? code,
+        selector: code,
+        file: origin.file,
+        heal: true,
+        locator: original,
+    };
+    const proxy = new Proxy(original, {
+        get(target, property) {
+            if (typeof property === 'string' && CHAINED.has(property)) {
+                return (...args: unknown[]) => {
+                    const child = (target as unknown as Record<string, (...a: unknown[]) => Locator>)[property](
+                        ...args.map(plainArgument),
+                    );
+                    // describe() keeps the key
+                    if (property === 'describe')
+                        return codeLocator(child, { ...origin, description: String(args[0]) }, resolve, code);
+                    return codeLocator(child, origin, resolve);
+                };
+            }
+            if (typeof property === 'string' && ASYNC.has(property)) {
+                return async (...args: unknown[]) => {
+                    const locator = (await resolve(element, modeOf(property, args))) as unknown as Record<
+                        string,
+                        (...a: unknown[]) => unknown
+                    >;
+                    return locator[property](...args.map(plainArgument));
+                };
+            }
+            const value = Reflect.get(target, property, target);
+            return typeof value === 'function' ? value.bind(target) : value;
+        },
+    });
+    plainLocators.set(proxy, original);
+    return proxy;
 }

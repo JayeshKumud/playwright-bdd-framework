@@ -1,12 +1,8 @@
 import * as fs from 'fs';
 
 /**
- * The data table or doc string of a Gherkin step, read from its feature file, for the reports: playwright-bdd passes
- * it to the step function only, so the BeforeStep hook (src/fixtures/test.ts) reads it here and attaches it to the
- * step. In a Scenario Outline, `<placeholders>` are filled in from the scenario's example row.
- *
- *   When I apply the search on the Price window      ->  { kind: 'table', rows: [['bookings', 'Booking A'], ...] }
- *     | bookings | Booking A |
+ * A step's data table or doc string, read from its feature file for the reports. Outline `<placeholders>` are
+ * filled in from the example row.
  */
 export type StepData = { kind: 'table'; rows: string[][] } | { kind: 'docString'; text: string };
 
@@ -14,10 +10,10 @@ export type StepData = { kind: 'table'; rows: string[][] } | { kind: 'docString'
 const cache = new Map<string, string[]>();
 
 /**
- * @param featureFile - the feature file's full path
- * @param stepLine - the step's line in it, counted from 1
- * @param exampleLine - in a Scenario Outline: the line of the scenario's example row, counted from 1
- * @returns the step's table or doc string, or undefined if it has neither (or the file can't be read)
+ * @param featureFile - the feature file's path
+ * @param stepLine - the step's line, from 1
+ * @param exampleLine - an outline's example row line, from 1
+ * @returns the table or doc string, or undefined
  */
 export function readStepData(featureFile: string, stepLine: number, exampleLine?: number): StepData | undefined {
     const lines = featureLines(featureFile);
@@ -28,10 +24,7 @@ export function readStepData(featureFile: string, stepLine: number, exampleLine?
     return text === undefined ? undefined : { kind: 'docString', text: filled(text, values) };
 }
 
-/**
- * @param rows - a data table's rows
- * @returns the table as CSV, which Allure shows as a table
- */
+/** A data table as CSV, which Allure shows as a table. */
 export function tableAsCsv(rows: string[][]): string {
     return rows.map((row) => row.map(csvCell).join(',')).join('\n');
 }
@@ -42,7 +35,7 @@ function featureLines(file: string): string[] {
     return cache.get(file)!;
 }
 
-/** The table rows starting at a line index (the line after the step); comment lines between rows are skipped. */
+/** The table rows from a line index; comment lines are skipped. */
 function tableAt(lines: string[], start: number): string[][] {
     const rows: string[][] = [];
     for (let i = start; i < lines.length; i++) {
@@ -54,7 +47,7 @@ function tableAt(lines: string[], start: number): string[][] {
     return rows;
 }
 
-/** The doc string starting at a line index (`"""` or ```` ``` ````), without the step's indentation; or undefined. */
+/** The doc string from a line index, unindented; or undefined. */
 function docStringAt(lines: string[], start: number): string | undefined {
     const open = lines[start]?.match(/^(\s*)("""|```)/);
     if (!open) return undefined;
@@ -67,13 +60,13 @@ function docStringAt(lines: string[], start: number): string | undefined {
         .join('\n');
 }
 
-/** The cells of a table row: split at `|` that are not escaped, `\|`, `\\` and `\n` unescaped. */
+/** A table row's cells, escapes resolved. */
 function cells(row: string): string[] {
     const parts = row.slice(1, row.endsWith('|') ? -1 : undefined).split(/(?<!\\)\|/);
     return parts.map((cell) => cell.trim().replace(/\\\|/g, '|').replace(/\\n/g, '\n').replace(/\\\\/g, '\\'));
 }
 
-/** The values of an outline's example row by their header: the first row of the row's table is the header. */
+/** An example row's values by header. */
 function exampleValues(lines: string[], rowIndex: number): Record<string, string> {
     if (!lines[rowIndex]?.trim().startsWith('|')) return {};
     let header = rowIndex;
@@ -83,12 +76,12 @@ function exampleValues(lines: string[], rowIndex: number): Record<string, string
     return Object.fromEntries(names.map((name, i) => [name, values[i] ?? '']));
 }
 
-/** A cell or doc string with its `<placeholders>` filled in; unknown ones stay as they are. */
+/** Text with known `<placeholders>` filled in. */
 function filled(text: string, values: Record<string, string>): string {
     return text.replace(/<([^<>]+)>/g, (all, name: string) => values[name] ?? all);
 }
 
-/** A CSV cell, quoted when it holds a comma, a quote or a line break. */
+/** A CSV cell, quoted when needed. */
 function csvCell(cell: string): string {
     return /[",\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell;
 }

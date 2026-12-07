@@ -5,20 +5,13 @@ import { ScenarioState } from '../../core/ScenarioState';
 import { putVariable, resolve } from '../../core/variables';
 import { expect, Then, When } from '../../fixtures/test';
 
-// Steps for any REST API, with no code per API: send a request (a template loaded with "I load the ... request
-// template", or no body), check the response, keep values of it for the next steps, and delete what was created.
-// Paths are relative to BASE_URL, or full URLs; they may hold ${variables} and ${env:SETTING}.
+// Steps for any REST API: send a request, check the response, keep its values, delete what was created. Paths are
+// relative to BASE_URL, or full URLs, with ${variables} and ${env:SETTING}.
 //
-//   Given I load the "create-customer" request template
-//   When I send the request with POST to "/customers"
+//   When I send the request with POST to "/items"
 //   Then the API responds with status 201
-//   And the response field "status" is "active"
-//   When I save the response field "id" as "customerId"
-//   And "/customers/${customerId}" is deleted after the scenario
-//   When I send GET to "/customers/${customerId}"
-//   Then the response field "name" is "Ada Lovelace {unique}"
-//
-// A new API: a request template in testdata/requests/ and a feature; a typed client only if many steps use it.
+//   When I save the response field "id" as "itemId"
+//   And "/items/${itemId}" is deleted after the scenario
 
 /** The path of a step: ${variables} and ${env:...} filled in. */
 const pathOf = (data: ScenarioState, path: string) => resolve(data, path);

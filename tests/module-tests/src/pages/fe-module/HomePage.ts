@@ -1,47 +1,47 @@
-import { expect, Locator, Page } from '@playwright/test';
-import { PageElements } from '../../ui/PageElements';
+import { expect, Locator } from '@playwright/test';
 import { PageComponent } from '../PageComponent';
 
 /**
- * Page object of the real application's home page, the same as agentic-qa-java's HomePage: the scenario's first
- * window after sign in, and the window the other windows are opened from (its dropdown). Selectors live in
- * locators/home.json.
+ * The application's home page: the first window after sign in, where other windows are opened from.
  *
  * @example
- * await pages.home().verifyDisplayed();
  * await pages.home().selectRole('Admin');
  */
 export class HomePage extends PageComponent {
-    /** The locator file: src/pages/locators/home.json. */
-    static readonly LOCATORS = 'home';
-
-    /** The browser page title (the tab) of the home page. */
+    /** The home page's tab title. */
     static readonly TITLE = 'Open Platform';
 
-    private readonly el: PageElements;
+    /** The add tool button. */
+    readonly addToolButton = this.page.locator('.add-tool-button-wrapper');
+
+    /** The save layout button. */
+    readonly saveLayoutButton = this.page.getByText('Save Layout');
+
+    /** The load layout button. */
+    readonly loadLayoutButton = this.page.getByText('Load Layout');
+
+    /** Shown after a layout is saved; never healed. */
+    readonly layoutSavedBanner = this.plainPage.getByText('Layout saved');
+
+    /** The change role title. */
+    readonly roleTitle = this.page.getByTestId('change-role');
+
+    /** The log out button. */
+    readonly logOutButton = this.page.getByText('Log out');
+
+    /** The open modal dialog; never healed. */
+    readonly modalBox = this.plainPage.getByTestId('modal-box');
+
+    /** The table body rows; never healed. */
+    readonly tableRows = this.plainPage.locator('tbody tr');
+
+    /** The first notification row; never healed. */
+    readonly firstNotification = this.plainPage.locator("[row-index='0']");
 
     /**
-     * @param page - the window that shows the home page
-     */
-    constructor(page: Page) {
-        super(page);
-        this.el = new PageElements(page, HomePage.LOCATORS);
-    }
-
-    /**
-     * The page's elements.
+     * Checks the title and the dropdown button.
      *
-     * @returns its elements, by their name in locators/home.json
-     */
-    elements(): PageElements {
-        return this.el;
-    }
-
-    /**
-     * Checks that the home page is shown and ready: its title and its dropdown button.
-     *
-     * @returns this page
-     * @throws Error if the title is not the home page's, or the dropdown button is not shown
+     * @throws Error if either is wrong
      */
     async verifyDisplayed(): Promise<this> {
         await expect(this.page).toHaveTitle(HomePage.TITLE);
@@ -50,45 +50,49 @@ export class HomePage extends PageComponent {
         return this;
     }
 
+    /** A role's Select button. */
+    roleLogin(role: string): Locator {
+        return this.page.locator(`button.button-large.role_login_${role}`);
+    }
+
+    /** The Select button of the row with this Name. */
+    selectButtonByName(name: string): Locator {
+        return this.page.locator(`button.button-small.role_login_${name}`);
+    }
+
     /**
-     * Selects a role (its Select button) and checks that the role's button is then shown.
+     * Selects a role and checks its button is shown.
      *
-     * @param role - the role's name, like `Admin`
-     * @returns this page
-     * @throws Error if the role's button is not shown after the click
+     * @throws Error if it is not shown
      */
     async selectRole(role: string): Promise<this> {
-        await this.clickAndWait(this.el.get('roleLogin', { ROLE: role }));
+        await this.clickAndWait(this.roleLogin(role));
         await expect(this.shared().textButton(role), `the "${role}" role button`).toBeVisible();
         return this;
     }
 
-    /**
-     * Clicks the Select button of a row.
-     *
-     * @param name - what the row's Name column shows
-     * @returns this page
-     */
+    /** Clicks the Select button of a row. */
     async selectByName(name: string): Promise<this> {
-        await this.clickAndWait(this.el.get('selectButtonByName', { MYNAME: name }));
+        await this.clickAndWait(this.selectButtonByName(name));
         return this;
     }
 
     /**
-     * The title cell of a row of the notifications table.
+     * A notifications table cell; never healed.
      *
-     * @param row - the row's index, 0 for the first row
-     * @returns its locator
+     * @param column - col-id: `severity`, `time`, `title` or `description`
+     * @param row - 0-based index
      */
-    notificationTitle(row = 0): Locator {
-        return this.el.get('notiTableRowTitle', { MYROW: String(row) });
+    notificationCell(column: 'severity' | 'time' | 'title' | 'description', row = 0): Locator {
+        return this.plainPage.locator(`[row-index='${row}'] div[col-id='${column}']`);
     }
 
-    /**
-     * Clicks an element and waits until the page has loaded.
-     *
-     * @param element - what to click
-     */
+    /** A notification row's title cell. */
+    notificationTitle(row = 0): Locator {
+        return this.notificationCell('title', row);
+    }
+
+    /** Clicks an element and waits for the page to load. */
     private async clickAndWait(element: Locator): Promise<void> {
         await element.click();
         await this.page.waitForLoadState();

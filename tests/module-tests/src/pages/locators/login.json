@@ -1,5 +1,5 @@
 {
-  "_comment": "Locators of the login page of the real application (LoginPage), shown after log out and before sign in. Name -> selector, or { selector, description }. Keys starting with _ are ignored. The form selectors are Keycloak's defaults, the same as agentic-qa-java's locators/loginpage.json.",
+  "_comment": "Locators of the application's login page (LoginPage). The form selectors are Keycloak's defaults.",
   "loginForm": {
     "selector": "#kc-form-login",
     "description": "login form"

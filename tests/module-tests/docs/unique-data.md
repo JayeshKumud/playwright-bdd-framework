@@ -1,7 +1,6 @@
 # Unique test data
 
-Scenarios run in parallel and often against a shared environment, so the data they create must never clash.
-The Java framework does this with `{unique}` in feature files (`Variables`) and the `BASE_UNIQUE` map. This
+Scenarios run in parallel and often against a shared environment, so the data they create must never clash. The
 framework makes names unique **in the steps**, so the feature files keep readable names.
 
 ## The helpers
@@ -46,31 +45,6 @@ When("I search the items page for this scenario's items", async ({ pages, data }
 
 Steps that compare names from the feature apply `scenarioName` to the expected values too, so the feature never
 shows the suffix.
-
-## Compared with the Java framework
-
-| Java | Here |
-|---|---|
-| `{unique}` in a feature file, replaced by `Variables` | no placeholder; the step calls `scenarioName(data, name)` |
-| `${name}` values saved by one step and used in later feature lines | not built; steps share values through `data` (see [keys.md](keys.md)) |
-| `BASE_UNIQUE` map in `TestSession` | `Keys.SUFFIX` in `data`, plus any key you add |
-| `UniqueData` | `unique()`, `uniqueEmail()` |
-| static `ThreadLocal` + `clear()` (old style) | the `data` fixture, new for each scenario: nothing to clear |
-
-`${name}` values in features, the same as agentic-qa-java's `Variables`, are in
-[`core/variables.ts`](../src/core/variables.ts): a step saves one with `putVariable(data, name, value)`, a later
-step replaces every `${name}` in its argument with `resolve(data, text)`. They are kept per scenario, and an unknown
-name fails with the names saved so far. The zone id steps use them:
-
-```gherkin
-Given a unique number is saved as "savedZone"
-And the zone id is "${savedZone}"
-Given I save the zone id as "firstZone"
-Then the zone id is not "${firstZone}"
-```
-
-`uniqueNumber()` ([`core/unique.ts`](../src/core/unique.ts)) gives numbers no other scenario gets, also across
-parallel workers.
 
 ## Rules
 

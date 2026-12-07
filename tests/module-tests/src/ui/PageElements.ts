@@ -3,80 +3,65 @@ import * as path from 'path';
 import { Locator, Page } from '@playwright/test';
 import { ElementDefinition, Healer } from '../healing/Healer';
 import { healingLocator } from '../healing/HealingLocator';
+import { plainPage } from '../healing/HealingPage';
 
-/** Where the locator files are: src/pages/locators/<name>.json. */
+/** The locator files' folder. */
 export const LOCATORS_DIR = path.resolve(__dirname, '..', 'pages', 'locators');
 
-/** The locator files read so far, by name: each is read once per worker. */
+/** Locator files read so far, once per worker. */
 const loaded = new Map<string, LocatorFile>();
 
-/**
- * One entry of a locator file: a selector, or a selector with a description and `heal`. `heal` (default true) makes
- * the element self-healing (docs/healing.md); set it to false for elements that may legitimately be missing, such
- * as result rows or a "nothing found" message.
- */
+/** A locator file entry: a selector, or one with a description and `heal` (false for elements that may be missing). */
 export type LocatorDefinition = string | { selector: string; description?: string; heal?: boolean };
 
-/** A locator file: element name -> definition. Keys starting with "_" are comments and ignored. */
+/** A locator file: name to entry. Keys starting with "_" are ignored. */
 export type LocatorFile = Record<string, LocatorDefinition>;
 
 /**
- * The elements of one page object, looked up by name in its locator file (src/pages/locators/<name>.json), so
- * selectors live in one place and never in steps. The same as agentic-qa-java's PageElements: the page object
- * passes only the file's name (its LOCATORS) and the file is read here. A selector can hold placeholders in upper
- * case; get() replaces each with the given value.
- *
- * **Self-healing.** `get()` returns a Locator that heals itself (src/healing/): when its selector stops matching,
- * the element that best matches its last known fingerprint is used, and the heal is reported so the locator file
- * gets updated. Elements with `"heal": false`, and selectors from `selector()`, are plain Playwright locators.
+ * Elements looked up by name in a locator file (src/pages/locators/<name>.json). Upper-case placeholders are replaced
+ * by `get()`'s values. `get()` heals unless the entry says `"heal": false`.
  *
  * @example
- * static readonly LOCATORS = 'customers';
- * this.el = new PageElements(page, CustomersPage.LOCATORS);   // src/pages/locators/customers.json
- * await this.el.get('searchInput').fill(name);
- * await this.el.get('row', { NAME: name }).click();   // "tr:has(td:text-is('NAME'))" with NAME replaced
+ * this.el = new PageElements(page, 'items');
+ * await this.el.get('row', { NAME: name }).click();
  */
 export class PageElements {
-    /** The locator file's name without folder and .json ("customers"), the first part of every element key. */
+    /** The file's name, the keys' first part. */
     private readonly pageName: string;
-    /** The locator file, for messages ("locators/customers.json"). */
+    /** The file, for messages. */
     private readonly fileName: string;
-    /** The locator file's entries. */
+    /** The file's entries. */
     private readonly locators: LocatorFile;
+    /** The window (always the plain page). */
+    readonly page: Page;
 
     /**
-     * @param page - the window the elements are on
-     * @param locators - the locator file's name without .json, as in src/pages/locators/ (`customers`); or, for unit
-     *                   tests, the entries themselves
-     * @param options - `heal`: the default for entries that do not say (true; GridLibrary passes false, because grid
-     *                  rows and cells may legitimately be missing); `name`: the name of entries given as an object,
-     *                  the first part of their element keys
-     * @throws Error if there is no locator file with that name (the message lists the files there are)
+     * @param page - the window
+     * @param locators - the file's name without .json, or the entries (tests)
+     * @param options - `heal`: the default (true); `name`: the keys' first part for given entries
+     * @throws Error if there is no such file
      */
     constructor(
-        readonly page: Page,
+        page: Page,
         locators: string | LocatorFile,
         private readonly options: { heal?: boolean; name?: string } = {},
     ) {
+        this.page = plainPage(page);
         this.pageName = typeof locators === 'string' ? locators : (options.name ?? 'locator file');
         this.fileName = `locators/${this.pageName}.json`;
         this.locators = typeof locators === 'string' ? locatorFile(locators) : locators;
     }
 
-    /**
-     * @param name - an element's name
-     * @returns whether the locator file has it, for optional elements (a grid's loading overlay)
-     */
+    /** Whether the file has an element. */
     has(name: string): boolean {
         return !name.startsWith('_') && this.locators[name] !== undefined;
     }
 
     /**
-     * An element of the page.
+     * An element's locator.
      *
-     * @param name - the element's name in the locator file
-     * @param params - placeholder values, for example `{ OPTION: 'Price Booking' }`
-     * @returns the element's locator, self-healing unless the file says `"heal": false`
+     * @param name - its name in the file
+     * @param params - placeholder values, like `{ OPTION: 'Unique Window' }`
      * @throws Error if the file has no such element
      */
     get(name: string, params: Record<string, string> = {}): Locator {
@@ -97,11 +82,10 @@ export class PageElements {
     }
 
     /**
-     * The selector of an element. Never healed: use it to build other selectors.
+     * An element's selector, to build other selectors. Never healed.
      *
-     * @param name - the element's name in the locator file
-     * @param params - placeholder values, for example `{ OPTION: 'Price Booking' }`
-     * @returns the selector, placeholders replaced
+     * @param name - its name in the file
+     * @param params - placeholder values
      * @throws Error if the file has no such element
      */
     selector(name: string, params: Record<string, string> = {}): string {
@@ -112,24 +96,16 @@ export class PageElements {
         return selector;
     }
 
-    /**
-     * The description of an element, for readable failure messages.
-     *
-     * @param name - the element's name in the locator file
-     * @returns its `description`, or the name when it has none
-     * @throws Error if the file has no such element
-     */
+    /** An element's description, or its name. */
     describe(name: string): string {
         return this.entry(name).description ?? name;
     }
 
     /**
-     * An element as the healer sees it. The key includes the placeholder values (`common.dropdownOption.Price
-     * Booking`), so each value keeps its own fingerprint and a heal can never return another option's element.
+     * An element as the healer sees it; each placeholder value gets its own key.
      *
-     * @param name - the element's name in the locator file
-     * @param params - placeholder values, for example `{ OPTION: 'Price Booking' }`
-     * @returns its key, description, selector, file and whether it heals
+     * @param name - its name in the file
+     * @param params - placeholder values
      * @throws Error if the file has no such element
      */
     definition(name: string, params: Record<string, string> = {}): ElementDefinition {
@@ -147,11 +123,7 @@ export class PageElements {
         };
     }
 
-    /**
-     * @param name - the element's name in the locator file
-     * @returns its entry, a plain selector turned into `{ selector }`
-     * @throws Error if the file has no such element, or the name is a comment (starts with `_`)
-     */
+    /** An element's entry, as `{ selector, ... }`. */
     private entry(name: string): { selector: string; description?: string; heal?: boolean } {
         const definition = this.locators[name];
         if (definition === undefined || name.startsWith('_')) {
@@ -162,11 +134,9 @@ export class PageElements {
 }
 
 /**
- * Reads a locator file once per worker.
+ * Reads a locator file, once per worker.
  *
- * @param name - its name without .json, as in src/pages/locators/
- * @returns its entries
- * @throws Error if there is no such file (the message lists the files there are), or it is not valid JSON
+ * @throws Error if it is missing or not valid JSON
  */
 function locatorFile(name: string): LocatorFile {
     let file = loaded.get(name);

@@ -6,33 +6,24 @@ import { env } from '../config/env';
 import { baseUrl } from '../config/urls';
 import { HealEvent, HEALS_ATTACHMENT } from '../healing/HealEvent';
 
-/**
- * The results of a run in the shape the framework's own reports need (ExtentReporter, SummaryReporter): one entry
- * per scenario (its last attempt), with its Gherkin steps, their screenshots, the scenario's log and its error.
- */
+/** A run's results for the framework's reports: each scenario's last attempt, steps, screenshots, log and error. */
 
 export type Status = 'passed' | 'failed' | 'skipped' | 'flaky';
 
 export interface Image {
     name: string;
-    /** Where the report finds it: a path relative to the report, or a data: URL once {@link ImageStore.inline} ran. */
+    /** A path relative to the report, or a data: URL once inlined. */
     src: string;
 }
 
-/**
- * Where a report's screenshots go, so a run of thousands of scenarios never holds them in memory or in one huge
- * HTML file. Every screenshot is written once (named by its content, so a repeated one costs nothing) to
- * `<report folder>/<folder>/`, and the report links to it. A small run can still be one file to mail or archive:
- * {@link inline} turns the links into embedded images while all of them together stay under a size, and then
- * removes the folder.
- */
+/** A report's screenshots, written once each by content; {@link inline} embeds them while they stay small. */
 export class ImageStore {
     private bytes = 0;
     private readonly written = new Set<string>();
 
     /**
-     * @param reportDir the folder of the report file
-     * @param folder    the screenshots' folder in it
+     * @param reportDir - the report's folder
+     * @param folder - the screenshots' folder in it
      */
     constructor(
         private readonly reportDir: string,
@@ -51,15 +42,12 @@ export class ImageStore {
         return { name, src: `${this.folder}/${file}` };
     }
 
-    /** The size of all screenshots, in bytes. */
+    /** All screenshots' size, in bytes. */
     get size(): number {
         return this.bytes;
     }
 
-    /**
-     * Embeds the screenshots in the given images when all of them together are at most `maxBytes`, and removes the
-     * folder; otherwise leaves the links. Returns whether it embedded them.
-     */
+    /** Embeds the screenshots if they total at most `maxBytes`, and removes the folder. Returns whether it did. */
     inline(images: Image[], maxBytes: number): boolean {
         if (this.bytes > maxBytes) return false;
         const cache = new Map<string, string>();
@@ -76,13 +64,13 @@ export class ImageStore {
         return true;
     }
 
-    /** Removes screenshots of an earlier run, so the folder only holds this run's. */
+    /** Removes an earlier run's screenshots. */
     clear(): void {
         fs.rmSync(path.join(this.reportDir, this.folder), { recursive: true, force: true });
     }
 }
 
-/** A text attachment of a step: an API request or response, the step's data table (CSV) or doc string. */
+/** A step's text attachment: a request, response, data table or doc string. */
 export interface TextAttachment {
     name: string;
     contentType: string;
@@ -104,10 +92,10 @@ export interface StepResult {
 }
 
 export interface ScenarioResult {
-    /** The first @PRGBATR- (Jira) tag, else the scenario title: the id agentic-qa-java's summary uses. */
+    /** The first @PRGBATR- (Jira) tag, else the scenario title. */
     testId: string;
     feature: string;
-    /** The feature file, relative to tests/module-tests/. */
+    /** The feature file. */
     file: string;
     line: number;
     title: string;
@@ -121,7 +109,7 @@ export interface ScenarioResult {
     /** The stack trace of the scenario's first error. */
     stack?: string;
     steps: StepResult[];
-    /** Screenshots not taken in a step: the failure screenshot of the current window. */
+    /** Screenshots outside the steps: the failure screenshot. */
     images: Image[];
     log?: string;
     /** Locators healed in the scenario (src/healing/), oldest first. */
@@ -137,15 +125,15 @@ export interface RunResult {
     environment: Record<string, string>;
 }
 
-/** Collects the scenarios of a run; a reporter passes on its onBegin / onTestEnd / onEnd calls. */
+/** Collects a run's scenarios from a reporter's calls. */
 export class ResultCollector {
     private startTime = new Date();
     private readonly byTest = new Map<TestCase, ScenarioResult>();
     private workers = 0;
 
     /**
-     * @param store      where the screenshots go
-     * @param stepImages false keeps only the screenshots outside the steps (the failure screenshot)
+     * @param store - where the screenshots go
+     * @param stepImages - false keeps only the failure screenshot
      */
     constructor(
         private readonly store: ImageStore,
@@ -170,8 +158,7 @@ export class ResultCollector {
         const [, project = '', , ...rest] = test.titlePath();
         const feature = rest.length > 1 ? rest[0] : test.parent.title;
         const attachments = result.attachments;
-        // A step's screenshot is one of its own attachments; older Playwright versions only list it on the result,
-        // named after the step (src/fixtures/test.ts), so those are handed out in order: a repeated step gets its own.
+        // older Playwright lists step screenshots on the result, by step name, so hand them out in order
         const unclaimed = attachments.filter((a) => a.contentType.startsWith('image/'));
         const steps = gherkinSteps(result.steps).map((step): StepResult => {
             const mine = stepAttachments(step);
@@ -223,7 +210,7 @@ export class ResultCollector {
         });
     }
 
-    /** Saves the screenshots of attachments (once each) and returns their links. */
+    /** Saves attachment screenshots and returns their links. */
     private images(attachments: Attachment[]): Image[] {
         const out: Image[] = [];
         for (const a of attachments) {
@@ -262,7 +249,7 @@ export class ResultCollector {
     }
 }
 
-/** The Gherkin steps of a scenario: playwright-bdd runs each as a test.step titled with its keyword. */
+/** A scenario's Gherkin steps (test.steps titled with a keyword). */
 function gherkinSteps(steps: TestStep[]): TestStep[] {
     const found: TestStep[] = [];
     for (const step of steps) {
@@ -274,7 +261,7 @@ function gherkinSteps(steps: TestStep[]): TestStep[] {
 
 const featureLines = new Map<string, string[]>();
 
-/** The line of the scenario in its .feature file (tests/module-tests/<file>), for "file:line" that opens in an editor. */
+/** The scenario's line in its feature file. */
 function scenarioLine(file: string, title: string): number | undefined {
     if (!featureLines.has(file)) {
         const full = path.join(__dirname, '..', '..', file);
@@ -296,12 +283,12 @@ function markNotRun(steps: StepResult[]): void {
 
 type Attachment = TestResult['attachments'][number];
 
-/** The attachments made in a step, also those of its hooks and inner steps (BeforeStep, a page object's step). */
+/** A step's attachments, its hooks' and inner steps' included. */
 function stepAttachments(step: TestStep): Attachment[] {
     return [...(step.attachments ?? []), ...step.steps.flatMap(stepAttachments)];
 }
 
-/** The text attachments among them: requests, responses, data tables, doc strings. */
+/** The text attachments among them. */
 function textAttachments(attachments: Attachment[]): TextAttachment[] {
     return attachments
         .filter((a) => a.contentType.startsWith('text/') || a.contentType === 'application/json')
@@ -313,7 +300,7 @@ function stackOf(error: { stack?: string } | undefined): string | undefined {
     return error?.stack ? clean(error.stack) : undefined;
 }
 
-/** The heals of a test result, from the attachment the `healer` fixture adds; [] when nothing healed. */
+/** A test result's heals; [] when nothing healed. */
 export function heals(result: TestResult): HealEvent[] {
     const attachment = result.attachments.find((a) => a.name === HEALS_ATTACHMENT);
     if (!attachment) return [];
@@ -324,7 +311,7 @@ export function heals(result: TestResult): HealEvent[] {
     }
 }
 
-/** Where a test's scenario is: its feature file relative to tests/module-tests/, and its line there. */
+/** A scenario's feature file and line. */
 export function scenarioLocation(test: TestCase): { file: string; line: number } {
     const file = test.location.file
         .replace(/\\/g, '/')
@@ -357,13 +344,7 @@ export function duration(ms: number): string {
     return `${m}m ${String(Math.round((ms % 60_000) / 1000)).padStart(2, '0')}s`;
 }
 
-/**
- * Text made safe for HTML. A missing value (undefined or null) becomes "", so one empty field of a scenario, a setting
- * or a healed locator never stops the reports from being written.
- *
- * @param text - the text to show
- * @returns the text with &, <, >, " and ' escaped
- */
+/** Text escaped for HTML; undefined or null becomes "". */
 export function html(text: string | number | undefined | null): string {
     return String(text ?? '').replace(
         /[&<>"']/g,

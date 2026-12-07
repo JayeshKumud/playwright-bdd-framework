@@ -1,8 +1,9 @@
 # Page objects, windows and grids
 
-Steps never use selectors. They call **page objects** (`ItemsPage`, `PricePage`, ...), which look up
-their elements by name in a [locator file](locators.md). Steps get them from the `pages` fixture ([`Pages`](../src/pages/Pages.ts)), the
-same as agentic-qa-java's `Pages`: every step of a scenario gets the same instance and a new scenario gets a new one.
+Steps never use selectors. They call **page objects** (`ItemsPage`, `PricePage`, ...), which find their elements
+with Playwright's own methods on a self-healing page (`this.page.getByRole(...)`, [locators.md](locators.md)), or
+look them up by name in a [locator file](locators.md). Steps get them from the `pages` fixture
+([`Pages`](../src/pages/Pages.ts)): every step of a scenario gets the same instance and a new scenario gets a new one.
 
 ```ts
 When('I search the items page for that item', async ({ pages, data }) => {
@@ -27,37 +28,49 @@ add something. The framework parts that know nothing of the application are in `
 | `src/pages/sample/` | the sample app | `ItemsPage` |
 | `src/pages/locators/` | every locator file, in one folder: their names are the self-healing baseline's keys, so they stay unique | `login.json`, `items.json`, ... (a module's: `module01.<page>.json`) |
 
-## Compared with the Java framework
-
-| Java | Here |
-|---|---|
-| `Pages` injected by PicoContainer, `pages.items()` | `Pages` as the `pages` fixture, `pages.items()` |
-| `PageComponents` interface with default methods (`getTitle`, `window`, `shared`, `grid` ...) | [`PageComponent`](../src/pages/PageComponent.ts), an abstract class: TypeScript interfaces hold no code |
-| `PageComponentsFactory.get(HomePage.class)`, static, from any code | [`PageComponentFactory`](../src/pages/PageComponentFactory.ts), owned by the scenario's `Pages`: `pages.get(HomePage)` |
-| `PageComponentsFactory.checked` | the same: a page object whose `elements()` is missing fails when it is created |
-| `TestSession.pageComponent(type, supplier)`: one instance per scenario, cached in a map | the same: one instance per page class, kept by the factory |
-| `pageComponents.clear()` in `TestSession.close` | nothing: `pages` ends with the scenario |
-| `(Page page, Healer healer)` constructor | `(page: Page)`: `PageElements` finds the scenario's healer from the page |
-| `windows.current()`: the page object of the last switch | the same: `windows.current().grid()` |
-| page created lazily, so API-only scenarios open no browser | same: the fixture is only created when a step asks for it |
-
 ## A page object
 
-A page object **extends [`PageComponent`](../src/pages/PageComponent.ts)**, the same as agentic-qa-java's
-`PageComponents`: it names its locator file in `LOCATORS`, builds its `PageElements` from it and returns them from
-`elements()`. Everything every page has comes from `PageComponent`, so it is there on any page, including the
-current one (`windows.current()`):
+A page object **extends [`PageComponent`](../src/pages/PageComponent.ts)** and finds its elements with
+Playwright's own methods on `this.page`: every `getBy*()` and
+`locator()` on it, and everything chained on them, heals itself ([locators.md](locators.md#locators-in-page-objects),
+[healing.md](healing.md)). Elements that may legitimately be missing go on `this.plainPage`, which never heals.
+[`HomePage`](../src/pages/fe-module/HomePage.ts), [`PricePage`](../src/pages/fe-module/PricePage.ts),
+[`UniquePage`](../src/pages/fe-module/UniquePage.ts) and [`SharedElements`](../src/pages/shared/SharedElements.ts)
+are written this way, with one locator call each, two at most. `UniquePage` starts with an example property for
+almost every locator method and chain, for reference:
+
+```ts
+export class HomePage extends PageComponent {
+  static readonly TITLE = 'Open Platform';
+
+  readonly roleTitle = this.page.getByTestId('change-role');
+  readonly saveLayoutButton = this.page.getByText('Save Layout');
+  readonly layoutSavedBanner = this.plainPage.getByText('Layout saved');   // comes and goes: never healed
+
+  roleLogin(role: string): Locator {                                      // a value instead of a placeholder
+    return this.page.locator(`button.button-large.role_login_${role}`);
+  }
+}
+```
+
+Everything every page has comes from `PageComponent`, so it is there on any page, including the current one
+(`windows.current()`):
 
 | From `PageComponent` | Does |
 |---|---|
+| `page` | the window, whose locators heal themselves; its other methods (`goto`, `waitForLoadState` ...) are the window's |
+| `plainPage` | the same window with plain locators that never heal |
 | `getTitle()` | the browser page's title |
-| `window()` | the Playwright `Page` the page object works on |
-| `elements()` | its `PageElements` (each page object returns its own) |
+| `window()` | the Playwright `Page` the page object works on (the plain one) |
+| `locatorNamed(name)` | a locator property by its name, for steps that name an element (`I use the grid in "itemsGrid"`) |
 | `verifyDisplayed()` | waits until the page has finished loading; each page object overrides it with its own check first |
-| `shared()` | the shared elements of its window (`locators/common.json`) |
-| `grid(column?)`, `gridIn(name)` | its data grid (AG Grid; override `grid()` for another kind of table) |
+| `shared()` | the shared elements of its window ([`SharedElements`](../src/pages/shared/SharedElements.ts)) |
+| `grid(column?)`, `gridIn(container)` | its data grid (AG Grid; override `grid()` for another kind of table); `gridIn` takes a locator (`this.itemsGrid`) |
 | `selectDropdownOption(option)`, `clickFilterDropdown(label)`, `filterDropdownValue(label)` | the window's dropdown and filter dropdowns |
 | `uniqueColumns` | columns that show the names a scenario made unique (none by default) |
+
+A page object not converted yet keeps its selectors in a locator file: it names the file in `LOCATORS` and builds a
+private `PageElements` from it. Steps never see it; they use the page's methods:
 
 ```ts
 export class ItemsPage extends PageComponent {
@@ -70,10 +83,6 @@ export class ItemsPage extends PageComponent {
   constructor(page: Page) {
     super(page);
     this.el = new PageElements(page, ItemsPage.LOCATORS);
-  }
-
-  elements(): PageElements {
-    return this.el;
   }
 
   async open(): Promise<this> {
@@ -128,7 +137,7 @@ It works whichever way the next page opens:
 | changes the screen without a new page (a route of the app) | the next page object's `verifyDisplayed()`: `return new NextPage(this.page).verifyDisplayed()` |
 | is opened by URL | `open()`, which calls `verifyDisplayed()` |
 
-**The loading indicators** are `loadingIndicators` in [`locators/common.json`](../src/pages/locators/common.json): one
+**The loading indicators** are `LOADING_INDICATORS` in [`SharedElements`](../src/pages/shared/SharedElements.ts): one
 selector that lists the usual ones (`[aria-busy='true']`, Angular Material's spinner and progress bar, `.spinner`,
 `.loading`, `.loader`, Kendo's and ngx-spinner's masks, BlockUI). Only visible ones count. If the application uses a
 loader of its own, add its selector to the list (comma-separated). If a page always fails with "has finished loading"
@@ -149,7 +158,7 @@ pages.get(OrdersPage);      // any page object
 ```
 
 [`Pages`](../src/pages/Pages.ts) gets every page object from its
-[`PageComponentFactory`](../src/pages/PageComponentFactory.ts), the same as agentic-qa-java: the first time a page
+[`PageComponentFactory`](../src/pages/PageComponentFactory.ts): the first time a page
 is asked for it is created on the scenario's first window, and the same instance is returned after that. When
 `windows.switchToWindow` opens a window, it creates that window's page object on the new window and keeps it, so
 `pages.price()` is then the Price window's. Asking for `windows` or `pages` creates `page`, which opens the
@@ -157,8 +166,8 @@ browser context and the page, so API-only scenarios that never ask for them open
 
 ## Windows (popups): `windows`
 
-[`WindowNavigator`](../src/pages/shared/WindowNavigator.ts) keeps track of the page the scenario is on, the same as
-agentic-qa-java's: `windows.current()` is the page object of the last switch, or the home page before any switch.
+[`WindowNavigator`](../src/pages/shared/WindowNavigator.ts) keeps track of the page the scenario is on:
+`windows.current()` is the page object of the last switch, or the home page before any switch.
 The `AfterStep` screenshot and the failure screenshot use its window, not always the first one.
 
 ```ts
@@ -212,7 +221,7 @@ await windows.open(async () => (await page.context().newPage()).goto(priceUrl), 
 
 // from it, any way: the dropdown, or a tile
 await windows.switchToWindow(Window.ITEM_WINDOW);                                          // Price's dropdown
-await windows.open(() => pages.price().elements().get('someTile').click(), 'Unique Window'); // a UniquePage
+await windows.open(() => pages.price().someTile.click(), 'Unique Window');                  // a UniquePage
 
 // back
 await windows.switchToWindow(Window.PRICE_ITEM);   // the same Price window, no click
@@ -222,8 +231,7 @@ await windows.switchTo('Report');                  // a window with no Window en
 `open` finds the window by its title (`Price Item`): in the same window it is "a page replaced in the same window",
 in a new tab "a new window" (the cases above). A title that is one of the app's windows ([`Window`](../src/pages/Window.ts))
 gets that window's page object, the same object as `pages.price()`, and the navigator remembers the window, so
-`switchToWindow` returns it later without a click. This is not in agentic-qa-java, whose navigator knows only the
-windows it opened from the dropdown.
+`switchToWindow` returns it later without a click.
 
 **Which call to use**
 
@@ -261,8 +269,8 @@ step.
 
 ### The app's windows and the dropdown
 
-[`Window`](../src/pages/Window.ts) is an enum of the app's windows, the same as agentic-qa-java's `Window` enum:
-each is the text of its dropdown option, which is also its title.
+[`Window`](../src/pages/Window.ts) is an enum of the app's windows: each is the text of its dropdown option, which
+is also its title.
 
 | Window | Text | Opened from |
 |---|---|---|
@@ -271,19 +279,18 @@ each is the text of its dropdown option, which is also its title.
 | `ITEM_WINDOW` | Item Window | the Price window's dropdown |
 | `UNIQUE_WINDOW` | Unique Window | the Price window's dropdown; replaces the Price window |
 
-`switchToWindow` opens a window the same way as agentic-qa-java: it checks the current page
+`switchToWindow` opens a window: it checks the current page
 (`verifyDisplayed()`), then [`SharedElements.selectDropdownOption`](../src/pages/shared/SharedElements.ts) clicks
-the dropdown button and the option (`dropdownButton` and `dropdownOption` in `locators/common.json`; if the list
+the dropdown button and the option (`dropdownButton()` and `dropdownOption()`; if the list
 closes before the option is clicked, it tries once more). `open` then finds the window, checks its title and waits
 until it has finished loading ([Waiting until a page is ready](#waiting-until-a-page-is-ready)). Last, it creates
-the window's page object (the second column of `WINDOW_PAGES` in [`Window.ts`](../src/pages/Window.ts), Java's
-`Window("Price Item", PricePage.class)`) on the new window, keeps it and checks it (`verifyDisplayed()`).
+the window's page object (its class in `WINDOW_PAGES` in [`Window.ts`](../src/pages/Window.ts)) on the new window,
+keeps it and checks it (`verifyDisplayed()`).
 Adding a window: one line in `Window` with its exact option text, and its page class in `WINDOW_PAGES`
 (`GenericPage` if it has none yet). The Item window uses `GenericPage`: here `ItemsPage` is the sample
 app's page.
 
-The steps are in [`windows.steps.ts`](../src/steps/ui/windows.steps.ts), the same as agentic-qa-java's
-`WindowSteps`:
+The steps are in [`windows.steps.ts`](../src/steps/ui/windows.steps.ts):
 
 ```gherkin
 When I open the Price Item window
@@ -310,7 +317,7 @@ These need the real application, not the sample app. Their features are in `feat
 Every `@windows` scenario starts on the home page, signed in with `APP_USERNAME` / `APP_PASSWORD` if the app
 shows its login page.
 
-The pages of the real application, the same as agentic-qa-java's:
+The pages of the real application:
 
 | Page | Get it | Does |
 |---|---|---|
@@ -319,13 +326,13 @@ The pages of the real application, the same as agentic-qa-java's:
 | [`KlmPage`](../src/pages/klm/KlmPage.ts), [`GsnPage`](../src/pages/gsn/GsnPage.ts) | `pages.klm()`, `pages.gsn()` | `open` (`getUrl('FE_KLM')` / `getUrl('FE_GSN')`), `login`, `verifyLoggedIn` |
 | [`CommonActions`](../src/pages/shared/CommonActions.ts) | `CommonActions.openHelp(window)` | help, keyboard shortcuts, log out; the current window stays the same |
 
-[`UniquePage`](../src/pages/fe-module/UniquePage.ts) is the Unique window, as in agentic-qa-java; its locators go in
-`locators/unique.json` (empty for now).
+[`UniquePage`](../src/pages/fe-module/UniquePage.ts) is the Unique window. Its locators are written in the class;
+the properties at its top are examples of almost every locator method, to copy from.
 
 A page object for a popup comes from `pages` once the popup is open (`pages.price()`): `switchToWindow` created
 it on the popup and kept it.
 
-[`PricePage`](../src/pages/fe-module/PricePage.ts) is the Price window (AG Grid), as in agentic-qa-java. Its steps,
+[`PricePage`](../src/pages/fe-module/PricePage.ts) is the Price window (AG Grid), with its locators in the class. Its steps,
 [`price.steps.ts`](../src/steps/ui/price.steps.ts), always work on that window's grid, whichever window the
 scenario is on: they get it with `pages.price()`, so the Price window must be open.
 
@@ -344,7 +351,7 @@ When I click the "link" in column "Item" of the Price grid rows matching
 ## Grids: `GridLibrary`
 
 **Which grid the steps use.** The grid steps work on the grid of the page the scenario is on,
-`windows.current().grid()`, the same as agentic-qa-java's `GridSteps`. `PageComponent.grid()` is AG Grid's; a page
+`windows.current().grid()`. `PageComponent.grid()` is AG Grid's; a page
 whose table is something else overrides it with its own grid locator file, and lists the columns that show unique
 names. A new page with its own kind of table needs no change to the steps:
 
@@ -360,13 +367,13 @@ export class ItemsPage extends PageComponent {
 ```
 
 The items page is opened by its URL, not switched to, so its steps make it the current page
-(`await windows.makeCurrent(await pages.items().open())`); agentic-qa-java has no grid steps on it.
+(`await windows.makeCurrent(await pages.items().open())`).
 
 `uniqueColumns` are columns whose values the features write without the scenario's unique suffix, because the
 scenario made the names unique when it created them.
 
-[`GridLibrary`](../src/ui/GridLibrary.ts) has the same functions for every data grid, and the same as
-agentic-qa-java's `GridLibrary`. Columns are named by their **header text**, so tests never deal with column ids.
+[`GridLibrary`](../src/ui/GridLibrary.ts) has the same functions for every data grid. Columns are named by their
+**header text**, so tests never deal with column ids.
 A row is found by a `RowMatch` (`{ header: value, ... }`): the row must show every value. For AG Grid the values
 may sit in different parts of the row (pinned and scrolling).
 
@@ -402,7 +409,7 @@ of them, add `.first()`, `.nth(i)` or `.last()`; to act on each, loop over `.all
 | `elements(match, type)` | the elements of a type anywhere in those rows: `checkbox`, `radio`, `button`, `link`, `input`, `dropdown`, `image`, or a CSS selector |
 | `elements(match, type, targetHeader)` | the same, in column `targetHeader` |
 
-In a feature ([`grid.steps.ts`](../src/steps/ui/grid.steps.ts), the same steps as agentic-qa-java), a row step ends
+In a feature ([`grid.steps.ts`](../src/steps/ui/grid.steps.ts)), a row step ends
 in "matching" and the rows follow as a `| header | value |` table (names are made unique per scenario). Check,
 uncheck and the checks work on every matching row and fail if the rows have no checkbox; a click clicks the first:
 
@@ -449,7 +456,7 @@ repeats the root's id finds nothing).
 
 Some windows of the real application show two AG Grids at once. `GridLibrary` works on one grid at a time: every
 lookup is inside its `root`, so the two grids' rows (both have a `row-index` 0) are never mixed. On such a window,
-pick the grid by a column only it has. The same as agentic-qa-java (its `docs/multiple-grids.md`).
+pick the grid by a column only it has ([multiple-grids.md](multiple-grids.md)).
 
 ```gherkin
 When I open the Price Item window
@@ -464,7 +471,7 @@ When I use the only grid
 | Step | Does |
 |---|---|
 | `When I use the grid with column "Item"` | picks the current window's grid that has that column (AG Grid) and waits until it has loaded |
-| `When I use the grid in "itemsGrid"` | picks the grid in an element of the window, a locator of its locator file: for grids that show the same columns (`price.gridIn('itemsGrid')` in code) |
+| `When I use the grid in "itemsGrid"` | picks the grid in an element of the window, a locator property of its page object: for grids that show the same columns (`price.gridIn(price.itemsGrid)` in code) |
 | `When I use the only grid` | goes back to the window's single grid |
 
 After the step, every grid on that window is the picked one: `price.grid()`, the Price grid steps and the
@@ -495,22 +502,18 @@ Everything about several grids, in more detail: [multiple-grids.md](multiple-gri
 
 ## Adding a page
 
-1. `src/pages/locators/orders.json` with the elements (see [locators.md](locators.md)).
-2. `src/pages/<module>/OrdersPage.ts` (for example `src/pages/fe-module/`):
+1. `src/pages/<module>/OrdersPage.ts` (for example `src/pages/fe-module/`), its locators taken with Playwright's
+   "Pick locator" ([locators.md](locators.md#locators-in-page-objects)):
    ```ts
    export class OrdersPage extends PageComponent {
-     static readonly LOCATORS = 'orders';                // src/pages/locators/orders.json
      static readonly PATH = '/orders';
      static readonly TITLE = 'Orders';
-     private readonly el: PageElements;
 
-     constructor(page: Page) {
-       super(page);
-       this.el = new PageElements(page, OrdersPage.LOCATORS);
-     }
+     readonly heading = this.page.getByRole('heading', { name: 'Orders' });
+     readonly noOrders = this.plainPage.getByText('No orders found');      // may be missing: never healed
 
-     elements(): PageElements {
-       return this.el;
+     row(name: string): Locator {
+       return this.page.getByRole('row').filter({ hasText: name });
      }
 
      async open(): Promise<this> {
@@ -519,21 +522,21 @@ Everything about several grids, in more detail: [multiple-grids.md](multiple-gri
      }
 
      async verifyDisplayed(): Promise<this> {
-       await expect(this.page).toHaveTitle(OrdersPage.TITLE);                  // 1. the right page
-       await expect(this.el.get('heading'), 'the orders heading').toBeVisible(); // 2. its own screen
-       await this.shared().waitUntilReady();                                 // 3. finished loading
+       await expect(this.page).toHaveTitle(OrdersPage.TITLE);           // 1. the right page
+       await expect(this.heading, 'the orders heading').toBeVisible();  // 2. its own screen
+       await this.shared().waitUntilReady();                            // 3. finished loading
        return this;
      }
    }
    ```
-3. A method in [`Pages`](../src/pages/Pages.ts):
+2. A method in [`Pages`](../src/pages/Pages.ts):
    ```ts
    orders(): OrdersPage {
      return this.get(OrdersPage);
    }
    ```
-4. A popup window: its option text in `Window` and `OrdersPage` in `WINDOW_PAGES` ([`Window.ts`](../src/pages/Window.ts)).
-5. Steps in `src/steps/ui/orders.steps.ts` that ask for `pages` and call `pages.orders()`.
+3. A popup window: its option text in `Window` and `OrdersPage` in `WINDOW_PAGES` ([`Window.ts`](../src/pages/Window.ts)).
+4. Steps in `src/steps/ui/orders.steps.ts` that ask for `pages` and call `pages.orders()`.
 
 A page on **another application** opens with its full URL (`page.goto('https://other.example.com/...')`)
 instead of a path relative to `BASE_URL`.

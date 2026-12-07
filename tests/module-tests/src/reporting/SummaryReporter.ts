@@ -4,7 +4,7 @@ import type { FullConfig, FullResult, Reporter, Suite, TestCase, TestResult } fr
 import { allImages, duration, html, ImageStore, ResultCollector, RunResult } from './results';
 
 /**
- * The run summary, the same files as agentic-qa-java's RunSummaryPlugin and JsonReporter, in reports/:
+ * The run summary, in reports/:
  *
  * | File | What |
  * |---|---|
@@ -13,7 +13,7 @@ import { allImages, duration, html, ImageStore, ResultCollector, RunResult } fro
  * | test-execution-summary.json | `{ total, passed, failed, testResults: [{ testId, duration, status }] }` |
  * | failed-scenarios.txt | one failed scenario per line (`file:line title`), empty when all passed |
  *
- * and a `[REPORT]` line in the console with the totals and where the reports are.
+ * and a `[REPORT]` console line.
  */
 export default class SummaryReporter implements Reporter {
     private readonly results: ResultCollector;
@@ -22,9 +22,8 @@ export default class SummaryReporter implements Reporter {
     private readonly dir: string;
 
     /**
-     * @param options.outputDir              the folder of the files (reports/)
-     * @param options.embedScreenshotsUpToMb failure screenshots are embedded in run-summary.html up to this total (5 MB),
-     *                                       else linked from reports/run-summary-screenshots/
+     * @param options.outputDir - the folder
+     * @param options.embedScreenshotsUpToMb - embed failure screenshots up to this total, else link them
      */
     constructor(private readonly options: { outputDir?: string; embedScreenshotsUpToMb?: number } = {}) {
         this.dir = path.resolve(options.outputDir ?? 'reports');
@@ -95,10 +94,7 @@ export default class SummaryReporter implements Reporter {
     }
 }
 
-/**
- * What the strict @Sequential scenarios cost: they run alone after everything else, so their time adds to the run
- * one by one. Shown when they took a noticeable part of it, with what to do about it.
- */
+/** What the strict @Sequential scenarios cost the run, shown when it is noticeable. */
 function sequentialCost(run: RunResult): string | undefined {
     const ran = run.scenarios.filter((s) => s.project === 'sequential' && s.status !== 'skipped');
     if (!ran.length) return undefined;

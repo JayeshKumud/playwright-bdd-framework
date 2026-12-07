@@ -16,21 +16,8 @@ import {
 } from './results';
 
 /**
- * An HTML report in the style of the Extent Spark report agentic-qa-java writes (target/reports/extent/index.html),
- * at reports/extent/index.html. ExtentReports itself is a Java / .NET library with no maintained Node.js version,
- * so this reporter writes the same kind of page from Playwright's results:
- *
- * - Dashboard: totals, pass rate, a chart per status, start and end time, features and tags with their results,
- * - Tests: every scenario with its tags, its Gherkin steps (status, start, time, error and stack trace), each step's
- *   data table or doc string, its API requests and responses, the screenshot after each step, the failure
- *   screenshot, and the scenario's log (core/log.ts); filter by status, search by name,
- * - Tags: scenarios per tag (Extent's categories),
- * - Environment: the settings of the run (Extent's system info).
- *
- * Screenshots are embedded in the page (base64), the same as agentic-qa-java's
- * extent.reporter.spark.base64imagesrc=true, so the report is one file to publish (JFrog), mail or archive. A step
- * shows a screenshot icon, as in Extent Spark; clicking it opens the screenshot full size. While the run goes they are
- * written to reports/extent/screenshots/ (each one once), and embedded at the end.
+ * An Extent Spark style HTML report at reports/extent/index.html: dashboard, tests with their steps, attachments,
+ * screenshots and logs, tags and environment. Screenshots are embedded at the end, so the report is one file.
  */
 export default class ExtentReporter implements Reporter {
     private readonly results: ResultCollector;
@@ -145,23 +132,20 @@ function scenario(s: ScenarioResult): string {
   <div class="tags">${s.tags.map((t) => `<span class="tag">${html(t)}</span>`).join('')}</div>
   ${s.error && !s.steps.some((st) => st.error) ? errorBlock(s.error, s.stack) : ''}
   <ol class="steps">${steps}</ol>
-  ${s.heals.length ? `<div class="heals"><h4>Locators healed - update the locator file</h4><ul>${s.heals.map((h) => `<li><b>${html(h.description)}</b> <span class="muted">(${html(h.file)})</span>: <code>${html(h.oldSelector)}</code> → <code>${html(h.newSelector)}</code> <span class="muted">score ${h.score.toFixed(2)}, runner-up ${h.runnerUp.toFixed(2)}</span></li>`).join('')}</ul></div>` : ''}
+  ${s.heals.length ? `<div class="heals"><h4>Locators healed - update the locator file or page object</h4><ul>${s.heals.map((h) => `<li><b>${html(h.description)}</b> <span class="muted">(${html(h.file)})</span>: <code>${html(h.oldSelector)}</code> → <code>${html(h.newSelector)}</code> <span class="muted">score ${h.score.toFixed(2)}, runner-up ${h.runnerUp.toFixed(2)}</span></li>`).join('')}</ul></div>` : ''}
   ${s.images.length ? `<h4>Screenshots</h4>${screenshotIcons(s.images, true)}` : ''}
   ${s.log ? `<details class="log"><summary>Log</summary><pre>${html(s.log)}</pre></details>` : ''}
 </div></details>`;
 }
 
-/** One Gherkin step: status, text, start and duration, then its error, data, API calls and screenshot. */
+/** One Gherkin step with its error, data, API calls and screenshot. */
 function stepItem(st: StepResult): string {
     const started = new Date(st.startTime).toLocaleTimeString();
     return `<li class="step ${st.status}"><span class="icon">${ICONS[st.status]}</span><span class="st-title">${html(st.title)}</span>${screenshotIcons(st.images, false)}<span class="time" title="started ${html(started)}">${duration(st.durationMs)}</span>
 ${st.attachments.map(attachmentBlock).join('')}${st.error ? errorBlock(st.error, st.stack) : ''}</li>`;
 }
 
-/**
- * Screenshot icons, as in Extent Spark: clicking one opens the screenshot full size (the script below). The image
- * itself is in data-src, so it is embedded once and only drawn when opened.
- */
+/** Screenshot icons that open the image full size; the image is drawn only when opened. */
 function screenshotIcons(images: Image[], withNames: boolean): string {
     return images
         .map(
@@ -171,14 +155,14 @@ function screenshotIcons(images: Image[], withNames: boolean): string {
         .join('');
 }
 
-/** A step's data table as a table; any other text attachment (a request, a response, a doc string) collapsed. */
+/** A data table as a table; other text attachments collapsed. */
 function attachmentBlock(a: TextAttachment): string {
     if (a.contentType === 'text/csv') return csvTable(a.text);
     const open = a.name.startsWith('Doc string') ? ' open' : '';
     return `<details class="att"${open}><summary>${html(a.name)}</summary><pre>${html(a.text)}</pre></details>`;
 }
 
-/** A data table (CSV, as the BeforeStep hook attaches it) as an HTML table. */
+/** A CSV data table as an HTML table. */
 function csvTable(csv: string): string {
     const rows = csvRows(csv).map((row) => `<tr>${row.map((cell) => `<td>${html(cell)}</td>`).join('')}</tr>`);
     return `<table class="data">${rows.join('')}</table>`;
@@ -190,7 +174,7 @@ function errorBlock(error: string, stack?: string): string {
     return `<pre class="error">${html(error)}</pre>${trace}`;
 }
 
-/** The rows of a CSV text: cells split at commas, quoted cells may hold commas, quotes ("") and line breaks. */
+/** The rows of a CSV text, quoted cells included. */
 function csvRows(csv: string): string[][] {
     const rows: string[][] = [[]];
     let cell = '';

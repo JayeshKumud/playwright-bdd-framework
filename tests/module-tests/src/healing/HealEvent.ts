@@ -1,35 +1,33 @@
-/**
- * One healed locator: the selector in the locator file found nothing and another element was used instead. The
- * locator file should be updated to the new selector. The same fields as agentic-qa-java's HealEvent, plus the
- * locator file and the scenario, so the healing report can say exactly what to change where.
- */
+/** One healed locator: it found nothing, so a look-alike was used. Update it to `newSelector`. */
 export interface HealEvent {
-    /** The element key, for example "customers.searchInput". */
+    /** The element key. */
     key: string;
-    /** The readable name from the locator file, for example "search by name input". */
+    /** Readable name. */
     description: string;
-    /** The locator file to update, for example "locators/customers.json". */
+    /** What to update: a locator file, or a page object's line. */
     file: string;
-    /** The selector in the locator file. */
+    /** The locator that failed. */
     oldSelector: string;
-    /** The selector that was used instead. */
+    /** The locator that worked. */
     newSelector: string;
-    /** Similarity of the chosen element to the stored fingerprint (0..1). */
+    /** Similarity to the fingerprint, 0..1. */
     score: number;
-    /** Score of the second best element, 0 if there was none. */
+    /** The second best score. */
     runnerUp: number;
-    /** The page's URL when it happened. */
+    /** The page's URL. */
     url: string;
-    /** ISO-8601 timestamp. */
+    /** When, ISO-8601. */
     at: string;
-    /** The scenario it happened in. */
+    /** The scenario. */
     scenario?: string;
+    /** true for a page object's locator: the selectors are Playwright code. */
+    code?: true;
 }
 
-/** One line for logs and reports: search input: '#search-input' -> '#customer-search' (score 0.80, runner-up 0.27) on ... */
+/** One line for logs and reports. */
 export function summary(e: HealEvent): string {
     return `${e.description}: '${e.oldSelector}' -> '${e.newSelector}' (score ${e.score.toFixed(2)}, runner-up ${e.runnerUp.toFixed(2)}) on ${e.url}`;
 }
 
-/** The name of the scenario attachment the reporters read the heals from. */
+/** The attachment the reporters read heals from. */
 export const HEALS_ATTACHMENT = 'self-healing.json';

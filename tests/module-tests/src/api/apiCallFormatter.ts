@@ -1,7 +1,4 @@
-/**
- * The text of an API request and response, as the reports show them, the same as agentic-qa-java's ApiCallText:
- * the request line or status line, the headers (secrets masked) and the body (cut after {@link MAX_BODY}).
- */
+/** API requests and responses as report text: first line, headers (secrets masked) and body (cut). */
 
 /** Characters of a body shown in the report; the rest is cut. */
 export const MAX_BODY = 4000;
@@ -20,31 +17,18 @@ export type ResponseDetails = {
     body: string;
 };
 
-/**
- * @param request - the request sent
- * @returns "POST https://.../customers", its headers, a blank line and its body
- *
- * @example
- * formatRequest({ method: 'POST', url: 'https://x/customers', body: { name: 'Ada' } });
- */
+/** A request as text: "POST https://.../items", its headers and body. */
 export function formatRequest(request: RequestDetails): string {
     const headers = Object.entries(request.headers ?? {}).map(([name, value]) => ({ name, value }));
     return section(`${request.method} ${request.url}`, headers, bodyText(request.body));
 }
 
-/**
- * @param response - the response received
- * @returns "201 Created", its headers, a blank line and its body
- */
+/** A response as text: "201 Created", its headers and body. */
 export function formatResponse(response: ResponseDetails): string {
     return section(`${response.status} ${response.statusText}`.trim(), response.headers, cut(response.body));
 }
 
-/**
- * @param method - the HTTP method
- * @param url - the full URL
- * @returns a short name for the report: "POST /customers/42" (the path and query, without the host)
- */
+/** A short name for the report: "POST /items/42", without the host. */
 export function callName(method: string, url: string): string {
     try {
         const { pathname, search } = new URL(url);

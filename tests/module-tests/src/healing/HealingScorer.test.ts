@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { Fingerprint } from './Fingerprint';
 import { score, tokens } from './HealingScorer';
 
-// The real elements of the sample app's customers page, the same cases as agentic-qa-java's HealingScorerTest.
+// Elements of the sample app's search form.
 const SEARCH_INPUT: Fingerprint = {
     tag: 'input',
     id: 'search-input',
@@ -58,5 +58,27 @@ test.describe('HealingScorer', () => {
     test('words are split at anything that is not a letter or digit, in lower case', () => {
         expect([...tokens('Search_by-Name 2')]).toEqual(['search', 'by', 'name', '2']);
         expect(tokens(undefined).size).toBe(0);
+    });
+});
+
+// The fields getBy* locators find by.
+test.describe('HealingScorer, fields of Playwright locators', () => {
+    test('a baseline without them scores as before, whatever the candidate has', () => {
+        expect(score(SEARCH_INPUT, { ...SEARCH_INPUT, testId: 'x', label: 'y', role: 'searchbox' })).toBe(1);
+    });
+
+    test('a renamed test id still earns part of its weight (3)', () => {
+        const saved: Fingerprint = { tag: 'button', text: 'Save', testId: 'save' };
+        // tag 1 + text 2 + testId 3 x 1/2 = 4.5 of 6
+        expect(score(saved, { ...saved, testId: 'save-customer' })).toBeCloseTo(4.5 / 6, 9);
+    });
+
+    test('label, alt and title are compared by words, role exactly', () => {
+        const field: Fingerprint = { tag: 'input', label: 'Email', role: 'combobox' };
+        // tag 1 + label 0 ({email} vs {e, mail, address}) + role 1 = 2 of 4
+        expect(score(field, { tag: 'input', label: 'E-mail address', role: 'combobox' })).toBe(0.5);
+        expect(score({ alt: 'Company logo' }, { alt: 'Company logo small' })).toBeCloseTo(2 / 3, 9);
+        expect(score({ title: 'Save the customer' }, { title: 'save the customer' })).toBe(1);
+        expect(score({ role: 'tab' }, { role: 'button' })).toBe(0);
     });
 });

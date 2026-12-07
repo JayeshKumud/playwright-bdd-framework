@@ -1,15 +1,14 @@
 # Explanation: questions and answers
 
-Questions that come up when moving from the Java framework (Cucumber-JVM, PicoContainer, `TestSession`) to this
-one, with the answers.
+Questions that come up when working with the framework, with the answers.
 
 ---
 
-## Q1. Is there an equivalent of `TestSession`?
+## Q1. Is there one session object per scenario?
 
-Not as one class. `TestSession` did several jobs; here each job is its own fixture:
+Not as one class. Each job is its own fixture:
 
-| `TestSession` job | Here |
+| Job | Here |
 |---|---|
 | the data store (`put` / `get` with `DataKey<T>`) | `data` (`ScenarioState`) |
 | the browser context and page, opened lazily | Playwright's `context` and `page` fixtures, created on first use |
@@ -19,7 +18,7 @@ Not as one class. `TestSession` did several jobs; here each job is its own fixtu
 | the scenario name | `$testInfo.title` in a hook, `testInfo.title` in a fixture |
 | settings | `env` from `config/env.ts` |
 
-What makes `TestSession` useful, **one object per scenario, given to every step class**, is exactly what a
+What a session object would give, **one object per scenario, given to every step**, is exactly what a
 fixture is. If you want "the session" in one word, it is `data`:
 
 ```ts
@@ -30,12 +29,9 @@ Given('an item named {string} exists', async ({ itemsApi, data }, name: string) 
 
 ---
 
-## Q2. How does a step get its objects, without PicoContainer?
+## Q2. How does a step get its objects?
 
-In the Java framework, Cucumber asks PicoContainer for an instance of the step class, PicoContainer looks at
-the constructor and creates `TestSession`, `ServiceCleanup`, ... first, caching one of each per scenario.
-
-Here there are no step classes. A step is a function, and its **first parameter** is an object of fixtures:
+There are no step classes. A step is a function, and its **first parameter** is an object of fixtures:
 
 ```ts
 When('I search the items page for that item', async ({ pages, data }) => { ... });
@@ -76,18 +72,16 @@ Scenario starts
 Scenario ends → every per-scenario fixture is gone
 ```
 
-| PicoContainer | Playwright fixtures |
-|---|---|
-| constructor parameters decide what is injected | the destructured names of the function decide |
-| injection by **type** | injection by **name** |
-| one container per scenario, discarded after | one set of fixtures per scenario, torn down after |
-| no clean-up; hooks have to close things | each fixture has its own tear-down after `use` |
-| lazily created when a step class is first needed | lazily created when a fixture is first asked for |
-| `new` on a step class gives a separate object | `new` on a fixture's class gives a separate object, too |
+Fixtures are:
+
+- injected by **name**: the destructured names of the function decide;
+- one set per scenario, torn down after it;
+- cleaned up by their own tear-down, after `use`;
+- created lazily, when first asked for.
 
 ---
 
-## Q3. Is there an equivalent of the Hooks class (`@Before` / `@After`)?
+## Q3. Where do set-up and clean-up go?
 
 Yes, two:
 
@@ -130,12 +124,9 @@ See [keys.md](keys.md).
 
 ---
 
-## Q5. Is there an equivalent of `TestSession.current()`?
+## Q5. How does a helper get the scenario's objects?
 
-No, and it is not needed. `TestSession.current()` exists because code that PicoContainer does not create (a
-helper, a page factory) has no way to get the session injected, so the Java framework binds it to the thread.
-
-Here every step receives its fixtures as arguments, so it passes what a helper needs:
+Every step receives its fixtures as arguments, so it passes what a helper needs:
 
 ```ts
 // helper
@@ -145,11 +136,10 @@ export function scenarioName(data: ScenarioState, name: string): string { ... }
 await itemsApi.create({ name: scenarioName(data, name), email: uniqueEmail() });
 ```
 
-This also avoids the trouble `current()` has: it can't be called outside a scenario or on another thread by
-mistake, and helpers are easy to unit-test (pass a `new ScenarioState()`).
+Helpers are then easy to unit-test (pass a `new ScenarioState()`).
 
 If you really need ambient access (for example from deep inside a library you don't control), Node's
-`AsyncLocalStorage` can play the part of the ThreadLocal, set in an auto fixture. Prefer passing the fixture.
+`AsyncLocalStorage` can do it, set in an auto fixture. Prefer passing the fixture.
 
 ---
 

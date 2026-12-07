@@ -1,9 +1,7 @@
 import { env } from '../../config/env';
 import { When, Then } from '../../fixtures/test';
 
-// Steps of the home page and of the KLM and GSN GUIs, the same as agentic-qa-java's HomeSteps and its KlmPage /
-// GsnPage. The KLM and GSN GUIs are separate applications (getUrl('FE_KLM'), getUrl('FE_GSN')) with a Keycloak login form; they use
-// the sign in of APP_USERNAME / APP_PASSWORD.
+// Home page, KLM and GSN steps. KLM and GSN are separate apps with a Keycloak login, signed in as APP_USERNAME.
 //
 //   When I select the "Admin" role
 //   When I open the KLM GUI and log in

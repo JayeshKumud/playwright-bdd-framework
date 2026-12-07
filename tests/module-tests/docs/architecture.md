@@ -1,8 +1,7 @@
 # Architecture and workflow
 
-How the framework is built, how its parts fit together, and what happens from `npm run bdd:test` to the reports. For the
-Java framework's names for each part, see [java-equivalents.md](java-equivalents.md). The same in block diagrams that
-show in any Markdown preview (the diagrams here are Mermaid): [workflow.md](workflow.md).
+How the framework is built, how its parts fit together, and what happens from `npm run bdd:test` to the reports. The
+same in block diagrams that show in any Markdown preview (the diagrams here are Mermaid): [workflow.md](workflow.md).
 
 ## Design principles
 
@@ -109,7 +108,7 @@ classDiagram
         +call(method, path, request, send) APIResponse
     }
     class PageComponent {
-        +elements() PageElements
+        +locatorNamed(name) Locator
         +verifyDisplayed()
         +window() Page
         +grid(column) GridLibrary

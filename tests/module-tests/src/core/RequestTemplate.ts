@@ -6,18 +6,11 @@ import { ScenarioState } from './ScenarioState';
 import { resolve } from './variables';
 
 /**
- * A JSON request read from a template file and changed by the steps that follow, before it is sent or used on the
- * page. Templates live in testdata/requests/<name>.json (TEST_DATA_DIR) and may hold
- * - `{unique}`: the scenario's unique suffix, so "Ada Lovelace {unique}" is the same name as the GUI and API steps
- *   make of "Ada Lovelace" (scenarioName), and parallel scenarios never clash;
- * - `${name}`: a variable saved earlier in the scenario (core/variables.ts), for example a value of the last response.
+ * A JSON request from testdata/requests/<name>.json, changed by later steps. Templates may hold `{unique}` (the
+ * scenario's suffix) and `${name}` (a saved variable). Paths are dotted, with list indexes: `items[1].status`.
  *
- *   const request = RequestTemplate.load(data, 'create-customer');
  *   request.set('status', 'inactive');
- *   request.set('customers[1].email', 'x.{unique}@example.com');
  *   request.get('name');   // "Ada Lovelace 3f9c2a1b"
- *
- * A path is a dotted field path with list indexes: `name`, `expected.rows`, `customers[1].status`.
  */
 export class RequestTemplate {
     private constructor(
@@ -30,9 +23,9 @@ export class RequestTemplate {
     static readonly DIR = path.join(__dirname, '..', '..', env.testDataDir, 'requests');
 
     /**
-     * Reads testdata/requests/<name>.json and fills in `{unique}` and `${variables}`.
+     * Reads a template and fills in `{unique}` and `${variables}`.
      *
-     * @throws Error if the file is missing (the message lists the templates there) or is not a JSON object
+     * @throws Error if it is missing or not a JSON object
      */
     static load(data: ScenarioState, name: string): RequestTemplate {
         const file = path.join(RequestTemplate.DIR, `${name}.json`);
@@ -62,11 +55,7 @@ export class RequestTemplate {
         return value;
     }
 
-    /**
-     * Sets the value at a path, creating missing objects on the way. A value from a feature is filled in like the
-     * template (`{unique}`, `${name}`), then read as JSON when it is a number, true, false, null, an object or a list
-     * ("3" -> 3); write it in quotes to keep it text ("\"3\"" -> "3").
-     */
+    /** Sets the value at a path, filled in and read as JSON where it parses ("3" -> 3; quote it to keep text). */
     set(fieldPath: string, value: unknown): void {
         const keys = parse(fieldPath);
         let target = this.body as Record<string | number, unknown>;
@@ -86,7 +75,7 @@ export class RequestTemplate {
             delete (parent as Record<string | number, unknown>)[keys[keys.length - 1]];
     }
 
-    /** The value at a path as text, for comparing with a value from a feature. */
+    /** The value at a path as text. */
     text(fieldPath: string): string {
         const value = this.get(fieldPath);
         return typeof value === 'string' ? value : JSON.stringify(value);
@@ -104,7 +93,7 @@ export class RequestTemplate {
     }
 }
 
-/** "customers[1].status" -> ["customers", 1, "status"] */
+/** "items[1].status" -> ["items", 1, "status"] */
 function parse(fieldPath: string): (string | number)[] {
     const keys: (string | number)[] = [];
     for (const part of fieldPath.split('.')) {

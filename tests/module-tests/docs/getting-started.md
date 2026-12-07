@@ -209,46 +209,23 @@ Then('the page says no items were found', async ({ pages }) => {
 Example: the application gets an **Orders** page. (The sample app has no orders: this is the pattern to copy for a
 real page.)
 
-**a) Locators** – `src/pages/locators/orders.json`, one name per element you use
-([locators.md](locators.md), choosing selectors: [locator-guide.md](locator-guide.md)):
-
-```json
-{
-  "_comment": "Locators of the orders page (OrdersPage).",
-  "heading": { "selector": "h1:text-is('Orders')", "description": "page heading" },
-  "newOrderButton": { "selector": "[data-testid='new-order']", "description": "New order button" },
-  "itemInput": { "selector": "#order-item", "description": "item of the new order" },
-  "saveButton": { "selector": "button:text-is('Save')", "description": "Save button" },
-  "orderRow": { "selector": "tr:has(td:text-is('ITEM'))", "description": "the row of the order with item ITEM" }
-}
-```
-
-Upper-case words like `ITEM` are placeholders: `get('orderRow', { ITEM: 'book' })` fills them in.
-
-**b) Page object** – `src/pages/<module>/OrdersPage.ts` (for example `src/pages/fe-module/`). It extends
-`PageComponent`, which gives it what every page has (`getTitle()`, `shared()`, `grid()`, `window()` ...), names its
-locator file in `LOCATORS`, and has one method per thing a user does, plus `verifyDisplayed`:
+**a) Page object** – `src/pages/<module>/OrdersPage.ts` (for example `src/pages/fe-module/`). It extends
+`PageComponent`, which gives it what every page has (`getTitle()`, `shared()`, `grid()`, `window()` ...). Each
+element is a property, one locator call ([locators.md](locators.md), choosing one:
+[locator-guide.md](locator-guide.md)); then one method per thing a user does, plus `verifyDisplayed`:
 
 ```ts
-import { expect, Locator, Page } from '@playwright/test';
-import { PageElements } from '../../ui/PageElements';
+import { expect, Locator } from '@playwright/test';
 import { PageComponent } from '../PageComponent';
 
 export class OrdersPage extends PageComponent {
-  static readonly LOCATORS = 'orders';     // src/pages/locators/orders.json
   static readonly PATH = '/orders';
   static readonly TITLE = 'Orders';
 
-  private readonly el: PageElements;
-
-  constructor(page: Page) {
-    super(page);
-    this.el = new PageElements(page, OrdersPage.LOCATORS);
-  }
-
-  elements(): PageElements {
-    return this.el;
-  }
+  readonly heading = this.page.getByRole('heading', { name: 'Orders' });
+  readonly newOrderButton = this.page.getByTestId('new-order');
+  readonly itemInput = this.page.getByLabel('Item');
+  readonly saveButton = this.page.getByRole('button', { name: 'Save' });
 
   async open(): Promise<this> {
     await this.page.goto(OrdersPage.PATH);
@@ -257,28 +234,28 @@ export class OrdersPage extends PageComponent {
 
   async verifyDisplayed(): Promise<this> {
     await expect(this.page).toHaveTitle(OrdersPage.TITLE);
-    await expect(this.el.get('heading'), 'the orders heading').toBeVisible();
+    await expect(this.heading, 'the orders heading').toBeVisible();
     await this.shared().waitUntilReady();   // finished loading (docs/page-objects.md)
     return this;
   }
 
   async addOrder(item: string): Promise<this> {
-    await this.el.get('newOrderButton').click();
-    await this.el.get('itemInput').fill(item);
-    await this.el.get('saveButton').click();
+    await this.newOrderButton.click();
+    await this.itemInput.fill(item);
+    await this.saveButton.click();
     return this;
   }
 
   /** The row of an order, for the step to check. */
   orderRow(item: string): Locator {
-    return this.el.get('orderRow', { ITEM: item });
+    return this.page.getByRole('row').filter({ hasText: item });
   }
 }
 ```
 
 The page object does things and returns `Locator`s; the **step** does the `expect` on them.
 
-**c) Add it to `Pages.ts`**, so steps can use `pages.orders()`:
+**b) Add it to `Pages.ts`**, so steps can use `pages.orders()`:
 
 ```ts
 /** @returns its page object (created on the scenario's first window) */
@@ -291,7 +268,7 @@ orders(): OrdersPage {
 a **popup** window also gets a line in `Window` and `WINDOW_PAGES` (`src/pages/Window.ts`): `switchToWindow` then
 creates it on the popup, see [page-objects.md](page-objects.md#windows-popups-windows).
 
-**d) If the page has a table** that is not an AG Grid, override `grid()` in the page object with its grid locator
+**c) If the page has a table** that is not an AG Grid, override `grid()` in the page object with its grid locator
 file, so the grid steps (`windows.current().grid()`) work on it:
 `grid(): GridLibrary { return new GridLibrary(this.page, 'grid.orders-table'); }`.
 
@@ -351,8 +328,8 @@ Feature: Orders API
 
 **A typed client** when many steps call the API (it gives names and types, and the steps read better):
 
-1. The model, `src/api/model/Order.ts`: the shape of the JSON, like a Java model class but a TypeScript type (no
-   constructor, no getters: read `order.item` directly). See `model/Item.ts`:
+1. The model, `src/api/model/Order.ts`: the shape of the JSON, as a TypeScript type (no constructor, no getters:
+   read `order.item` directly). See `model/Item.ts`:
 
    ```ts
    export type Order = { id: number; item: string; quantity: number };
@@ -518,4 +495,4 @@ When a scenario fails, look in this order:
 | [execution-modes.md](execution-modes.md) | parallel, sequential, suites |
 | [reporting.md](reporting.md) | the reports |
 | [logging.md](logging.md) | logging: `log.info`, `log.error` and the others |
-| [java-equivalents.md](java-equivalents.md) | if you know agentic-qa-java: what each Java piece became here |
+

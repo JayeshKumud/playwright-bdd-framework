@@ -1,7 +1,6 @@
 # Hooks: before and after scenarios, steps and workers
 
-The Java framework does its set-up and clean-up in `TestInitializeHooks` and `ServiceCleanup` with
-`@Before(order = n)` and `@After(order = n)`. This framework has two tools for the same job:
+The framework has two tools for set-up and clean-up:
 
 1. **Fixture tear-down** (the code after `await use(...)`): for clean-up that belongs to one object. Most of
    the framework's "after scenario" work is done this way. See [fixtures.md](fixtures.md).
@@ -10,17 +9,16 @@ The Java framework does its set-up and clean-up in `TestInitializeHooks` and `Se
 
 ## What the framework does before and after each scenario
 
-| Java (`TestInitializeHooks`, `ServiceCleanup`) | Here | Kind |
+| Job | How | Kind |
 |---|---|---|
-| `@Before(order = 1) bindSession`: name the session, bind it to the thread | nothing: fixtures are passed in, there is no thread to bind | — |
-| browser context started lazily by `session.page()` | the `page` / `context` fixture, created on first use | built in |
-| `@After` attach heal events | `healer` fixture tear-down: `self-healing` attachments, and the element lookups when the scenario failed | fixture |
-| `@After` screenshot on failure | `windows` fixture tear-down: full-page screenshot of the **current** window | fixture |
+| start the browser context | the `page` / `context` fixture, created on first use | built in |
+| attach heal events | `healer` fixture tear-down: `self-healing` attachments, and the element lookups when the scenario failed | fixture |
+| screenshot on failure | `windows` fixture tear-down: full-page screenshot of the **current** window | fixture |
 | screenshot after each step | `AfterStep` hook in `fixtures/test.ts` (`SCREENSHOT_EVERY_STEP`) | hook |
-| `@After(order = 4) closeBrowser`: stop tracing, save trace if failed, close context | `trace: 'retain-on-failure'`, `video: 'retain-on-failure'` in `playwright.config.ts`; Playwright closes the context | built in |
-| `@After(order = 2)` `ServiceCleanup`: delete what the scenario created | `itemsApi` tear-down (tracked items), `cleanup` tear-down (any action) | fixture |
-| API request and response attached (`AllureReportLogFilter`) | `apiLog`, in the step that makes the call | fixture |
-| step data table in the report (`stepDataTable`) | `BeforeStep` hook: the step's data table or doc string | hook |
+| keep the trace and video of a failure, close the context | `trace: 'retain-on-failure'`, `video: 'retain-on-failure'` in `playwright.config.ts`; Playwright closes the context | built in |
+| delete what the scenario created | `itemsApi` tear-down (tracked items), `cleanup` tear-down (any action) | fixture |
+| attach API requests and responses | `apiLog`, in the step that makes the call | fixture |
+| show the step's data table in the report | `BeforeStep` hook: the step's data table or doc string | hook |
 
 ## The hooks
 
@@ -33,14 +31,14 @@ export const { Given, When, Then, Step, Before, After, BeforeStep, AfterStep } =
 `createBdd` also returns `BeforeAll`, `AfterAll`, `BeforeWorker`, `AfterWorker`, `BeforeScenario` and
 `AfterScenario`. They are not exported yet; add them to that line when you need them.
 
-| Hook | Runs | Can use | Java equivalent |
-|---|---|---|---|
-| `Before` (alias `BeforeScenario`) | before the first step of each scenario | any fixture | `@Before` |
-| `After` (alias `AfterScenario`) | after the last step of each scenario, **before** fixture tear-down | any fixture | `@After` |
-| `BeforeStep` | before every step | any fixture, `$step` | `@BeforeStep` |
-| `AfterStep` | after every step | any fixture, `$step` | `@AfterStep` |
-| `BeforeAll` (alias `BeforeWorker`) | once per **worker process**, before its first scenario | worker fixtures only (`browser`, ...) | `@BeforeAll` |
-| `AfterAll` (alias `AfterWorker`) | once per worker process, after its last scenario | worker fixtures only | `@AfterAll` |
+| Hook | Runs | Can use |
+|---|---|---|
+| `Before` (alias `BeforeScenario`) | before the first step of each scenario | any fixture |
+| `After` (alias `AfterScenario`) | after the last step of each scenario, **before** fixture tear-down | any fixture |
+| `BeforeStep` | before every step | any fixture, `$step` |
+| `AfterStep` | after every step | any fixture, `$step` |
+| `BeforeAll` (alias `BeforeWorker`) | once per **worker process**, before its first scenario | worker fixtures only (`browser`, ...) |
+| `AfterAll` (alias `AfterWorker`) | once per worker process, after its last scenario | worker fixtures only |
 
 Under the hood `Before` / `After` are Playwright `test.beforeEach` / `test.afterEach`, and `BeforeAll` /
 `AfterAll` are `test.beforeAll` / `test.afterAll` guarded so they run once per worker.
@@ -129,10 +127,9 @@ There is no `order = n`. Instead:
   the other `After` hooks: they all run, and the first error is reported.
 - **`After` hooks run before fixtures are torn down**, so an `After` hook can still use the page, the API client
   and `data`.
-- **Fixture tear-downs run in reverse order of creation**, and never before the fixtures they depend on. That
-  replaces most of the Java `order` numbers: the Java framework needed `closeBrowser` (4) to run before
-  `ServiceCleanup` (2), here `itemsApi` deletes its items before `context` is closed simply because it
-  depends on `context`.
+- **Fixture tear-downs run in reverse order of creation**, and never before the fixtures they depend on, so no
+  `order` numbers are needed: `itemsApi` deletes its items before `context` is closed simply because it depends
+  on `context`.
 
 ## Hook or fixture?
 

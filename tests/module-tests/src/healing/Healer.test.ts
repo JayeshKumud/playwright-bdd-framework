@@ -5,7 +5,7 @@ import { LocatorFile, PageElements } from '../ui/PageElements';
 import { FingerprintStore } from './FingerprintStore';
 import { HealingSettings, Healer } from './Healer';
 
-/** The healer on real pages (page.setContent), without the application: capture, heal, and every way it refuses. */
+/** The healer on real pages: capture, heal, and every way it refuses. */
 
 const LOCATORS: LocatorFile = {
     searchInput: { selector: '#search-input', description: 'search input' },
@@ -64,7 +64,7 @@ test.describe('Healer', () => {
             score: 0.8,
             runnerUp: 0.27,
         });
-        // the baseline still describes the element the locator file means
+        // heals never change the baseline
         expect(store.get('test.searchInput')?.id).toBe('search-input');
         // one JSON line per heal
         const lines = fs.readFileSync(path.join(reportDir, 'heals.jsonl'), 'utf8').trim().split('\n');

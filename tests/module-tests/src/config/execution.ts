@@ -4,34 +4,19 @@ import { Project } from '@playwright/test';
 import { env } from './env';
 
 /**
- * How scenarios run side by side, the same as agentic-qa-java's TestRunner. Two ways, chosen by the SUITES setting:
+ * How scenarios run side by side.
  *
- * 1. Feature mode (SUITES empty, the default for local runs). A feature (or a scenario) tagged
- *    - `@Parallel` runs its scenarios side by side, on WORKERS workers;
- *    - `@Sequential:<group>` (for example `@Sequential:Orders`) runs its scenarios one at a time with the other
- *      scenarios of that group, while other groups and the parallel scenarios run at the same time: for scenarios
- *      that share state with each other (one user, one shared record) but not with everything else;
- *    - `@Sequential` runs its scenarios alone, one after the other, after every other scenario has finished (even
- *      when some of them failed): for scenarios that must not run next to anything;
- *    - none of them uses EXECUTION_MODE (`sequential` by default, or `parallel`).
- *    When several apply: `@Sequential` wins, then `@Sequential:<group>`, then `@Parallel`. A scenario in two groups
- *    runs in the first group (by name).
+ * 1. Feature mode (SUITES empty): `@Parallel` runs side by side; `@Sequential:<group>` one at a time within its group;
+ *    `@Sequential` alone, after everything else; untagged follows EXECUTION_MODE. `@Sequential` wins, then groups.
+ * 2. Suite mode (SUITES set): each suite runs at the same time on SUITE_WORKERS workers; tags are ignored.
  *
- * 2. Suite mode (SUITES set, for pipelines): `SUITES=@CustomerSuite,@PriceSuite` runs only the scenarios of those
- *    suites, every suite at the same time, each on SUITE_WORKERS workers (1 by default: one scenario at a time per
- *    suite). The suite wins over @Parallel / @Sequential, which are then not used. A scenario in two suites runs in
- *    the first one only.
- *
- * Playwright test filters (`--grep`, `--grep-invert`) work in both. In feature mode the strict @Sequential scenarios
- * run as the teardown project of the others (that is what makes them run after them, whatever their result);
- * Playwright does not apply CLI filters to a teardown project, so they are folded into its own filter here. A file
- * filter (`npx playwright test some.feature.spec.js`) does not narrow them: filter by tag or name.
+ * `--grep` works in both (folded into the @Sequential teardown project's filter); file filters do not narrow it.
  */
 
-/** The browser of every project: Playwright's Chromium, or the installed Edge / Chrome (BROWSER_CHANNEL). */
+/** Every project's browser (BROWSER_CHANNEL). */
 const browser = { browserName: 'chromium' as const, ...(env.browserChannel && { channel: env.browserChannel }) };
 
-/** Where the features are, to find the sequential groups their tags name. */
+/** The features folder, for finding sequential groups. */
 const FEATURES = path.join(__dirname, '..', '..', 'features');
 
 const SEQUENTIAL = '@Sequential(?![:\\w-])';
@@ -77,7 +62,7 @@ function featureModeProjects(groups: string[]): Execution {
         `(?=${strict})` + (cliGrep ? `(?=.*(?:${cliGrep}))` : '') + (cliGrepInvert ? `(?!.*(?:${cliGrepInvert}))` : ''),
     );
     return {
-        // the parallel workers, plus one per group so the groups never wait for a free worker
+        // the parallel workers, plus one per group
         workers: env.workers + groups.length,
         description:
             `feature mode: @Parallel on ${env.workers} workers` +
@@ -103,7 +88,7 @@ function featureModeProjects(groups: string[]): Execution {
 function suiteProjects(suites: string[]): Execution {
     const projects = suites.map((suite, i): Project => ({
         name: suite.replace(/^@/, ''),
-        // the first suite a scenario is in wins, so no scenario runs twice
+        // a scenario runs only in its first suite
         grep: new RegExp(
             `^${has(tag(suite))}${suites
                 .slice(0, i)
@@ -139,7 +124,7 @@ function sequentialGroups(): string[] {
     return [...found].sort();
 }
 
-/** The value of a Playwright CLI option of this run (`--grep x`, `--grep=x`, `-g x`), if given. */
+/** A CLI option's value (`--grep x`, `--grep=x`, `-g x`), if given. */
 function cliOption(...names: string[]): string | undefined {
     const argv = process.argv;
     for (let i = 0; i < argv.length; i++) {

@@ -16,20 +16,6 @@ share cookies and session: log in through the GUI and call the API as that user,
 | Steps | `src/steps/api/items.steps.ts` | Call the client and store results in `data` |
 | Base URL | FE_MODULE's URL, `getUrl('FE_MODULE')` (or `BASE_URL`), [running-tests.md](running-tests.md#module-urls) | `use.baseURL` in `playwright.config.ts`; paths like `/items` are relative to it. A backend module: `${getUrl('BE_MODULE01')}/orders`, or `${url:BE_MODULE01}/orders` in a feature |
 
-## Compared with the Java API classes
-
-| Java (`ItemApi`, `ApiFactory`) | Here (`ItemsApi`, fixture) |
-|---|---|
-| REST Assured, its own HTTP client | Playwright `APIRequestContext` of the scenario's browser context |
-| does not share the browser's cookies | shares them: same session as the GUI steps |
-| `ApiFactory.getApi(...)`: one instance for the whole run | one instance **per scenario**, from the fixture |
-| no per-scenario state allowed | can keep per-scenario state (the tracked ids) |
-| `Assert.fail` on an unexpected status | `expect(response.status(), ...).toBe(201)` with the body in the message |
-| `Response` + `.as(Item.class)` (Jackson) | `APIResponse` + `response.json()` typed as `Item` |
-| model classes with getters and setters (`apis/model/Item.java`) | types in `src/api/model/`: `type Item = { id: number; name: string; ... }`, fields read directly; they exist only while compiling, so a response is not checked against them at run time (the steps' `expect` checks do that) |
-| `baseUrl + itemsPath` from `Settings.getBaseUrl()` | a relative path; Playwright adds `baseURL` |
-| `ServiceCleanup.add(...)` for each created item | `create()` tracks the id; the fixture deletes it |
-
 ## The client
 
 ```ts

@@ -6,17 +6,14 @@ const log = Logger.of(__filename);
 /** The environment where every module is the namespace's URL. */
 export const DEV_ENVIRONMENT = 'dev-z';
 
-/**
- * The module whose URL is Playwright's base URL (`page.goto('/')`): the `BASE_MODULE` setting of the environment
- * (FE_MODULE in kt-1, FE_MODULE01 in dev-z). Outside dev-z its URL carries {@link BASE_MODULE_QUERY}.
- */
+/** The module of Playwright's base URL (`BASE_MODULE`). Outside dev-z its URL ends with {@link BASE_MODULE_QUERY}. */
 export const BASE_MODULE = env.urls.baseModule;
 
 /** What {@link BASE_MODULE}'s URL ends with, outside dev-z. */
 export const BASE_MODULE_QUERY = '/?enableV=1&disableMultiMonitor=1';
 
 /**
- * The URL of a module in the current environment (TEST_ENV), the same as Java's getUrl(moduleName).
+ * The URL of a module in the current environment (TEST_ENV).
  *
  * | Environment | URL |
  * |---|---|
@@ -24,15 +21,11 @@ export const BASE_MODULE_QUERY = '/?enableV=1&disableMultiMonitor=1';
  * | kt-1, the base module (FE_MODULE) | `https://<FE_MODULE>-<TEST_ENV><BASE_DOMAIN>/?enableV=1&disableMultiMonitor=1` |
  * | kt-1, any other module | `https://<its key's value><TEST_ENV><BASE_DOMAIN>` |
  *
- * A module exists in an environment when its key is in that environment's files: the front ends in
- * env/<TEST_ENV>.env (FE_MODULE in kt-1; FE_MODULE01 and FE_MODULE02 in dev-z, where they may be empty), the back
- * ends, which every environment has, in env/common.env. NAMESPACE and BASE_DOMAIN are in env/<TEST_ENV>.env, and a
- * real `NAMESPACE` environment variable wins over env/dev-z.env.
+ * A module exists when its key is in the environment's files (front ends in env/<TEST_ENV>.env, back ends in
+ * env/common.env), even empty.
  *
- * @param moduleName - the module's key (any case): `FE_MODULE`, `FE_MODULE01`, `BE_MODULE01`, ...
- * @returns the module's URL
- * @throws Error if the module does not exist in this environment, if BASE_DOMAIN is not set, in dev-z if NAMESPACE
- *         is not set, and elsewhere if the key is empty
+ * @param moduleName - the module's key, any case
+ * @throws Error if the module is missing, or a needed setting is not set
  *
  * @example
  * await page.goto(getUrl('FE_MODULE01'));
@@ -66,25 +59,14 @@ export function getUrl(moduleName: string): string {
     return url;
 }
 
-/**
- * Whether {@link getUrl} can compose the module's URL, without throwing: for skipping the scenarios of a module that
- * this environment does not have, or that is not configured.
- *
- * @param moduleName - the module's key
- * @returns true when the module exists in this environment and its settings are there
- */
+/** Whether {@link getUrl} can compose the module's URL. */
 export function hasUrl(moduleName: string): boolean {
     const key = moduleName.toUpperCase();
     const { namespace, domain } = env.urls;
     return exists(key) && !!domain && (env.name === DEV_ENVIRONMENT ? !!namespace : !!env.urls.modules[key]);
 }
 
-/**
- * Why {@link hasUrl} is false, for a skipped scenario's report.
- *
- * @param moduleName - the module's key
- * @returns what is missing; empty when the URL can be composed
- */
+/** Why {@link hasUrl} is false; empty when it is true. */
 export function missingUrlReason(moduleName: string): string {
     const key = moduleName.toUpperCase();
     if (hasUrl(key)) return '';
@@ -94,13 +76,10 @@ export function missingUrlReason(moduleName: string): string {
     return `${key} is empty in ${env.name}`;
 }
 
-/**
- * Playwright's base URL (`page.goto('/')`, and API paths like `/customers`): {@link BASE_MODULE}'s URL, or BASE_URL
- * when it is set and NAMESPACE is not (the sample app).
- */
+/** Playwright's base URL: {@link BASE_MODULE}'s, or BASE_URL when set and NAMESPACE is not. */
 export const baseUrl = (!env.urls.namespace && env.urls.baseUrlOverride) || getUrl(BASE_MODULE);
 
-/** Whether the module's key is in this environment's files, even with an empty value. */
+/** Whether the module's key is in this environment's files, even empty. */
 function exists(key: string): boolean {
     return key in env.urls.modules;
 }

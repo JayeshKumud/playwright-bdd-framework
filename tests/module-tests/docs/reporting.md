@@ -1,7 +1,6 @@
 # Reporting
 
-Every run produces the same reports as agentic-qa-java (Allure, an Extent-style report, the run summary) plus
-Playwright's own, from the same results. Every report has a summary of the run; every step has its data table or doc
+Every run produces Allure, an Extent-style report and the run summary, plus Playwright's own, from the same results. Every report has a summary of the run; every step has its data table or doc
 string, its API requests and responses, and a screenshot after it (GUI steps); every scenario has its log, and every
 failed one carries its own evidence (stack trace, failure screenshot, trace). No step has to collect anything. In a
 pipeline, the Allure report is published to Allure Docker Service and the Extent report, zipped, to JFrog Artifactory
@@ -17,7 +16,7 @@ pipeline, the Allure report is published to Allure Docker Service and the Extent
 | Allure static report | `reports/allure/` | `npm run bdd:allure:generate` | `npm run bdd:allure:open` |
 | Extent-style report | `reports/extent/index.html` | [`ExtentReporter`](../src/reporting/ExtentReporter.ts) | a browser (one file, screenshots inside) |
 | run summary | `reports/run-summary.html`, `run-summary.json` | [`SummaryReporter`](../src/reporting/SummaryReporter.ts) | a browser; the JSON for scripts |
-| test execution summary | `reports/test-execution-summary.json` | `SummaryReporter` | `{ total, passed, failed, testResults: [{ testId, duration, status }] }`, as agentic-qa-java's JsonReporter; plus `jfrog_report_url` and `allure_report_url` when published |
+| test execution summary | `reports/test-execution-summary.json` | `SummaryReporter` | `{ total, passed, failed, testResults: [{ testId, duration, status }] }`; plus `jfrog_report_url` and `allure_report_url` when published |
 | failed scenarios | `reports/failed-scenarios.txt` | `SummaryReporter` | one `feature-file:line title` per line |
 | healing report | `reports/healing/healing-report.html`, `.json`, `heals.jsonl` | [`HealingReporter`](../src/reporting/HealingReporter.ts), `Healer` | what to change in which locator file; every heal; baseline changes ([healing.md](healing.md)) |
 | `[REPORT]` line | console, at the end | `SummaryReporter` | totals and where the reports are |
@@ -67,9 +66,8 @@ sequenceDiagram
 
 ## The Extent-style report
 
-agentic-qa-java writes an Extent Spark report (`target/reports/extent/index.html`) with the ExtentReports adapter.
-ExtentReports is a Java / .NET library with no maintained Node.js version, so
-[`ExtentReporter`](../src/reporting/ExtentReporter.ts) writes the same kind of page from Playwright's results:
+ExtentReports has no maintained Node.js version, so [`ExtentReporter`](../src/reporting/ExtentReporter.ts) writes an
+Extent Spark style page from Playwright's results:
 a Dashboard, the Tests, Tags (Extent's categories) and Environment (its system info). Each scenario shows:
 
 | Part | Shown as |
@@ -83,8 +81,7 @@ a Dashboard, the Tests, Tags (Extent's categories) and Environment (its system i
 | the failure screenshot | a camera icon under Screenshots |
 | the scenario's log | the log lines |
 
-**Screenshots are embedded** in `index.html` (base64), the same as Java's `extent.reporter.spark.base64imagesrc=true`,
-so the report is one file to publish, mail or archive. Step screenshots are JPEGs, a fraction of a PNG's size, and a
+**Screenshots are embedded** in `index.html` (base64), so the report is one file to publish, mail or archive. Step screenshots are JPEGs, a fraction of a PNG's size, and a
 screen that does not change between steps is embedded once. While the run goes they are written to
 `reports/extent/screenshots/`, so the reporter never holds them in memory; the folder is removed when they are
 embedded. `run-summary.html` embeds its failure screenshots while they total at most `REPORT_EMBED_SCREENSHOTS_MB`
@@ -94,7 +91,7 @@ Change its title in `playwright.config.ts`.
 
 ## Logs
 
-Classes and steps log with [`Logger`](../src/core/log.ts), the same as agentic-qa-java's SLF4J (`@Slf4j`). All the
+Classes and steps log with [`Logger`](../src/core/log.ts). All the
 details (levels, placeholders, names, settings, examples) are in [logging.md](logging.md); in short:
 
 ```ts
@@ -107,9 +104,8 @@ log.error('Could not delete item {}', id, error);   // an Error last: its stack 
 log.debug('Response body: {}', body);                   // only with LOG_LEVEL=debug
 ```
 
-`Logger.of(__filename)` is the line Lombok's `@Slf4j` writes for you in Java: one line per file, named after the
-file, so the name is never mistyped and follows a rename. TypeScript has no annotation that adds a variable, so this
-line stays. A name of your own still works: `Logger.of('Scenario')`.
+`Logger.of(__filename)`: one line per file, named after the file, so the name is never mistyped and follows a
+rename. A name of your own still works: `Logger.of('Scenario')`.
 
 A line: `17:32:42.287 [worker-3] INFO  ApiLog - POST http://127.0.0.1:8000/items -> 201`. The worker tells
 parallel scenarios apart. Every line goes to `reports/logs/run.log`, to the report of the scenario that wrote it
@@ -138,8 +134,8 @@ Playwright's own `screenshot` option is `off` in the config: it only captures th
 
 API scenarios get no screenshots: the hook asks for `ui`, which stays empty without a page.
 
-**Request and response.** Each API call is two attachments in the step that made it, the same as agentic-qa-java's
-`AllureReportLogFilter` ("Request: ..." and "Response: ..."):
+**Request and response.** Each API call is two attachments in the step that made it ("Request: ..." and
+"Response: ..."):
 
 ```text
 POST https://be-module01.../items          200 OK
@@ -161,26 +157,6 @@ The trace is the most useful piece for a failed GUI scenario: every action with 
 the network calls, console messages and the source line. Open it from the HTML report, or with
 `npx playwright show-trace reports/test-results/<test>/trace.zip` (in `tests/module-tests/`).
 
-## Compared with the Java framework
-
-| Java | Here |
-|---|---|
-| `TestInitializeHooks` screenshot on failure | `windows` tear-down |
-| trace saved in `closeBrowser` if failed | `trace: 'retain-on-failure'` |
-| video `ui.video=failed` | `video: 'retain-on-failure'` |
-| heal events attached | `self-healing` attachments, run-summary tile and section, Extent chip, and `reports/healing/healing-report.html` ([healing.md](healing.md#where-heals-show-up)) |
-| `RunSummaryPlugin` → `run-summary.html` / `.json`, `[REPORT]` line | `SummaryReporter` → the same files and line |
-| `JsonReporter` → `test-execution-summary.json` | `SummaryReporter` → the same file and shape |
-| Allure (`allure-cucumber`) | Allure (`allure-playwright`) |
-| Extent Spark (`extentreports-cucumber7-adapter`) | `ExtentReporter`: an Extent-style page (ExtentReports has no Node.js version) |
-| `@Slf4j` + `log.info(...)`, `target/logs/run.log` | `const log = Logger.of(__filename)` + `log.info(...)`, `reports/logs/run.log` |
-| `AllureReportLogFilter`: "Request: ..." and "Response: ..." | `ApiLog`: `Request: ...` and `Response: ...` attachments in the step, in Allure and Extent |
-| `stepDataTable` in the Extent model | the step's `Data table` attachment, a table in Allure and Extent |
-| `TestRunner.afterSuite`: `ArtifactoryPublisher.publishArtifactoryReports()`, `AllurePublisher.publishAllureReports()` | `PublishReporter`, the last reporter: the same two functions in `src/reporting/publish/` |
-| Cucumber `html` / `json` plugins | not used (nothing reads them) |
-| `failed-scenarios.txt` | `reports/failed-scenarios.txt`; to run them again: `npx playwright test --last-failed` |
-| `job_summary.py` (GitHub summary) | not built |
-
 ## Allure
 
 `allure-playwright` is configured in [playwright.config.ts](../playwright.config.ts):
@@ -199,10 +175,8 @@ the network calls, console messages and the source line. Open it from the HTML r
 
 ## Publishing: Allure Docker Service and JFrog Artifactory
 
-At the end of a run, [`PublishReporter`](../src/reporting/PublishReporter.ts) does what agentic-qa-java's
-`TestRunner.afterSuite` does: `publishArtifactoryReports` zips the Extent report and uploads the zip to JFrog
-Artifactory, then
-`publishAllureReports` sends the Allure results to Allure Docker Service, which builds the report (and keeps the
+At the end of a run, [`PublishReporter`](../src/reporting/PublishReporter.ts) zips the Extent report and uploads
+the zip to JFrog Artifactory, then sends the Allure results to Allure Docker Service, which builds the report (and keeps the
 history of earlier runs). It is the last reporter in `playwright.config.ts`, because Playwright ends the reporters in
 their order: by then every report is written.
 
@@ -214,7 +188,7 @@ their order: by then every report is written.
 | settings | `ALLURE_SERVICE_URL`, `ALLURE_PROJECT_ID`; `ALLURE_USERNAME`, `ALLURE_PASSWORD` when security is on | `ARTIFACTORY_URL`, `ARTIFACTORY_REPO`, `ARTIFACTORY_PATH`; `ARTIFACTORY_TOKEN` (Bearer), or `ARTIFACTORY_USER` and `ARTIFACTORY_PASSWORD` |
 | gives | `allure_report_url` (the report, built by the service) | `jfrog_report_url` (the zip: download it and open `index.html`) |
 
-**When.** In a pipeline only, the same as Java's `Config.isRunningInPipeline`: when `CI` is set (and not `false`).
+**When.** In a pipeline only: when `CI` is set (and not `false`).
 `PUBLISH_REPORTS=true` publishes from your machine too; `PUBLISH_REPORTS=false` never publishes. A publisher whose
 URL is empty is skipped with a warning, so set only the one you use.
 

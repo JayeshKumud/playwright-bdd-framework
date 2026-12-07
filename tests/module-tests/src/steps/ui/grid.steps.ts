@@ -7,72 +7,47 @@ import { PageElements } from '../../ui/PageElements';
 import { WindowNavigator } from '../../pages/shared/WindowNavigator';
 import { expect, Then, When } from '../../fixtures/test';
 
-// Steps for the data grid (GridLibrary), the same as agentic-qa-java's GridSteps. They work on the grid of the page
-// the scenario is on (windows.current().grid()), so the same steps serve the home page, the Price Booking window, the
-// Customer window and the sample app's customers page. Columns are named by their header text; values as shown
-// (numbers by value: 70 is 70.00). A page whose table is not an AG Grid overrides grid() (CustomersPage), and lists
-// the columns that show names made unique per scenario ("Ada Lovelace" becomes "Ada Lovelace 3f9c2a1b") in its
-// uniqueColumns: a new kind of table needs no change here.
+// Steps for the current page's data grid (GridLibrary). Columns are named by header text; numbers compare by value
+// (70 is 70.00). A page whose table is not an AG Grid overrides grid(); its uniqueColumns get the scenario's suffix.
 //
 //   Then the grid is loaded
 //   Then the grid column "Name" contains "Ada Lovelace"
-//   Then the grid column "Name" does not contain "Nobody"
-//   Then the grid column "Name" shows
-//     | Ada Lovelace |
-//     | Alan Turing  |
 //   Then the grid columns are shown
-//     | Name   |
-//     | Email  |
-//   When I resize the grid column "Name" by 20 pixels      (checks the width went from w to w + 20; -20 narrows)
-//   Then the filter button of grid column "Name" is shown
-//   When I click the filter button of grid column "Name"   (checks it is shown first)
+//     | Name  |
+//     | Email |
+//   When I resize the grid column "Name" by 20 pixels
+//   When I click the filter button of grid column "Name"
 //
-// A row is found by one or more columns: the step ends in "matching" and the columns and values follow as a
-// two-column table (header | value). Every row that shows all of them is used: check, uncheck and the checks work
-// on each of those rows, a click clicks the first:
+// Rows are found by a | header | value | table after "matching"; every matching row is used, a click uses the first:
 //
 //   Then in the grid rows matching, "Status" is "inactive"
-//     | Name  | Alan Turing |
-//     | Email | alan@x.org  |
+//     | Name | Alan Turing |
 //   When I check the grid rows matching
-//   When I uncheck the grid rows matching
-//   When I check "Select" in the grid rows matching
-//   Then the grid rows matching are checked
-//   Then the grid rows matching are not checked
-//   When I click "Email" in the grid rows matching
-//   When I click the "button" in the grid rows matching
-//   When I click the "link" in column "Customer" of the grid rows matching
+//   When I click the "link" in column "Email" of the grid rows matching
 //
-// The element type is checkbox, radio, button, link, input, dropdown or image, or a CSS selector such as
-// "[data-testid='edit']".
+// Element types: checkbox, radio, button, link, input, dropdown, image, or a CSS selector.
 //
-// On a window with several grids, pick one first by a column only it has; every later grid step on that window
-// (these and the Price grid steps) then works on it, until another is picked. The same as agentic-qa-java:
+// On a window with several grids, pick one first:
 //
-//   When I use the grid with column "Booking"
+//   When I use the grid with column "Status"
+//   When I use the grid in "ordersGrid"
 //   When I use the only grid
-//
-// Grids that show the same columns are picked by the element they are in, a locator of the current page's locator
-// file (locators/price.json for the Price window), the same as Java's windows.current().gridIn(name):
-//
-//   When I use the grid in "bookingsGrid"
 
 const CHECKBOX = 'checkbox';
 
-// Picks the current window's grid with this column (an AG Grid), and waits until it has loaded, so a column no grid
-// or several grids have fails here. The choice belongs to the window; other windows keep theirs.
+// Picks the current window's grid by a column only it has, and waits for it to load.
 When('I use the grid with column {string}', async ({ windows }, column: string) => {
     useGrid(windows.current().window(), column);
     await windows.current().grid().waitUntilLoaded();
 });
 
-// Picks the current window's grid that is in an element of its page (a locator of the window's locator file), for
-// grids no column tells apart, and waits until it has loaded: an unknown name, an empty container or one with
-// several grids fails here, before the choice is kept.
+// Picks the current window's grid by its container, a locator property of the page, and waits for it to load.
 When('I use the grid in {string}', async ({ windows }, containerName: string) => {
     const current = windows.current();
-    await current.gridIn(containerName).waitUntilLoaded(); // fails before the choice is kept
-    useGridIn(current.window(), containerName, current.elements().selector(containerName));
+    const container = current.locatorNamed(containerName);
+    // fails before the choice is kept
+    await current.gridIn(container, containerName).waitUntilLoaded();
+    useGridIn(current.window(), containerName, container);
 });
 
 When('I use the only grid', async ({ windows }) => {
@@ -107,21 +82,19 @@ Then('the grid column {string} shows', async ({ windows, data }, header: string,
     }
 });
 
-// Every header of the table must be shown; it fails once, naming all the missing ones.
+// Every header must be shown; fails once, naming all missing ones.
 Then('the grid columns are shown', async ({ windows, data }, table: DataTable) => {
     const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
     await grid.verifyColumnsVisible(table.raw().map(([header]) => header));
 });
 
-// Drags the column's resize handle by that many pixels (negative: narrower) and checks the new width is the old one
-// plus that many. AG Grid only: a grid locator file without "headerResize" fails here.
+// Resizes a column by that many pixels (negative narrows) and checks the new width. AG Grid only.
 When('I resize the grid column {string} by {int} pixels', async ({ windows, data }, header: string, by: number) => {
     const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
     await grid.resizeColumn(header, by);
 });
 
-// The filter button in a column's header (headerFilterButton in locators/grid.ag-grid.json). AG Grid only, and only
-// on a column that has a filter: AG Grid draws no button for the others.
+// A column's header filter button. AG Grid only, on columns with a filter.
 Then('the filter button of grid column {string} is shown', async ({ windows, data }, header: string) => {
     const button = await filterButton(await currentGrid(windows, data), header);
     await expect(button, `the filter button of grid column "${header}" is shown`).toBeVisible();
@@ -213,13 +186,7 @@ When(
 /** The grid the steps work on, and how a value from the feature is shown in it. */
 type CurrentGrid = { grid: GridLibrary; shown: (header: string, value: string) => string };
 
-/**
- * The grid of the page the scenario is on, the same as agentic-qa-java's GridSteps (`windows.current().grid()`): its
- * page object's grid, so a grid picked with "I use the grid with column ..." / "I use the grid in ..." is used, and a
- * page whose table is not an AG Grid (CustomersPage) reads its own. In the page's `uniqueColumns`, a value from the
- * feature gets the scenario's unique suffix ("Ada Lovelace" -> "Ada Lovelace 3f9c2a1b"); other values are used as
- * written.
- */
+/** The current page's grid, and how a feature value is shown in it (with the unique suffix in `uniqueColumns`). */
 async function currentGrid(windows: WindowNavigator, data: ScenarioState): Promise<CurrentGrid> {
     const current = windows.current();
     const unique = new Set(current.uniqueColumns);
@@ -229,7 +196,7 @@ async function currentGrid(windows: WindowNavigator, data: ScenarioState): Promi
     };
 }
 
-/** Checks or unchecks the checkboxes of the matching rows (in a column, or anywhere in the row), and verifies them. */
+/** Checks or unchecks the matching rows' checkboxes, and verifies them. */
 async function setCheckboxes(current: CurrentGrid, table: DataTable, checked: boolean, header?: string): Promise<void> {
     const match = rowMatch(current, table);
     const grid = await current.grid.waitUntilLoaded();
@@ -244,7 +211,7 @@ async function setCheckboxes(current: CurrentGrid, table: DataTable, checked: bo
     }
 }
 
-/** Verifies that the checkboxes of the matching rows are checked, or not. */
+/** Verifies the matching rows' checkboxes are checked, or not. */
 async function expectCheckboxes(current: CurrentGrid, table: DataTable, checked: boolean): Promise<void> {
     const match = rowMatch(current, table);
     const grid = await current.grid.waitUntilLoaded();
@@ -258,11 +225,7 @@ async function expectCheckboxes(current: CurrentGrid, table: DataTable, checked:
     }
 }
 
-/**
- * The filter button in a column's header cell, inside the current grid (grid.root(), so never another grid's). The
- * selectors come from locators/grid.ag-grid.json: headerCell and headerFilterButton. The header is scrolled into view
- * (AG Grid draws only the columns near the visible area) and hovered (some themes show the button only then).
- */
+/** A column's header filter button in the current grid, scrolled into view and hovered. */
 async function filterButton(current: CurrentGrid, header: string): Promise<Locator> {
     const grid = await current.grid.waitUntilLoaded();
     const agGrid = new PageElements(grid.root().page(), AG_GRID_LOCATORS, { heal: false, name: 'grid' });

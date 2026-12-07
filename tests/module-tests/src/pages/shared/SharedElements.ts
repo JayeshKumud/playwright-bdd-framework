@@ -1,130 +1,104 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { env } from '../../config/env';
-import { PageElements } from '../../ui/PageElements';
+import { healingPage, plainPage } from '../../healing/HealingPage';
+
+/** Anything that shows a window is still loading. Add the app's own loader here. */
+const LOADING_INDICATORS =
+    "[aria-busy='true'], mat-spinner, mat-progress-spinner, mat-progress-bar, .spinner, .loading, .loader, " +
+    '.k-loading-mask, .ngx-spinner-overlay, .blockUI';
 
 /**
- * Elements and actions that are the same on every window, from locators/common.json: the same as agentic-qa-java's
- * SharedElements and the shared actions of PageComponents (here PageComponent).
+ * Elements and actions every window has. Locators heal themselves (docs/healing.md).
  *
  * @example
- * await windows.current().shared().selectDropdownOption('Price Booking');
+ * await windows.current().shared().selectDropdownOption('Unique Window');
  */
 export class SharedElements {
-    /** The locator file: src/pages/locators/common.json. */
-    static readonly LOCATORS = 'common';
-
-    private readonly el: PageElements;
+    /** The window; its locators heal. */
+    readonly page: Page;
+    /** The window; its locators never heal. */
+    readonly plainPage: Page;
 
     /**
      * @param page - the window to search
      */
-    constructor(readonly page: Page) {
-        this.el = new PageElements(page, SharedElements.LOCATORS);
+    constructor(page: Page) {
+        this.plainPage = plainPage(page);
+        this.page = healingPage(page, 'SharedElements');
     }
 
-    /**
-     * The help button, on every window.
-     *
-     * @returns its locator
-     */
+    /** The help button. */
     helpButton(): Locator {
-        return this.el.get('helpButton');
+        return this.page.getByRole('button', { name: 'Help', exact: true });
     }
 
-    /**
-     * The keyboard shortcuts button, on every window.
-     *
-     * @returns its locator
-     */
+    /** The keyboard shortcuts button. */
     keyboardShortcutsButton(): Locator {
-        return this.el.get('keyboardShortcutsButton');
+        return this.page.getByRole('button', { name: 'Keyboard shortcuts', exact: true });
     }
 
     /**
      * A button by the text it shows.
      *
-     * @param text - the button's text, like `Log Out`, or the selected role on the home page
-     * @returns its locator
+     * @param text - like `Log Out`, or a role's name
      */
     textButton(text: string): Locator {
-        return this.el.get('textButton', { TEXT: text });
+        return this.page.getByRole('button', { name: text, exact: true });
     }
 
     /**
      * The input of a filter dropdown.
      *
-     * @param label - the filter's label
-     * @returns its locator
+     * @param label - the dropdown's label, exactly as shown
      */
     filterDropdownInput(label: string): Locator {
-        return this.el.get('filterDropdownInput', { LABEL: label });
+        return this.page
+            .locator('.dropdownV2-container', { has: this.page.getByText(label, { exact: true }) })
+            .getByTestId('dropdown-v2-input');
     }
 
-    /**
-     * The loading indicators the window shows now: spinners, progress bars, masks, anything marked busy
-     * (`loadingIndicators` in locators/common.json). Hidden ones are left out.
-     *
-     * @returns the visible ones; a locator matching nothing once the window has finished loading
-     */
+    /** The visible loading indicators; never healed. */
     loadingIndicators(): Locator {
-        return this.el.get('loadingIndicators').filter({ visible: true });
+        return this.plainPage.locator(LOADING_INDICATORS).filter({ visible: true });
     }
 
     /**
-     * Waits until the window has finished loading, whichever way it was opened (a new window, a page replaced in the
-     * same window, a screen changed inside the app): its scripts and styles have loaded, it shows something (not a
-     * blank page), and no loading indicator is visible. Each wait lasts up to GUI_OPEN_TIMEOUT_MS and passes at once
-     * on a window that is ready, so it adds no time to a fast page.
+     * Waits until the window has loaded, shows something, and no loading indicator is visible. Call it at the end of
+     * a page's verifyDisplayed.
      *
-     * Call it at the end of a page's verifyDisplayed, after the checks of the page's own title and elements: before a
-     * click has started to load the next screen no indicator is visible either, so only the page's own element shows
-     * that the new screen is there. WindowNavigator.open calls it on every window it opens.
-     *
-     * @param timeout - how long each wait may last, in ms; GUI_OPEN_TIMEOUT_MS by default
-     * @throws Error if the window stays blank, or an indicator is still visible, after `timeout`
-     *
-     * @example
-     * await expect(this.page).toHaveTitle(PricePage.TITLE);
-     * await expect(this.el.get('searchDataButton')).toBeVisible();
-     * await this.shared().waitUntilReady();
+     * @param timeout - per wait, in ms (GUI_OPEN_TIMEOUT_MS)
+     * @throws Error if the window stays blank or keeps loading
      */
     async waitUntilReady(timeout = env.guiOpenTimeoutMs): Promise<void> {
-        await this.page.waitForLoadState('load', { timeout });
+        await this.plainPage.waitForLoadState('load', { timeout });
         await expect(
-            this.page.locator('body *').filter({ visible: true }).first(),
-            `the window "${this.page.url()}" shows something`,
+            this.plainPage.locator('body *').filter({ visible: true }).first(),
+            `the window "${this.plainPage.url()}" shows something`,
         ).toBeVisible({ timeout });
-        await expect(this.loadingIndicators(), `the window "${this.page.url()}" has finished loading`).toHaveCount(0, {
-            timeout,
-        });
+        await expect(this.loadingIndicators(), `the window "${this.plainPage.url()}" has finished loading`).toHaveCount(
+            0,
+            { timeout },
+        );
     }
 
-    /**
-     * The window's dropdown button. Every window has one, found by its data-testid, whatever its text.
-     *
-     * @returns its locator
-     */
+    /** The window's dropdown button (its test id starts with "dropdown-menu"). */
     dropdownButton(): Locator {
-        return this.el.get('dropdownButton');
+        return this.page.locator("button[data-testid^='dropdown-menu']");
     }
 
     /**
      * An option of the open dropdown.
      *
-     * @param option - the option's text, exactly as shown
-     * @returns its locator
+     * @param option - its text, exactly as shown
      */
     dropdownOption(option: string): Locator {
-        return this.el.get('dropdownOption', { OPTION: option });
+        return this.page.getByRole('list', { name: 'Dropdown Menu' }).getByText(option, { exact: true });
     }
 
     /**
-     * Opens this window's dropdown and picks one of its options. The click on the option waits up to 5 s for the
-     * list; if the list closed again before the option was clicked, the button is clicked once more and the option
-     * again.
+     * Opens the dropdown and clicks an option; tries once more if the list closed first.
      *
-     * @param option - the option's text, exactly as shown, for example Window.PRICE_BOOKING.text
-     * @throws Error if the option can't be clicked on the second try either
+     * @param option - its text, exactly as shown
      */
     async selectDropdownOption(option: string): Promise<void> {
         try {

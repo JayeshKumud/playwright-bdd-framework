@@ -7,10 +7,7 @@ import { expect, test } from '@playwright/test';
 import { publishAllureReports } from './AllurePublisher';
 import { publishArtifactoryReports } from './ArtifactoryPublisher';
 
-/**
- * The publishers against a local fake of Allure Docker Service and of Artifactory: what they call, in which order,
- * with which headers and bodies.
- */
+/** The publishers against local fakes of Allure Docker Service and Artifactory. */
 
 type Seen = { method: string; url: string; headers: http.IncomingHttpHeaders; body: string };
 

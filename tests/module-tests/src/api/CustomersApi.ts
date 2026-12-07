@@ -3,13 +3,8 @@ import { ApiLog } from './ApiLog';
 import { Customer, CustomerInput } from './model/Customer';
 
 /**
- * The customers API. It uses the scenario's browser context's request object (`context.request`), so API calls
- * share cookies and session with the GUI steps of the same scenario: log in through the GUI, call the API as that
- * user, or the other way round.
- *
- * Methods ending in `Response` return the raw response for steps that check status codes; the others check the
- * status and return the typed body. Every customer created through {@link create} (or passed to {@link track}) is
- * deleted after the scenario by the `customersApi` fixture, while the browser context is still open.
+ * The sample app's typed API client, on the scenario's browser context. `...Response` methods return the raw
+ * response; the others check the status. Created entries are deleted after the scenario.
  */
 export class CustomersApi {
     static readonly PATH = '/customers';
@@ -54,7 +49,7 @@ export class CustomersApi {
         return this.ok(await this.updateResponse(id, input), 200);
     }
 
-    /** PUT /customers/{id}, whatever the status. */
+    /** PUT by id, whatever the status. */
     async updateResponse(id: number, input: CustomerInput): Promise<APIResponse> {
         const path = `${CustomersApi.PATH}/${id}`;
         return this.log.call('PUT', path, { body: input }, () => this.request.put(path, { data: input }));
@@ -65,18 +60,18 @@ export class CustomersApi {
         return this.log.call('DELETE', path, {}, () => this.request.delete(path));
     }
 
-    /** Deletes a customer; a customer that is already gone (404) is fine, for clean-up. */
+    /** Deletes an entry; 404 is fine. */
     async deleteIfExists(id: number): Promise<void> {
         const response = await this.deleteResponse(id);
         expect([204, 404], `DELETE ${CustomersApi.PATH}/${id} status`).toContain(response.status());
     }
 
-    /** Deletes the customer after the scenario, for customers created another way (GUI form, a message ...). */
+    /** Deletes an entry created another way after the scenario. */
     track(id: number): void {
         this.tracked.add(id);
     }
 
-    /** Deletes every tracked customer, newest first; returns the failures. Called by the fixture after the scenario. */
+    /** Deletes every tracked entry, newest first; returns the failures. */
     async deleteTracked(): Promise<string[]> {
         const failures: string[] = [];
         for (const id of [...this.tracked].reverse()) {
@@ -90,7 +85,7 @@ export class CustomersApi {
         return failures;
     }
 
-    /** The customers whose name is exactly `name`. */
+    /** The entries named exactly `name`. */
     async findByName(name: string): Promise<Customer[]> {
         return (await this.list()).filter((c) => c.name === name);
     }

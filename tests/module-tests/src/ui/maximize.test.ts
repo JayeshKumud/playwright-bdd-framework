@@ -1,14 +1,10 @@
 import { expect, Page, test } from '@playwright/test';
 import { maximizeWindows } from './maximize';
 
-/**
- * maximizeWindows on a real browser: every window of the context fills the screen, also a popup the app opened with
- * a size of its own (Chromium would keep that size). Headless Chromium has a screen too (800 x 600), so this runs
- * without showing a window. No viewport, as with MAXIMIZE=true: pages use the real window size.
- */
+/** maximizeWindows fills the screen with every window, popups sized by the app included. Runs headless. */
 test.use({ viewport: null });
 
-/** @returns the window's outer size and the screen's available size */
+/** The window's outer size and the screen's available size. */
 const sizes = (page: Page) =>
     page.evaluate(() => ({
         window: [window.outerWidth, window.outerHeight],

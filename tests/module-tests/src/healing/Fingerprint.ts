@@ -1,9 +1,6 @@
-/**
- * What an element looked like the last time its selector worked, the same as agentic-qa-java's Fingerprint. Healing
- * compares the elements of the page against it. Empty values are left out, and the scorer ignores what is missing.
- */
+/** What an element looked like when its locator last worked. Empty values are left out. */
 export interface Fingerprint {
-    /** Lowercase tag name, for example "input". */
+    /** Lowercase tag name. */
     tag?: string;
     /** The id attribute. */
     id?: string;
@@ -15,20 +12,30 @@ export interface Fingerprint {
     placeholder?: string;
     /** The aria-label attribute. */
     ariaLabel?: string;
-    /** Visible text, whitespace collapsed and cut to 80 characters; never set for input, textarea and select. */
+    /** Visible text, up to 80 characters; not for form fields. */
     text?: string;
     /** CSS classes. */
     classes?: string[];
+    /** An explicit role attribute. */
+    role?: string;
+    /** The text of its labels (getByLabel). */
+    label?: string;
+    /** The alt attribute (getByAltText). */
+    alt?: string;
+    /** The title attribute (getByTitle). */
+    title?: string;
+    /** The data-testid attribute (getByTestId). */
+    testId?: string;
 }
 
-/**
- * Browser code that turns an element into a {@link Fingerprint}. Kept as source text, like Java's CAPTURE_JS, so
- * the stored and the live fingerprints are always computed by exactly the same code (see CANDIDATES_SOURCE).
- */
+/** Browser code: an element's {@link Fingerprint}. Shared with CANDIDATES_SOURCE so both compute it the same way. */
 export const CAPTURE_SOURCE = `el => {
   const attr = n => { const v = el.getAttribute(n); return v && v.trim() ? v.trim() : null; };
   const formField = ['input', 'textarea', 'select'].includes(el.tagName.toLowerCase());
   const text = formField ? '' : (el.innerText || '').trim().replace(/\\s+/g, ' ').slice(0, 80);
+  const textOf = e => (e.innerText || e.textContent || '').trim().replace(/\\s+/g, ' ');
+  const labelledBy = (attr('aria-labelledby') || '').split(/\\s+/).map(id => id && document.getElementById(id)).filter(Boolean);
+  const label = [...(el.labels || []), ...labelledBy].map(textOf).filter(Boolean).join(' ').slice(0, 80);
   return {
     tag: el.tagName.toLowerCase(),
     id: el.id || null,
@@ -37,18 +44,19 @@ export const CAPTURE_SOURCE = `el => {
     placeholder: attr('placeholder'),
     ariaLabel: attr('aria-label'),
     text: text || null,
-    classes: [...el.classList]
+    classes: [...el.classList],
+    role: attr('role'),
+    label: label || null,
+    alt: attr('alt'),
+    title: attr('title'),
+    testId: attr('data-testid')
   };
 }`;
 
-/** The most elements one scan looks at, so a huge page cannot stall a step. */
+/** The most elements one scan looks at. */
 export const MAX_CANDIDATES = 3000;
 
-/**
- * Browser code that lists every element of the page with its fingerprint and a selector that finds exactly that
- * element: `#id` if the id is unique, else `tag[name="..."]` if unique, else a `tag:nth-of-type(n) > ...` path up
- * to the nearest ancestor with a unique id.
- */
+/** Browser code: every element with its fingerprint and a unique selector (`#id`, `tag[name]`, or a path). */
 export const CANDIDATES_SOURCE = `() => {
   const capture = ${CAPTURE_SOURCE};
   const unique = sel => { try { return document.querySelectorAll(sel).length === 1; } catch (e) { return false; } };
@@ -72,19 +80,70 @@ export const CANDIDATES_SOURCE = `() => {
     .map(el => ({ fingerprint: capture(el), selector: selectorFor(el) }));
 }`;
 
-/** The browser functions, built once from their source (Playwright sends a function's source to the browser). */
+/**
+ * Browser code: Playwright locators for an element, best first, as `[method, ...arguments]`. They are guesses; the
+ * healer keeps the first that finds exactly this element.
+ */
+export const LOCATOR_HINTS_SOURCE = `el => {
+  const attr = n => { const v = el.getAttribute(n); return v && v.trim() ? v.trim() : null; };
+  const clean = s => (s || '').trim().replace(/\\s+/g, ' ');
+  const tag = el.tagName.toLowerCase();
+  const type = (attr('type') || '').toLowerCase();
+  const implied = () => {
+    if (tag === 'button') return 'button';
+    if (tag === 'a' && el.hasAttribute('href')) return 'link';
+    if (tag === 'input') {
+      if (['button', 'submit', 'reset', 'image'].includes(type)) return 'button';
+      if (type === 'checkbox' || type === 'radio') return type;
+      if (type === 'search') return 'searchbox';
+      if (type === 'number') return 'spinbutton';
+      if (type === 'range') return 'slider';
+      if (['', 'text', 'email', 'tel', 'url', 'password'].includes(type)) return type === 'password' ? null : 'textbox';
+      return null;
+    }
+    if (tag === 'textarea') return 'textbox';
+    if (tag === 'select') return el.multiple || el.size > 1 ? 'listbox' : 'combobox';
+    if (/^h[1-6]$/.test(tag)) return 'heading';
+    if (tag === 'img' && attr('alt')) return 'img';
+    return { option: 'option', li: 'listitem', tr: 'row', td: 'cell', th: 'columnheader', table: 'table', dialog: 'dialog', nav: 'navigation' }[tag] || null;
+  };
+  const role = (attr('role') || '').split(/\\s+/)[0] || implied();
+  const labelledBy = (attr('aria-labelledby') || '').split(/\\s+/).map(id => id && document.getElementById(id)).filter(Boolean);
+  const labels = [...(el.labels || []), ...labelledBy].map(e => clean(e.innerText || e.textContent)).filter(Boolean);
+  const fromContent = ['button', 'link', 'heading', 'cell', 'columnheader', 'option', 'menuitem', 'tab', 'checkbox', 'radio', 'row'];
+  const name = attr('aria-label') || labels.join(' ') || (tag === 'img' ? attr('alt') : null)
+    || (fromContent.includes(role) ? clean(el.innerText).slice(0, 80) : null) || attr('title');
+  const text = ['input', 'textarea', 'select'].includes(tag) ? '' : clean(el.innerText);
+  const hints = [];
+  if (attr('data-testid')) hints.push(['getByTestId', attr('data-testid')]);
+  if (role && name) hints.push(['getByRole', role, { name, exact: true }]);
+  if (labels.length) hints.push(['getByLabel', labels[0], { exact: true }]);
+  if (attr('placeholder')) hints.push(['getByPlaceholder', attr('placeholder'), { exact: true }]);
+  if (attr('alt')) hints.push(['getByAltText', attr('alt'), { exact: true }]);
+  if (attr('title')) hints.push(['getByTitle', attr('title'), { exact: true }]);
+  if (text && text.length <= 80) hints.push(['getByText', text, { exact: true }]);
+  return hints;
+}`;
+
+/** The browser functions, built from their source. */
 export const capture = new Function(`return ${CAPTURE_SOURCE}`)() as (el: Element) => Record<string, unknown>;
 export const candidates = new Function(`return ${CANDIDATES_SOURCE}`)() as () => {
     fingerprint: Record<string, unknown>;
     selector: string;
 }[];
+export const locatorHints = new Function(`return ${LOCATOR_HINTS_SOURCE}`)() as (
+    el: Element,
+) => [string, ...unknown[]][];
 
 const FIELDS = ['tag', 'id', 'name', 'type', 'placeholder', 'ariaLabel', 'text'] as const;
 
+/** Fields for getBy* locators; stored after the classes. */
+const EXTRA_FIELDS = ['role', 'label', 'alt', 'title', 'testId'] as const;
+
 /**
- * A fingerprint without empty values, its fields in a fixed order, so two equal fingerprints have the same JSON.
+ * A fingerprint without empty values, in a fixed field order.
  *
- * @param raw what the browser code returned, or a fingerprint read from the baseline file
+ * @param raw - from the browser or the baseline file
  */
 export function normalize(raw: Record<string, unknown> | Fingerprint): Fingerprint {
     const source = raw as Record<string, unknown>;
@@ -97,10 +156,14 @@ export function normalize(raw: Record<string, unknown> | Fingerprint): Fingerpri
         ? source.classes.filter((c): c is string => typeof c === 'string' && !!c)
         : [];
     if (classes.length) out.classes = classes;
+    for (const field of EXTRA_FIELDS) {
+        const value = source[field];
+        if (typeof value === 'string' && value.trim()) out[field] = value;
+    }
     return out;
 }
 
-/** True if both describe the element the same way. */
+/** Whether both fingerprints are equal. */
 export function sameFingerprint(a: Fingerprint | undefined, b: Fingerprint | undefined): boolean {
     return !!a && !!b && JSON.stringify(normalize(a)) === JSON.stringify(normalize(b));
 }

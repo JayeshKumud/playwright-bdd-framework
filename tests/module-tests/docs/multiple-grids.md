@@ -7,7 +7,7 @@ mixed in. Which grid a step or a call uses is decided in one of three ways.
 |---|---|---|---|
 | [1. Switch window, use the current grid](#1-switch-window-use-the-current-grid) | the scenario moves between windows, each with a grid | `When I switch to the "Price Item" window`, then any grid step | `windows.switchToWindow(Window.PRICE_ITEM)`, then `windows.current().grid()` |
 | [2. A window's grid, without switching](#2-a-windows-grid-without-switching) | you know which window's grid you need | (no step: code only) | `pages.price().grid()`, `pages.home().grid()` |
-| [3. One of several grids on one window](#3-one-of-several-grids-on-one-window) | one window shows two grids or more | `When I use the grid with column "Item"` / `When I use the grid in "itemsGrid"` | `price.grid('Item')`, `price.gridIn('itemsGrid')` |
+| [3. One of several grids on one window](#3-one-of-several-grids-on-one-window) | one window shows two grids or more | `When I use the grid with column "Item"` / `When I use the grid in "itemsGrid"` | `price.grid('Item')`, `price.gridIn(price.itemsGrid)` |
 
 They combine: way 1 or 2 says **which window**, way 3 says **which grid in it**.
 
@@ -84,7 +84,7 @@ current. Mixing the two ways is fine; just know that `pages.price()` always mean
 
 The rest of this page. In short: on a window with two grids, pick one by a column only it has
 (`I use the grid with column "Item"`, `price.grid('Item')`) or by the element it is in
-(`I use the grid in "itemsGrid"`, `price.gridIn('itemsGrid')`). The choice belongs to that window: other
+(`I use the grid in "itemsGrid"`, `price.gridIn(price.itemsGrid)`). The choice belongs to that window: other
 windows keep theirs, so after switching back (way 1) the window's grid is still the one picked there.
 
 ---
@@ -92,7 +92,7 @@ windows keep theirs, so after switching back (way 1) the window's grid is still 
 Some windows of the real application show two AG Grids at once, both visible and side by side or one above the
 other. The grid steps and [`GridLibrary`](../src/ui/GridLibrary.ts) work on **one grid at a time**, and on such
 a window you say which one: by a column that only that grid has, or, when the grids show the same columns, by the
-element the grid is in. The same as agentic-qa-java (its `docs/multiple-grids.md`).
+element the grid is in.
 
 ```gherkin
 When I open the Price Item window
@@ -127,7 +127,7 @@ picked grid.
 | Step | Does |
 |---|---|
 | `When I use the grid with column "Item"` | picks the current window's AG Grid that has a column with that header, and waits until it has loaded |
-| `When I use the grid in "itemsGrid"` | picks the grid in an element of the window: `itemsGrid` is a locator in the current window's locator file ([below](#grids-with-the-same-columns-pick-by-container)); waits until it has loaded |
+| `When I use the grid in "itemsGrid"` | picks the grid in an element of the window: `itemsGrid` is a locator property of the current window's page object ([below](#grids-with-the-same-columns-pick-by-container)); waits until it has loaded |
 | `When I use the only grid` | goes back to the window's single grid (clears a column or a container choice) |
 
 All are in [`grid.steps.ts`](../src/steps/ui/grid.steps.ts). After `I use the grid with column` or `I use the grid in`, every
@@ -180,7 +180,7 @@ Pick a column that **only that grid** has, and write its header exactly as shown
 const price = pages.price();
 const grid = price.grid();                                // the only grid, or the one picked for the window
 const items = price.grid('Item');                   // the grid with an Item column, whatever was picked
-const inPanel = price.gridIn('itemsGrid');             // the grid in the itemsGrid element of price.json
+const inPanel = price.gridIn(price.page.locator('#items'));   // the grid in the #items element
 new GridLibrary(page, undefined, 'Item');              // the same, without a page object (AG Grid locators)
 new GridLibrary(page, undefined, { container: page.locator('#items'), name: '#items' }); // a container
 new GridLibrary(page, 'grid.items-table', 'Name');   // another locator file, picked by a column
@@ -197,7 +197,7 @@ for (const box of await (await items.elements({ Item: 'Item A' }, 'checkbox')).a
 await (await items.cellIn(rows, 'Price')).locator('span.something').count();
 ```
 
-`grid('Item')` always gives the grid with that column, `gridIn('itemsGrid')` the grid in that element;
+`grid('Item')` always gives the grid with that column, `gridIn(price.itemsGrid)` the grid in that element;
 `grid()` follows the choice of the window. A step of
 your own that uses `price.grid()` therefore follows `I use the grid with column` without any extra code:
 
@@ -231,23 +231,23 @@ import { chosenGridColumn, chosenGridContainer, useGrid, useGridIn } from '../..
 
 const window = windows.current().window();
 useGrid(window, 'Item');               // like I use the grid with column "Item"
-useGridIn(window, 'itemsGrid', '#items'); // like I use the grid in "itemsGrid" (name, selector)
+useGridIn(window, 'itemsGrid', price.itemsGrid); // like I use the grid in "itemsGrid" (name, locator)
 useGrid(window, undefined);               // like I use the only grid (clears both kinds)
 chosenGridColumn(window);                 // the column picked for a window, or undefined
 chosenGridContainer(window);              // the container name picked for a window, or undefined
 ```
 
-Prefer `price.grid('Item')` or `price.gridIn('itemsGrid')` in code: it says which grid it uses where it is
-used.
+Prefer `price.grid('Item')` or `price.gridIn(...)` in code: it says which grid it uses where it is used.
 
 ## Grids with the same columns: pick by container
 
 When both grids show exactly the same columns, no column tells them apart. Pick the grid by the element it is in
-instead. Add that element to the window's locator file (for the Price window,
-[`locators/price.json`](../src/pages/locators/price.json)):
+instead. In code, pass that element's locator to `gridIn`. The step "I use the grid in ..." takes the name of a
+locator property, so for a feature add the element to the current page object:
 
-```json
-"itemsGrid": { "selector": "#items", "description": "the panel around the Items grid" }
+```ts
+// PricePage
+readonly itemsGrid = this.page.locator('#items'); // the panel around the Items grid
 ```
 
 Then pick it:
@@ -258,18 +258,18 @@ Then the Price grid is loaded
 ```
 
 ```ts
-const items = await price.gridIn('itemsGrid').waitUntilLoaded();
+const items = await price.gridIn(price.itemsGrid, 'items grid').waitUntilLoaded();
 ```
 
 The locator can point at the element **around** the grid (a panel, a tab, a `div` with an id: `#items`) or at
 the **grid element itself** (`#items .ag-root-wrapper`); either way the grid is the one in it.
 
-The locator is looked up in the locator file of the current page, `windows.current().gridIn(name)`, the same as
-agentic-qa-java: in the Price window that is `price.json`, in the Unique window `unique.json`.
+The step looks the name up on the current page object, `windows.current().locatorNamed(name)`: it must be a
+locator property (`readonly itemsGrid = this.page.locator(...)`), not a method.
 
 | Message | Means | Fix |
 |---|---|---|
-| `"itemGrid" is not in the locators/price.json; add it there` | the name is not in the window's locator file | check the spelling, or add the locator |
+| `PricePage has no locator "itemGrid": add ... or use one of: ...` | the page object has no locator property with that name | check the spelling against the list, or add the property |
 | `the grid in "itemsGrid" is shown` (expect timeout) | the element has no grid in it (yet), or the locator finds nothing | check the selector; open the tab or panel that shows the grid first |
 | `2 grids in "itemsGrid" on <url>: make its locator match the element around one grid only` | the element holds both grids, or the locator finds several elements | make the selector narrower |
 
@@ -305,7 +305,7 @@ finds nothing:
 
 There is no unit-test suite in this project (every test is a Cucumber feature). The behaviour was checked with a
 temporary Playwright spec on a page with two visible AG-Grid-like grids that both have a row 0 (`page.setContent`,
-no application needed), the same cases as agentic-qa-java's `GridLibraryTwoGridsTest`:
+no application needed):
 
 - `grid()` fails clearly when the page has two grids;
 - each grid is found by its own column and returns only its own values;
@@ -314,8 +314,7 @@ no application needed), the same cases as agentic-qa-java's `GridLibraryTwoGrids
 - a page object's `grid()` follows the grid picked for its window, and "only grid" again fails clearly;
 - the plain items table still works with its relative selectors.
 
-Picking by container and matching by shown text were checked the same way (6 passed, spec removed), the same cases
-as agentic-qa-java's `GridLibraryContainerTest` and `GridLibraryShownTextTest`:
+Picking by container and matching by shown text were checked the same way (6 passed, spec removed):
 
 - two grids with the **same** columns, each found by its container, whether the locator is the element around it
   or the grid element itself;

@@ -8,19 +8,12 @@ import { Window } from '../Window';
 import { GenericPage } from './GenericPage';
 import { UiState, WindowNavigator } from './WindowNavigator';
 
-/**
- * WindowNavigator on real pages (page.setContent), without the application: whichever way the next page opens,
- * open() returns it only once it has finished loading (SharedElements.waitUntilReady), and current() is the page
- * object of the window the scenario is on.
- */
+/** WindowNavigator on real pages: open() waits for the window to load, and current() follows it. */
 
-/** @returns a WindowNavigator for a scenario whose first window is `page` */
+/** A WindowNavigator whose first window is `page`. */
 const navigatorOn = (page: Page) => new WindowNavigator(page, new Pages(page), new UiState());
 
-/**
- * Script that fills `doc` and shows a spinner in it that it removes after 500 ms, as an app does while it loads its
- * data.
- */
+/** Script that fills `doc` and shows a spinner for 500 ms. */
 const LOAD = (doc: string, html = '<h1>Next</h1>') =>
     `${doc}.body.innerHTML = '${html}<div class="spinner" style="width: 20px; height: 20px"></div>';` +
     `setTimeout(() => ${doc}.querySelector('.spinner').remove(), 500);`;
@@ -49,10 +42,7 @@ test.describe('WindowNavigator.open waits until the next page has loaded', () =>
     });
 });
 
-/**
- * The home page with the app's dropdown (locators/common.json): its "Price Booking" option opens the Price window,
- * with its Search Data button (locators/price.json), which loads for 500 ms.
- */
+/** The home page with the app's dropdown, whose option opens the Price window. */
 const SEARCH_DATA = `<button type="button" data-testid="search"><div>Search Data</div></button>`;
 const HOME_WITH_DROPDOWN =
     `<title>${HomePage.TITLE}</title><h1>Home</h1>` +
@@ -106,10 +96,7 @@ test.describe('WindowNavigator.makeCurrent', () => {
     });
 });
 
-/**
- * The Price window as a page opened by its URL would show it: its title, its Search Data button, and its dropdown,
- * whose "Customer Window" option opens the Customer window.
- */
+/** The Price window as opened by its URL, with a dropdown that opens another window. */
 const PRICE_BY_URL =
     `<title>${PricePage.TITLE}</title>${SEARCH_DATA}` +
     `<button data-testid="dropdown-menu-price" onclick="document.getElementById('menu').hidden = false">Price Booking</button>` +

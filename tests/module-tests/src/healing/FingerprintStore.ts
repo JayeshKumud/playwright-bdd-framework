@@ -3,7 +3,7 @@ import * as path from 'path';
 import { env } from '../config/env';
 import { Fingerprint, normalize, sameFingerprint } from './Fingerprint';
 
-/** A fingerprint captured during this run, with when, so the newest one wins when the workers' files are merged. */
+/** A fingerprint captured in this run; the newest wins on merge. */
 export interface Capture {
     fingerprint: Fingerprint;
     at: string;
@@ -11,26 +11,17 @@ export interface Capture {
     url: string;
 }
 
-/** What merging a run's captures changed in the baseline. */
+/** What a merge changed in the baseline. */
 export interface BaselineChanges {
     added: string[];
     updated: string[];
-    /** Every fingerprint after the merge, sorted by key. */
+    /** All fingerprints after the merge. */
     fingerprints: Record<string, Fingerprint>;
 }
 
 /**
- * The baseline of element fingerprints: what each element looked like the last time its selector worked. The same
- * as agentic-qa-java's FingerprintStore, with one difference that comes from Playwright running workers as separate
- * processes (Java has one JVM):
- *
- * - every worker reads `healing/fingerprints.json` once, on first use, and keeps its own copy;
- * - a fingerprint that changed is used at once by that worker, and written to the worker's own file in
- *   `reports/healing/captures/` (so workers never write the same file);
- * - at the end of the run, HealingReporter merges those files into `healing/fingerprints.json` (newest capture
- *   wins, keys sorted so the file diffs cleanly), see {@link FingerprintStore.mergeCaptures}.
- *
- * Heals never write to the baseline, so it keeps describing the element the page object means.
+ * The fingerprint baseline (healing/fingerprints.json). Each worker reads it once and writes its captures to its own
+ * file; HealingReporter merges them after the run. Heals never change it.
  */
 export class FingerprintStore {
     private static instance?: FingerprintStore;
@@ -38,15 +29,15 @@ export class FingerprintStore {
     private readonly captures = new Map<string, Capture>();
 
     /**
-     * @param fingerprints the baseline, by element key
-     * @param capturesFile where this process writes what it captured; none for an in-memory store (unit tests)
+     * @param fingerprints - the baseline, by key
+     * @param capturesFile - this worker's captures file; none in memory
      */
     constructor(
         private readonly fingerprints: Map<string, Fingerprint>,
         private readonly capturesFile?: string,
     ) {}
 
-    /** The store of this worker process: the baseline file of the settings, read on first use. */
+    /** This worker's store, read on first use. */
     static shared(): FingerprintStore {
         if (!FingerprintStore.instance) {
             const dir = path.join(env.healing.reportDir, 'captures');
@@ -58,29 +49,28 @@ export class FingerprintStore {
         return FingerprintStore.instance;
     }
 
-    /** A store that writes nothing, for unit tests. */
+    /** A store that writes nothing, for tests. */
     static inMemory(fingerprints: Record<string, Fingerprint> = {}): FingerprintStore {
         return new FingerprintStore(new Map(Object.entries(fingerprints)));
     }
 
     /**
-     * @param key the element key, for example "customers.searchInput"
-     * @return its last known fingerprint, or undefined if the element never worked yet
+     * @param key - the element key
+     * @returns its fingerprint, if it ever worked
      */
     get(key: string): Fingerprint | undefined {
         return this.fingerprints.get(key);
     }
 
-    /** Every key with a fingerprint. */
+    /** All keys, sorted. */
     keys(): string[] {
         return [...this.fingerprints.keys()].sort();
     }
 
     /**
-     * Records the fingerprint of an element whose selector worked. Writes this worker's captures file only when the
-     * fingerprint differs from the one known.
+     * Records a working element's fingerprint; writes the captures file only if it changed.
      *
-     * @return true if it changed
+     * @returns whether it changed
      */
     put(key: string, fingerprint: Fingerprint, url = ''): boolean {
         const clean = normalize(fingerprint);
@@ -95,9 +85,8 @@ export class FingerprintStore {
     }
 
     /**
-     * Reads a fingerprints file.
+     * Reads a fingerprints file; {} if missing.
      *
-     * @return its content, or {} if it does not exist
      * @throws Error if it is not valid JSON
      */
     static read(file: string): Record<string, Fingerprint> {
@@ -110,7 +99,7 @@ export class FingerprintStore {
         }
     }
 
-    /** Writes fingerprints sorted by key, two-space indented, so the file diffs cleanly in version control. */
+    /** Writes fingerprints sorted by key, so the file diffs cleanly. */
     static write(file: string, fingerprints: Record<string, Fingerprint>): void {
         fs.mkdirSync(path.dirname(file), { recursive: true });
         const sorted = Object.fromEntries(
@@ -122,10 +111,10 @@ export class FingerprintStore {
     }
 
     /**
-     * Merges every worker's captures of a run into a baseline: the newest capture of each key wins.
+     * Merges the workers' captures into a baseline; the newest capture wins.
      *
-     * @param baseline    the baseline as it was before the run
-     * @param capturesDir the folder of the workers' captures files
+     * @param baseline - the baseline before the run
+     * @param capturesDir - the workers' captures folder
      */
     static mergeCaptures(baseline: Record<string, Fingerprint>, capturesDir: string): BaselineChanges {
         const newest = new Map<string, Capture>();
@@ -135,7 +124,7 @@ export class FingerprintStore {
                 try {
                     captures = JSON.parse(fs.readFileSync(path.join(capturesDir, file), 'utf8'));
                 } catch {
-                    continue; // a worker killed while writing; its other captures are lost, the next run captures them again
+                    continue; // a worker died while writing; the next run captures again
                 }
                 for (const [key, capture] of Object.entries(captures)) {
                     const known = newest.get(key);

@@ -2,27 +2,18 @@ import { DataTable } from 'playwright-bdd';
 import { RowMatch, sameValue } from '../../ui/GridLibrary';
 import { expect, Then, When } from '../../fixtures/test';
 
-// Steps for the grid of the Price window, the same as agentic-qa-java's PriceSteps. They always work on the Price
-// window's grid, whichever window the scenario is on (the Price window must be open). Rows are found by a
-// two-column table (header | value); every row that shows all the values is used:
+// Steps for the Price window's grid, whichever window is current (the Price window must be open). Rows are found by
+// a | header | value | table; every matching row is used:
 //
 //   Then the Price grid is loaded
 //   When I check the Price grid rows matching
-//     | Booking | Booking A |
-//     | Status  | Open      |
-//   When I uncheck the Price grid rows matching
-//   Then the Price grid rows matching are checked
-//   Then the Price grid rows matching are not checked
-//   Then in the Price grid rows matching, "Status" is "Open"
+//     | Status | Open |
 //   Then in the Price grid rows matching, "Range" contains "TESTRANGE"
 //   When I check "Unique" in the Price grid rows with a "PRICE1" Price div for the units
 //     | TEST1 |
-//     | TEST2 |
 //   Then the "Price" cells of the Price grid rows matching show the "TEST1" selection
-//   Then the Price grid rows matching have "span.something:text-is('TEST')" in column "Price"
-//   When I click the "link" in column "Customer" of the Price grid rows matching
 //
-// For the grid of the page the scenario is on, use grid.steps.ts.
+// For the current page's grid, use grid.steps.ts.
 
 const CHECKBOX = 'checkbox';
 
@@ -97,8 +88,7 @@ Then(
     },
 );
 
-// Ticks the checkbox in a column of the Price grid rows of the table's units (one per line) whose Price cell holds
-// a div whose class contains the text (PricePage.checkboxesWithPriceDiv); a unit without such a row is skipped.
+// Ticks a column's checkbox in each unit's row whose Price cell has a div with that class; other units are skipped.
 When(
     'I check {string} in the Price grid rows with a {string} Price div for the units',
     async ({ pages }, checkboxHeader: string, classPart: string, table: DataTable) => {
@@ -114,8 +104,7 @@ When(
     },
 );
 
-// Passes if a cell of the column, in the matching rows, contains the text: anywhere in the cell, case-sensitive
-// (PricePage.cellContaining).
+// Passes if a matching row's cell contains the text (case-sensitive).
 Then(
     'in the Price grid rows matching, {string} contains {string}',
     async ({ pages }, header: string, text: string, table: DataTable) => {
@@ -123,8 +112,7 @@ Then(
     },
 );
 
-// The Splited column shows ranges such as "10->20": "10" or "20" matches either side, "10->20" only that range
-// (PricePage.verifySelectionShown). TEST1 looks for the cell's model1 div, TEST2 for its model2 div.
+// The Splited column shows ranges like "10->20": "10" or "20" matches either side. TEST1 checks model1, TEST2 model2.
 Then(
     'the {string} cells of the Price grid rows matching show the {string} selection',
     async ({ pages }, targetHeader: string, selection: string, table: DataTable) => {
@@ -132,11 +120,7 @@ Then(
     },
 );
 
-// An element a selector finds in a column of the matching rows (PricePage.elementsInCell), and visible:
-//   Then the Price grid rows matching have "span.something:text-is('TEST')" in column "Price"
-//     | Booking | Booking A |
-// span.something = a span with the class something; :text-is('TEST') = text exactly TEST;
-// :has-text('TEST') = text contains TEST, any case; span[class*='some'] = class contains some.
+// A visible element a selector finds in a column of the matching rows, like "span.something:text-is('TEST')".
 Then(
     'the Price grid rows matching have {string} in column {string}',
     async ({ pages }, selector: string, header: string, table: DataTable) => {
@@ -168,7 +152,7 @@ function rowMatch(table: DataTable): RowMatch {
     return Object.fromEntries(table.raw().map(([header, value]) => [header, value]));
 }
 
-/** `"Booking" is "Booking A" and "Status" is "Open"`, for messages. */
+/** `"Status" is "Open"`, for messages. */
 function describe(match: RowMatch): string {
     return Object.entries(match)
         .map(([header, value]) => `"${header}" is "${value}"`)

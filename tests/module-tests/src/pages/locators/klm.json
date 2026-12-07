@@ -1,5 +1,5 @@
 {
-  "_comment": "Locators of the KLM GUI (KlmPage). Name -> selector, or { selector, description }. Keys starting with _ are ignored. The login selectors are Keycloak's defaults, the same as agentic-qa-java's locators/klm.json: check them against the real page.",
+  "_comment": "Locators of the KLM GUI (KlmPage). The login selectors are Keycloak's defaults: check them against the real page.",
   "loginInput": {
     "selector": "#username",
     "description": "user name input of the login form"

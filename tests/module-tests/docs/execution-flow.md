@@ -7,8 +7,8 @@ report is written. One real scenario is followed all the way through.
 For every item, **Why** says what makes it run: nothing here runs "by magic", and knowing the trigger tells you
 where to look or what to change.
 
-If you know agentic-qa-java: there is no `TestRunner` class. Playwright is the runner, configured by
-[`playwright.config.ts`](../playwright.config.ts); `npm run bdd:test` is `mvn test` ([running-tests.md](running-tests.md)).
+Playwright is the runner, configured by [`playwright.config.ts`](../playwright.config.ts); `npm run bdd:test` runs
+it ([running-tests.md](running-tests.md)).
 
 ## Why things run: the triggers
 

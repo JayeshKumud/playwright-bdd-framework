@@ -4,20 +4,14 @@ import { LoginPage } from '../fe-module/LoginPage';
 import { SharedElements } from './SharedElements';
 
 /**
- * Actions every window of the real application has, the same as agentic-qa-java's CommonActions. They act on the
- * window given and do not change the scenario's current window (WindowNavigator).
+ * Actions every window of the application has. They do not change the current window.
  *
  * @example
  * const help = await CommonActions.openHelp(windows.current().window());
  * await CommonActions.logout(pages.home());
  */
 export const CommonActions = {
-    /**
-     * Clicks the help button and waits for the help window it opens.
-     *
-     * @param window - the window whose help button is clicked
-     * @returns the help window
-     */
+    /** Clicks the help button and returns the help window it opens. */
     async openHelp(window: Page): Promise<Page> {
         const [help] = await Promise.all([
             window.waitForEvent('popup'),
@@ -27,21 +21,15 @@ export const CommonActions = {
         return help;
     },
 
-    /**
-     * Clicks the keyboard shortcuts button.
-     *
-     * @param window - the window whose button is clicked
-     */
+    /** Clicks the keyboard shortcuts button. */
     async openKeyboardShortcuts(window: Page): Promise<void> {
         await new SharedElements(window).keyboardShortcutsButton().click();
     },
 
     /**
-     * Logs out from the home page and checks that the login page is shown.
+     * Logs out and returns the login page.
      *
-     * @param home - the home page to log out from
-     * @returns the login page, on the same window
-     * @throws Error if the login page is not shown after the log out
+     * @throws Error if the login page is not shown
      */
     async logout(home: HomePage): Promise<LoginPage> {
         await home.shared().textButton('Log Out').click();

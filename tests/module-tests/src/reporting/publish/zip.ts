@@ -3,10 +3,7 @@ import * as path from 'path';
 import * as zlib from 'zlib';
 import { filesIn } from './run';
 
-/**
- * Zips a folder with Node's own zlib: no package to install (installs come from JFrog only). Writes the standard ZIP
- * format (deflated entries, UTF-8 names) that Windows, macOS, `unzip` and Artifactory's archive browsing open.
- */
+/** Zips a folder with Node's zlib (no extra package): standard ZIP, deflated, UTF-8 names. */
 
 /** "Version needed to extract": 2.0, deflate. */
 const VERSION = 20;
@@ -27,11 +24,7 @@ type Entry = {
 };
 
 /**
- * Zips every file of a folder and its sub-folders.
- *
- * @param dir - the folder to zip; its files are at the root of the zip (index.html, screenshots/a.jpeg)
- * @param zipFile - the zip to write; replaced if it exists
- * @returns `zipFile`
+ * Zips a folder's files, at the zip's root; replaces `zipFile`.
  *
  * @example
  * zipFolder('reports/extent', 'reports/extent-report-kt-1-1234.zip');
@@ -86,7 +79,7 @@ function centralHeader(entry: Entry): Buffer {
     header.writeUInt16LE(DEFLATE, 10);
     writeFileFields(header, 12, entry);
     header.writeUInt16LE(entry.name.length, 28);
-    // extra field, comment, disk number, internal and external attributes: 0 (bytes 30-41 stay zero)
+    // bytes 30-41 (extra field, comment, disk, attributes) stay zero
     header.writeUInt32LE(entry.offset, 42);
     return Buffer.concat([header, entry.name]);
 }

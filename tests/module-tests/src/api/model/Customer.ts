@@ -1,16 +1,11 @@
-/**
- * The customer models, the same as agentic-qa-java's apis/model/Customer.java: the shape of the JSON the customers API
- * returns and accepts. They are TypeScript types, so they exist only while compiling: an API response is a plain
- * object that `response.json() as Customer` promises has this shape (nothing checks it at run time; the steps'
- * `expect` checks do). Read fields directly: `customer.name`, no getters.
- */
+/** The sample API's JSON shapes. Types only: nothing checks them at run time. */
 
-/** The statuses the customers API uses. */
+/** The API's statuses. */
 export const CUSTOMER_STATUSES = ['active', 'inactive'] as const;
 
 export type CustomerStatus = (typeof CUSTOMER_STATUSES)[number];
 
-/** A customer as the API returns it. */
+/** An entry as the API returns it. */
 export type Customer = {
     id: number;
     name: string;
@@ -18,7 +13,7 @@ export type Customer = {
     status: CustomerStatus;
 };
 
-/** What the API needs to create or update a customer (POST / PUT body); the status is "active" when left out. */
+/** A POST / PUT body; status defaults to "active". */
 export type CustomerInput = {
     name: string;
     email: string;
@@ -26,9 +21,9 @@ export type CustomerInput = {
 };
 
 /**
- * A status written in a feature or read from a message, as a {@link CustomerStatus}.
+ * A status from a feature, checked.
  *
- * @throws Error if it is not one of {@link CUSTOMER_STATUSES}, so a typo in a feature fails at once
+ * @throws Error if it is not a known status
  */
 export function customerStatus(text: string): CustomerStatus {
     const status = text.trim() as CustomerStatus;

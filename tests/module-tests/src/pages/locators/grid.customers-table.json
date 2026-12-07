@@ -1,5 +1,5 @@
 {
-  "_comment": "GridLibrary locators for the customers page's plain HTML table: columns are found by their position under the header (no col-id), so cells are matched with :nth-child. Every selector except root is searched inside root, so write them relative to it (thead, not #customers-table thead).",
+  "_comment": "GridLibrary locators for a plain HTML table: columns by position (:nth-child). Selectors other than root are relative to root.",
   "root": "#customers-table",
   "header": "thead",
   "headerCell": "thead th:text-is('HEADER')",

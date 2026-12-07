@@ -106,10 +106,14 @@ go in front, in PowerShell: `$env:TEST_ENV='kt-1'; npm run bdd:test`.
    and `playwright.unit.config.ts` (unit tests): pick them in the Playwright panel at the bottom of the view.
 3. Click ▶ next to a feature or a scenario; the bug icon next to it debugs it.
 4. **Show browser** in the Playwright panel keeps the browser open; **Pick locator** gives you a selector for an
-   element of the page ([locator-guide.md](locator-guide.md)).
+   element of the page ([locator-guide.md](locator-guide.md)). Both open the browser of the checked configuration:
+   the installed Edge for both (`BROWSER_CHANNEL=msedge`), nothing to install. If a "Chrome for Testing" window
+   opens, that is Playwright's own Chromium: check `BROWSER_CHANNEL` is not empty in `env/local.env`.
 
-Settings for these runs: `env/*.env` as always; to choose another file, put
-`"playwright.env": { "TEST_ENV": "kt-1" }` in `.vscode/settings.json` (don't commit that change).
+**One environment at a time.** The Testing view runs one Playwright process, and its settings (URLs, timeouts) are
+read once, so every test of a run uses the same environment: `dev-z` by default. To run against kt-1, put
+`TEST_ENV=kt-1` in `env/local.env` (git-ignored) and press the Testing view's refresh button; remove the line to go
+back. To compare both, run them one after the other.
 
 ### 3. UI mode
 
@@ -175,8 +179,8 @@ All in `tests/module-tests/.vscode/`, shared through git:
 | `tasks.json` | the `bdd:` npm scripts and `npm install` as tasks, run in the repository root |
 | `launch.json` | the debug configurations above |
 
-Personal settings (theme, font, a different `TEST_ENV`) belong in your **User** settings (`Ctrl+,` → *User*), not
-in these files.
+Personal settings (theme, font) belong in your **User** settings (`Ctrl+,` → *User*), not in these files; a
+different `TEST_ENV` goes in `env/local.env`.
 
 ## If something does not work
 

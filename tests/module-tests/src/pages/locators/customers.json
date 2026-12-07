@@ -1,5 +1,5 @@
 {
-  "_comment": "Locators of the customers page (CustomersPage). Name -> selector, or { selector, description, heal }. heal (default true) makes the element self-healing (docs/healing.md); false for elements that may legitimately be absent, such as result rows or the empty-result message. Keys starting with _ are ignored.",
+  "_comment": "Locators of the sample app page (CustomersPage). Name -> selector, or { selector, description, heal }; heal: false for elements that may be absent. Keys starting with _ are ignored.",
   "heading": { "selector": "h1", "description": "page heading" },
   "searchInput": { "selector": "#search-input", "description": "search by name input" },
   "searchButton": { "selector": "#search-button", "description": "Search button" },

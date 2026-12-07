@@ -1,22 +1,32 @@
 import { Fingerprint } from './Fingerprint';
 
 /**
- * How similar a page element is to a stored fingerprint, from 0 (nothing alike) to 1 (identical). Pure logic, no
- * browser, so it is unit tested (HealingScorer.test.ts). The same rules as agentic-qa-java's HealingScorer:
+ * Weights for scoring an element against a fingerprint (0..1). Only the fingerprint's properties count; text values
+ * earn partial credit by shared words.
  *
- * - Only properties the stored fingerprint has count. Each has a weight: id and name matter most.
- * - `tag` and `type` must be equal (ignoring case); class lists are compared by overlap.
- * - Text-like values are compared word by word, so "search-input" and "customer-search" still share "search":
- *   full weight when equal, otherwise weight x Jaccard index of their words.
- *
- *   score = sum of matched weight / sum of the weights of the properties the baseline has   (0 for an empty baseline)
+ *   score = matched weight / weight of the fingerprint's properties
  */
-export const WEIGHTS = { tag: 1, id: 3, name: 3, type: 1, placeholder: 2, ariaLabel: 2, text: 2, classes: 1 } as const;
+export const WEIGHTS = {
+    tag: 1,
+    id: 3,
+    name: 3,
+    type: 1,
+    placeholder: 2,
+    ariaLabel: 2,
+    text: 2,
+    classes: 1,
+    // what getBy* locators find by
+    testId: 3,
+    label: 2,
+    alt: 2,
+    title: 2,
+    role: 1,
+} as const;
 
 /**
- * @param expected  the stored fingerprint
- * @param candidate an element on the current page
- * @return a score from 0 to 1
+ * @param expected - the stored fingerprint
+ * @param candidate - an element on the page
+ * @returns 0..1
  */
 export function score(expected: Fingerprint, candidate: Fingerprint): number {
     const parts = [
@@ -28,32 +38,37 @@ export function score(expected: Fingerprint, candidate: Fingerprint): number {
         words(WEIGHTS.ariaLabel, expected.ariaLabel, candidate.ariaLabel),
         words(WEIGHTS.text, expected.text, candidate.text),
         sets(WEIGHTS.classes, expected.classes, candidate.classes),
+        words(WEIGHTS.testId, expected.testId, candidate.testId),
+        words(WEIGHTS.label, expected.label, candidate.label),
+        words(WEIGHTS.alt, expected.alt, candidate.alt),
+        words(WEIGHTS.title, expected.title, candidate.title),
+        exact(WEIGHTS.role, expected.role, candidate.role),
     ];
     const total = parts.reduce((sum, [counted]) => sum + counted, 0);
     const matched = parts.reduce((sum, [, got]) => sum + got, 0);
     return total === 0 ? 0 : matched / total;
 }
 
-/** [weight counted, weight matched]: exact, case-insensitive; [0, 0] when nothing is expected. */
+/** [counted, matched]: equal, ignoring case. */
 function exact(weight: number, expected?: string, actual?: string): [number, number] {
     if (isEmpty(expected)) return [0, 0];
     return [weight, expected!.toLowerCase() === (actual ?? '').toLowerCase() ? weight : 0];
 }
 
-/** [weight counted, weight matched]: equal values get the full weight, otherwise the share of common words. */
+/** [counted, matched]: full if equal, else the share of common words. */
 function words(weight: number, expected?: string, actual?: string): [number, number] {
     if (isEmpty(expected)) return [0, 0];
     if (expected!.toLowerCase() === (actual ?? '').toLowerCase()) return [weight, weight];
     return [weight, weight * jaccard(tokens(expected), tokens(actual))];
 }
 
-/** [weight counted, weight matched]: the overlap of two class lists. */
+/** [counted, matched]: class list overlap. */
 function sets(weight: number, expected?: string[], actual?: string[]): [number, number] {
     if (!expected?.length) return [0, 0];
     return [weight, weight * jaccard(new Set(expected), new Set(actual ?? []))];
 }
 
-/** The lowercase words of a value, split at any character that is not a letter or digit. */
+/** Lowercase words, split at non-alphanumerics. */
 export function tokens(value?: string): Set<string> {
     return new Set(
         (value ?? '')
@@ -63,7 +78,7 @@ export function tokens(value?: string): Set<string> {
     );
 }
 
-/** Size of the intersection divided by the size of the union; 0 when both are empty. */
+/** Intersection over union; 0 when both are empty. */
 function jaccard(a: Set<string>, b: Set<string>): number {
     if (!a.size && !b.size) return 0;
     const union = new Set([...a, ...b]);

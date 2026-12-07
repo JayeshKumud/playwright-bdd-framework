@@ -3,72 +3,69 @@ import * as path from 'path';
 import type { BrowserContext, Locator, Page } from '@playwright/test';
 import { env } from '../config/env';
 import { Logger } from '../core/log';
-import { candidates, capture, Fingerprint, normalize } from './Fingerprint';
+import { candidates, capture, Fingerprint, locatorHints, normalize } from './Fingerprint';
 import { FingerprintStore } from './FingerprintStore';
 import { HealEvent, summary } from './HealEvent';
 import { score } from './HealingScorer';
 
 const log = Logger.of(__filename);
 
-/** One element of a locator file, as the healer sees it. */
+/** An element as the healer sees it: a locator file entry, or a locator written in a page object. */
 export interface ElementDefinition {
-    /** Stable key, `<locator file>.<name>` (plus `.<value>` per placeholder): it names the stored fingerprint. */
+    /** Names the stored fingerprint: `<file>.<name>[.<value>]`, or `<page class> > <locator code>`. */
     key: string;
-    /** The readable name used in logs and reports. */
+    /** Readable name for logs and reports. */
     description: string;
-    /** The selector to try first, placeholders already replaced. */
+    /** The selector to try first; for a page object's locator, its code. */
     selector: string;
-    /** The locator file it comes from, for example "locators/customers.json". */
+    /** Where to fix it: a locator file, or a page object's line (`src/pages/shared/SharedElements.ts:50`). */
     file: string;
-    /** false for elements that may legitimately be missing ("heal": false in the locator file). */
+    /** false for elements that may be missing. */
     heal: boolean;
+    /** The page object's own locator; heals are then reported as Playwright code. */
+    locator?: Locator;
 }
 
 /**
- * How a lookup may resolve:
- * - `heal`: an action or a positive check (click, fill, toBeVisible, toHaveText ...); heals if the selector is broken.
- * - `check`: something that is allowed to find nothing (count, isVisible, `not.` checks, toBeHidden, toHaveCount):
- *   it uses an earlier heal of the scenario, but never starts one, so a missing element is never replaced by a
- *   look-alike just to satisfy a check.
+ * - `heal`: an action or a positive check; may heal.
+ * - `check`: may rightly find nothing (count, `not.`, hidden); never starts a heal.
  */
 export type LookupMode = 'heal' | 'check';
 
-/** One element lookup, kept so a failed step can show which elements it looked for and what they found. */
+/** One lookup, kept to explain a failed step. */
 export interface ElementLookup {
     key: string;
     description: string;
     selector: string;
     outcome: string;
-    /** The page it ran on, to count the matches again when the step fails. */
+    /** The page, to count matches again on failure. */
     page?: Page;
+    /** The locator to count, for locator code. */
+    locator?: Locator;
 }
 
-/** The healing settings (env.healing), passed in so unit tests can use their own. */
+/** Healing settings (env.healing); tests pass their own. */
 export interface HealingSettings {
     enabled: boolean;
     probeTimeoutMs: number;
     minScore: number;
     minMargin: number;
-    /** heals.jsonl is appended here. */
+    /** Where heals.jsonl is written. */
     reportDir: string;
 }
 
 /**
- * Resolves the elements of one scenario, healing them when needed: the same steps as agentic-qa-java's Healer.
+ * Finds a scenario's elements, healing broken ones:
  *
- * 1. If the locator file's selector matches exactly one element, its fingerprint becomes the new baseline (once per
- *    element per scenario) and the normal locator is used.
- * 2. If it matches nothing within HEALING_PROBE_TIMEOUT_MS, every element of the page is scored against the
- *    baseline. The best one is used only if it reaches HEALING_MIN_SCORE and beats the runner-up by
- *    HEALING_MIN_MARGIN; the heal is logged, kept for the scenario's reports and appended to heals.jsonl.
- * 3. Otherwise the original locator is used, so the step fails with Playwright's normal error.
+ * 1. One match: its fingerprint becomes the baseline, and it is used.
+ * 2. No match within HEALING_PROBE_TIMEOUT_MS: the page's elements are scored against the baseline; the best is used
+ *    if it reaches HEALING_MIN_SCORE and beats the runner-up by HEALING_MIN_MARGIN.
+ * 3. Otherwise the original fails as usual.
  *
- * A healed selector is reused for the rest of the scenario, so the probe wait is paid once per element. There is
- * one Healer per scenario: the `healer` fixture creates it and registers it for the scenario's browser context, and
- * every PageElements on any window of that context finds it with {@link Healer.of}.
+ * One per scenario (the `healer` fixture); {@link Healer.of} finds it from any window.
  */
 export class Healer {
-    /** How many lookups are kept; a failed step needs only the last few. */
+    /** Lookups kept for a failed step. */
     static readonly MAX_LOOKUPS = 20;
 
     private static readonly byContext = new WeakMap<BrowserContext, Healer>();
@@ -77,25 +74,22 @@ export class Healer {
     private readonly captured = new Set<string>();
     private readonly heals: HealEvent[] = [];
     private readonly recent: ElementLookup[] = [];
-    /** Lookups run one at a time, like Java's synchronized resolve, so one element is never healed twice at once. */
+    /** Lookups run one at a time, so an element never heals twice at once. */
     private queue: Promise<unknown> = Promise.resolve();
 
-    /** The scenario's title, written into its heal events. */
+    /** The scenario's title, for heal events. */
     scenario?: string;
 
     /**
-     * @param store    the baseline (default: this worker's, from HEALING_FINGERPRINTS_FILE)
-     * @param settings the healing settings (default: env.healing)
+     * @param store - the baseline (this worker's by default)
+     * @param settings - healing settings (env.healing by default)
      */
     constructor(
         private readonly store: FingerprintStore = FingerprintStore.shared(),
         readonly settings: HealingSettings = env.healing,
     ) {}
 
-    /**
-     * The healer of the scenario a page belongs to (all windows of a scenario share its browser context). Created on
-     * first use if no fixture registered one, for example for a page object built outside a scenario.
-     */
+    /** The healer of the page's scenario; created if none was attached. */
     static of(page: Page): Healer {
         const context = page.context();
         let healer = Healer.byContext.get(context);
@@ -103,40 +97,42 @@ export class Healer {
         return healer;
     }
 
-    /** Makes this the healer of every page of the context (the `healer` fixture does this). */
+    /** Makes this the healer of every page of the context. */
     attachTo(context: BrowserContext): this {
         Healer.byContext.set(context, this);
         return this;
     }
 
-    /** Heals of this scenario so far, oldest first. */
+    /** This scenario's heals, oldest first. */
     events(): HealEvent[] {
         return [...this.heals];
     }
 
-    /** The last element lookups of this scenario, oldest first, at most {@link MAX_LOOKUPS}. */
+    /** The last lookups, oldest first. */
     lookups(): ElementLookup[] {
         return [...this.recent];
     }
 
-    /** Records a lookup, also of elements that are not healed, so a failed step can show what it looked for. */
+    /** Records a lookup, healed or not. */
     record(
         page: Page | undefined,
-        element: Pick<ElementDefinition, 'key' | 'description'>,
+        element: Pick<ElementDefinition, 'key' | 'description' | 'locator' | 'selector'>,
         selector: string,
         outcome: string,
     ): void {
         if (this.recent.length === Healer.MAX_LOOKUPS) this.recent.shift();
-        this.recent.push({ key: element.key, description: element.description, selector, outcome, page });
+        // count a page object's locator with itself, unless a healed selector was used
+        const locator = selector === element.selector ? element.locator : undefined;
+        this.recent.push({ key: element.key, description: element.description, selector, outcome, page, locator });
     }
 
     /**
-     * Finds an element, healing its selector when needed.
+     * Finds an element, healing it if needed.
      *
-     * @param page    the window to search
-     * @param element the element from the locator file
-     * @param mode    whether this lookup may heal (see {@link LookupMode})
-     * @return a locator for the element: the original one if healing is off, not needed or not possible
+     * @param page - the window
+     * @param element - the element
+     * @param mode - whether it may heal
+     * @returns the original locator, or the healed one
      */
     resolve(page: Page, element: ElementDefinition, mode: LookupMode = 'heal'): Promise<Locator> {
         const run = this.queue.then(() => this.lookUp(page, element, mode));
@@ -145,7 +141,7 @@ export class Healer {
     }
 
     private async lookUp(page: Page, element: ElementDefinition, mode: LookupMode): Promise<Locator> {
-        const original = page.locator(element.selector);
+        const original = element.locator ?? page.locator(element.selector);
         if (!this.settings.enabled) {
             this.record(page, element, element.selector, 'healing is off (HEALING_ENABLED=false)');
             return original;
@@ -180,7 +176,7 @@ export class Healer {
         return this.heal(page, element, original);
     }
 
-    /** Waits up to the probe timeout for the selector to match anything. */
+    /** Whether the locator matches anything within the probe timeout. */
     private async appears(locator: Locator): Promise<boolean> {
         try {
             await locator.first().waitFor({ state: 'attached', timeout: this.settings.probeTimeoutMs });
@@ -190,7 +186,7 @@ export class Healer {
         }
     }
 
-    /** Saves the fingerprint of an element whose selector works. */
+    /** Saves a working element's fingerprint. */
     private async capture(page: Page, key: string, locator: Locator): Promise<void> {
         try {
             const fingerprint = normalize(await locator.evaluate(capture));
@@ -215,8 +211,7 @@ export class Healer {
 
         let ranked = await this.rank(page, expected).catch((e: Error) => e);
         if (ranked instanceof Error) {
-            // "Execution context was destroyed": the page navigated during the scan (a redirect, a form post). Wait for
-            // the new page; the element may be there now, otherwise scan the new page once.
+            // the page navigated during the scan: wait, look again, else scan once more
             const loaded = await page.waitForLoadState().then(
                 () => !page.isClosed(),
                 () => false,
@@ -253,17 +248,20 @@ export class Healer {
             );
         }
 
+        // a page object's locator is fixed with Playwright code
+        const replacement = element.locator ? await this.suggest(page, best.selector) : best.selector;
         const event: HealEvent = {
             key: element.key,
             description: element.description,
             file: element.file,
             oldSelector: element.selector,
-            newSelector: best.selector,
+            newSelector: replacement,
             score: round(best.score),
             runnerUp: round(runnerUp),
             url: page.url(),
             at: new Date().toISOString(),
             scenario: this.scenario,
+            ...(element.locator ? { code: true as const } : {}),
         };
         this.heals.push(event);
         this.healed.set(element.key, best.selector);
@@ -273,7 +271,31 @@ export class Healer {
         return page.locator(best.selector);
     }
 
-    /** Every element of the page with its score, best first. */
+    /**
+     * Playwright code for a healed element: the first hint that finds exactly it, else `locator(selector)`.
+     *
+     * @param page - the window
+     * @param selector - the element's unique selector
+     */
+    private async suggest(page: Page, selector: string): Promise<string> {
+        const found = page.locator(selector);
+        try {
+            const hints = await found.evaluate(locatorHints);
+            for (const [method, ...args] of hints) {
+                const finder = (page as unknown as Record<string, (...a: unknown[]) => Locator>)[method];
+                if (typeof finder !== 'function') continue;
+                const candidate = finder.apply(page, args);
+                if ((await candidate.count()) !== 1) continue;
+                const same = await candidate.evaluate((el, s) => el === document.querySelector(s), selector);
+                if (same) return String(candidate);
+            }
+        } catch {
+            // the page changed: fall back to the selector
+        }
+        return String(found);
+    }
+
+    /** The page's elements with their scores, best first. */
     private async rank(page: Page, expected: Fingerprint): Promise<{ selector: string; score: number }[]> {
         const found = await page.evaluate(candidates);
         return found
@@ -281,7 +303,7 @@ export class Healer {
             .sort((a, b) => b.score - a.score);
     }
 
-    /** Logs why healing failed, records the lookup and returns the original locator. */
+    /** Logs why it cannot heal and returns the original. */
     private cannotHeal(page: Page, element: ElementDefinition, original: Locator, reason: string): Locator {
         log.warn('[HEAL] cannot heal {}: {}', element.description, reason);
         this.record(
@@ -293,7 +315,7 @@ export class Healer {
         return original;
     }
 
-    /** One JSON line per heal, for the whole run; appends are atomic for lines this short, so workers can share it. */
+    /** Appends the heal to heals.jsonl, shared by all workers. */
     private appendToReport(event: HealEvent): void {
         try {
             fs.mkdirSync(this.settings.reportDir, { recursive: true });
@@ -303,10 +325,7 @@ export class Healer {
         }
     }
 
-    /**
-     * The last lookups, newest first, each with how many elements its selector matches now: what a failed step was
-     * looking for. Call it while the page is still open.
-     */
+    /** The last lookups, newest first, with how many elements match now. Call it while the page is open. */
     async describeLookups(): Promise<string> {
         const lines: string[] = [];
         for (const lookup of [...this.recent].reverse()) {
@@ -321,13 +340,13 @@ export class Healer {
     }
 }
 
-/** How many elements the lookup's selector matches at this moment, without waiting, and on which URL. */
+/** How many elements a lookup matches now, and where. */
 async function matchesNow(lookup: ElementLookup): Promise<string> {
     const { page } = lookup;
     if (!page) return 'not checked';
     if (page.isClosed()) return 'the page is closed';
     try {
-        const count = await page.locator(lookup.selector).count();
+        const count = await (lookup.locator ?? page.locator(lookup.selector)).count();
         return `${count} ${count === 1 ? 'element matches' : 'elements match'} on ${page.url()}`;
     } catch (e) {
         return `could not check: ${firstLine(e as Error)}`;

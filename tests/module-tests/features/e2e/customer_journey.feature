@@ -18,14 +18,14 @@ Feature: Customer journey across API and GUI
 
   @PRGBATR-1014
   Scenario: A customer added on the page is updated and deleted through the API
-    # UI -> stores the customer (looked up by its unique name)
+    # UI -> stores the entry (looked up by its unique name)
     When I add a customer named "Katherine Johnson" through the form
     # API <- uses the stored id
     Then the customer can be found by id with status "active"
-    # API -> stores the updated customer
+    # API -> stores the updated entry
     When I change the customer status to "inactive"
     Then the API responds with status 200
-    # UI <- searches for the stored name and compares the row with the stored customer
+    # UI <- searches for the stored name and compares the row with the stored entry
     When I search the customers page for that customer
     Then the results show only that customer with status "inactive"
     # API <- deletes by the stored id

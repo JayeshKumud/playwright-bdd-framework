@@ -1,8 +1,7 @@
 # Logging
 
-Log from any step, page object, API client, hook or helper with [`Logger`](../src/core/log.ts), the same as
-agentic-qa-java's SLF4J (`@Slf4j` + `log.info(...)`). Every line goes to the run log, to the report of the scenario
-that wrote it, and to the console.
+Log from any step, page object, API client, hook or helper with [`Logger`](../src/core/log.ts). Every line goes to
+the run log, to the report of the scenario that wrote it, and to the console.
 
 ## Quick start
 
@@ -46,8 +45,8 @@ There is no `trace` level. Warnings and errors go to the console's error stream,
 | `log.info('Values', 1, 2)` | `Values 1 2`: values without a `{}` are added at the end |
 | `log.info('Missing {}')` | `Missing {}`: a `{}` without a value stays as it is |
 
-Use `{}` rather than building the text yourself (`` `Created ${name}` ``): it reads the same as in Java, and objects
-come out as JSON instead of `[object Object]`.
+Use `{}` rather than building the text yourself (`` `Created ${name}` ``): objects come out as JSON instead of
+`[object Object]`.
 
 ## The logger's name
 
@@ -59,9 +58,7 @@ The name is the part after the level in each line, so you can see which file wro
 | `Logger.of(ItemsApi)` | the class's name: `ItemsApi` |
 | `Logger.of('Search')` | a name of your own, for a logger that is not about one file |
 
-`Logger.of(__filename)` is the line Lombok's `@Slf4j` writes for you in Java. TypeScript has no annotation that adds
-a variable, so you write this one line yourself; because it uses the file's name, it is never mistyped and follows a
-rename.
+`Logger.of(__filename)` names the logger after the file, so it is never mistyped and follows a rename.
 
 ## What a line looks like
 
@@ -78,7 +75,7 @@ rename.
 
 | Where | What is in it |
 |---|---|
-| `reports/logs/run.log` | every line of the run, from all workers (agentic-qa-java's `target/logs/run.log`); deleted at the start of `npm run bdd:test` |
+| `reports/logs/run.log` | every line of the run, from all workers; deleted at the start of `npm run bdd:test` |
 | the scenario's `log` attachment | the lines written while that scenario ran, from `Scenario - Started: ...` to `Scenario - PASSED: ...` / `FAILED: ...`; in Allure, the Extent report and the Playwright HTML report |
 | the console | every line, unless `LOG_TO_CONSOLE=false` |
 
@@ -119,7 +116,7 @@ import { Logger } from '../../core/log';
 const log = Logger.of(__filename);
 
 export class PricePage extends PageComponent {
-    // LOCATORS, the constructor and elements() as usual (page-objects.md)
+    // locator properties as usual (page-objects.md)
 
     async applySearch(item: string): Promise<void> { // a method of your own
         log.info('Searching for item {}', item);
@@ -213,13 +210,3 @@ then; to be sure, put `PUBLISH_REPORTS=false` in `env/local.env`.
 - **Big values at `debug`.** Whole bodies or page contents belong in `log.debug(...)`, so the normal log stays readable.
 - **Parallel runs.** `run.log` mixes the lines of all workers; the `[worker-N]` tells them apart, and each scenario's
   `log` attachment holds only its own lines.
-
-## Compared with the Java framework
-
-| Java | Here |
-|---|---|
-| `@Slf4j` on the class | `const log = Logger.of(__filename);` at the top of the file |
-| `log.info("Created {}", id)` | `log.info('Created {}', id)` |
-| `log.error("Failed {}", id, e)` | `log.error('Failed {}', id, error)` |
-| `logback.xml` level | `LOG_LEVEL` |
-| `target/logs/run.log` | `reports/logs/run.log` |

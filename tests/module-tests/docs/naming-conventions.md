@@ -1,9 +1,8 @@
 # Naming conventions
 
 How to name folders, files, code, locators, settings and Gherkin in `tests/module-tests/`, so a new file looks like
-the ones already there. The rules follow the usual TypeScript, Playwright and VS Code conventions, and stay close to
-agentic-qa-java's where Java and TypeScript agree (one class per file, `PascalCase` classes, `UPPER_SNAKE_CASE`
-constants).
+the ones already there. The rules follow the usual TypeScript, Playwright and VS Code conventions (one class per
+file, `PascalCase` classes, `UPPER_SNAKE_CASE` constants).
 
 **The short version**
 
@@ -54,7 +53,7 @@ rather than `src/pages/module01/`.
 | unit tests of a file | `<File>.test.ts`, in the same folder | `Healer.test.ts`, `HealingScorer.test.ts` |
 | Playwright configuration | `playwright.config.ts`, `playwright.<purpose>.config.ts` | `playwright.unit.config.ts` |
 
-One class per file, as in Java. A page object ends in `Page` (`LoginPage`), an API client in `Api` (`ItemsApi`),
+One class per file. A page object ends in `Page` (`LoginPage`), an API client in `Api` (`ItemsApi`),
 and a class that works across pages says what it is (`GridLibrary`, `WindowNavigator`, `PageElements`).
 
 The unit tests run with `playwright.unit.config.ts`, which takes every `src/**/*.test.ts`: never end a file that is not
@@ -64,9 +63,8 @@ a test like that.
 
 | Kind of file | Name | Examples |
 |---|---|---|
-| locator file of a page | `<page>.json`, the page object's name without `Page`, lowercase | `login.json` (LoginPage), `items.json` (ItemsPage) |
+| locator file of a page (pages not converted yet) | `<page>.json`, the page object's name without `Page`, lowercase | `klm.json` (KlmPage), `items.json` (ItemsPage) |
 | locator file of a grid | `grid.<kind>.json` | `grid.ag-grid.json`, `grid.items-table.json` |
-| locator file of a module's page | `<module>.<page>.json` | `module01.home.json` |
 | request template | `<verb>-<resource>.json`, kebab-case | `create-item.json`, `update-item.json` |
 | tool configuration | the tool's own name | `tsconfig.json`, `.prettierrc.json`, `.vscode/settings.json` |
 
@@ -93,7 +91,7 @@ The existing ones are snake_case (`items_api.feature`); see [Known exceptions](#
 | variable, parameter, property | `camelCase` | `moduleName`, `targetHeader` | |
 | boolean | `camelCase`, reads as a yes/no | `hasUrl`, `isClosed`, `realApp`, `enabled` | `is` / `has` / `can` for functions |
 | constant (module-level or `static readonly`) | `UPPER_SNAKE_CASE` | `BASE_MODULE`, `DEV_ENVIRONMENT`, `LoginPage.TITLE` | |
-| enum | `PascalCase` enum, `UPPER_SNAKE_CASE` members | `Window.PRICE_ITEM` | like a Java enum |
+| enum | `PascalCase` enum, `UPPER_SNAKE_CASE` members | `Window.PRICE_ITEM` | |
 | object of constants used like an enum (values that are not text) | `PascalCase` object, `UPPER_SNAKE_CASE` members | `Keys.ITEM` | |
 | private member | `camelCase`, no `_` prefix | `private readonly el` | `private` is enough |
 
@@ -109,7 +107,6 @@ page object's elements).
 | `verify<Something>()` | checks something on the page, failing if not so | the page object |
 | a user action: `signIn`, `search`, `selectRole`, `addItem` | what a user does, named as the user would say it | the page object, or the page it leads to (`signIn` returns `HomePage`) |
 | an element: `helpButton()`, `rows()`, `invalidLoginError()` | the element, for a step to check or act on | a `Locator` |
-| `elements()` | the page's `PageElements` | `PageElements` |
 
 ### Steps
 
@@ -188,9 +185,6 @@ touches every place that uses the name):
 | Name | Rule | Would be | Touches |
 |---|---|---|---|
 | feature files in snake_case (`items_api.feature`, ...) | [Features](#features) | `items-api.feature` | the paths in reports and `.features-gen/` |
-| locator `btnLogOut` (home.json) | [Locators](#locators) | `logOutButton` | home.json only: no code uses it |
-| locators `notiTableRow...` (home.json) | [Code](#code): whole words | `notificationRow...` | home.json, HomePage, their self-healing fingerprints |
-| placeholders `MYNAME`, `MYROW` (home.json) | [Locators](#locators) | `NAME`, `ROW` | home.json and HomePage |
 | `module01/`, `Module01Page`, `FE_MODULE01` (and 02) | [Folders](#folders) | the modules' real names | the folder, the classes, the env keys, the features |
 
 ## Checklist for a new file

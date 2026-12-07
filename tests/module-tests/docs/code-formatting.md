@@ -1,7 +1,7 @@
 # Code formatting
 
-The code is formatted automatically by **[Prettier](https://prettier.io)**, with a layout close to
-agentic-qa-java's (IntelliJ's Java defaults): 4 spaces of indentation and lines up to 120 characters. Everyone gets
+The code is formatted automatically by **[Prettier](https://prettier.io)**: 4 spaces of indentation and lines up to
+120 characters. Everyone gets
 the same layout whatever IDE they use, because the settings are files in `tests/module-tests/`, not IDE settings.
 
 ## What you need
@@ -38,8 +38,8 @@ they only apply to the framework's files, not to the application's.
 
 | Setting | Value | Meaning |
 |---|---|---|
-| `printWidth` | `120` | wrap lines longer than 120 characters (the Java code's line length) |
-| `tabWidth` | `4` | 4 spaces per indentation level, like Java |
+| `printWidth` | `120` | wrap lines longer than 120 characters |
+| `tabWidth` | `4` | 4 spaces per indentation level |
 | `useTabs` | `false` | spaces, never tabs |
 | `semi` | `true` | semicolons at the end of statements |
 | `singleQuote` | `true` | `'text'`, not `"text"` |
@@ -47,7 +47,7 @@ they only apply to the framework's files, not to the application's.
 | `bracketSpacing` | `true` | `{ name }`, not `{name}` |
 | `arrowParens` | `always` | `(page) => ...`, not `page => ...` |
 | `endOfLine` | `auto` | keep each file's line endings (Git on Windows checks files out with CRLF) |
-| `overrides` | JSON, YAML: `tabWidth: 2` | 2 spaces in data files, like Java's locator files |
+| `overrides` | JSON, YAML: `tabWidth: 2` | 2 spaces in data files |
 
 ### `.prettierignore`: what Prettier leaves alone
 

@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import { expect, test } from '@playwright/test';
 import { readStepData, tableAsCsv } from './stepDataReader';
 
-/** A feature file with a table, an escaped pipe, a comment between rows, a doc string and an outline. */
+/** A feature with a table, an escaped pipe, a comment row, a doc string and an outline. */
 const FEATURE = [
     'Feature: Search', //                                  1
     '  Scenario: Table', //                                2

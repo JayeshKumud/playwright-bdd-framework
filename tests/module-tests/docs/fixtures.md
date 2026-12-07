@@ -1,8 +1,7 @@
 # Fixtures: the scenario's objects
 
-A **fixture** is an object a step can ask for by name. Fixtures do the jobs that PicoContainer and
-`TestSession` did in the Java framework: they create the scenario's objects, hand the same instance to every
-step, and clean up after the scenario. All of them are defined in one file,
+A **fixture** is an object a step can ask for by name. Fixtures create the scenario's objects, hand the same
+instance to every step, and clean up after the scenario. All of them are defined in one file,
 [src/fixtures/test.ts](../src/fixtures/test.ts).
 
 ```ts
@@ -85,8 +84,7 @@ serviceClient: [
 ],
 ```
 
-It is created once per worker process and shared by every scenario that worker runs, which is what Java did
-with a static or per-thread client. Only use worker scope for things that hold **no scenario data**: a
+It is created once per worker process and shared by every scenario that worker runs. Only use worker scope for things that hold **no scenario data**: a
 connection, a client. A worker fixture cannot depend on a per-scenario fixture.
 
 ## Why `ui` and `page` are separate
@@ -152,5 +150,5 @@ ordersApi: async ({ context, apiLog }, use, testInfo) => {
 ## Related
 
 - [hooks.md](hooks.md): `Before`, `After`, `AfterStep`, and when to use a hook instead of a fixture
-- [explanation.md](explanation.md): how a fixture is created, step by step, compared with PicoContainer
+- [explanation.md](explanation.md): how a fixture is created, step by step
 - [keys.md](keys.md): the `data` fixture and its typed keys

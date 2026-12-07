@@ -321,7 +321,7 @@ sequential                                       ██ ██ ██   (alone, 
 | Block | File | Details |
 |---|---|---|
 | `Pages`, `PageComponentFactory` | `src/pages/Pages.ts`, `src/pages/PageComponentFactory.ts` | one page object per type and scenario; [page-objects.md](page-objects.md) |
-| page object | `src/pages/<module>/<Name>Page.ts`, extends `PageComponent` | `elements()`, `verifyDisplayed()`, `grid()`, `window()` |
+| page object | `src/pages/<module>/<Name>Page.ts`, extends `PageComponent` | locator properties, `verifyDisplayed()`, `grid()`, `window()` |
 | `PageElements` | `src/ui/PageElements.ts`, `src/pages/locators/*.json` | the locator file is found by its name; [locators.md](locators.md) |
 | healing | `src/healing/` | [healing.md](healing.md) |
 | grids | `src/ui/GridLibrary.ts` | `windows.current().grid()`; [multiple-grids.md](multiple-grids.md) |

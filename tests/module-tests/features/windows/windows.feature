@@ -1,8 +1,7 @@
 @windows @PriceSuite
 Feature: Moving between windows
   Each dropdown option opens its own window. The steps switch to it, act on it, and can go back to a window that
-  is already open. Needs the real application (not the sample app): skipped unless REAL_APP=true, the same as
-  agentic-qa-java, where it is not part of the CI suites.
+  is already open. Needs the real application: skipped unless REAL_APP=true.
 
   # Replace @PRGBATR-1015 with the real Jira test case id.
   @PRGBATR-1015

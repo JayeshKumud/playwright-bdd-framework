@@ -41,6 +41,9 @@ $env:TEST_ENV='kt-1'; npm run bdd:test
 TEST_ENV=kt-1 npm run bdd:test
 ```
 
+Or put `TEST_ENV=kt-1` in `env/local.env` (git-ignored): every run then uses kt-1, also runs from the VS Code
+Testing view, until you remove the line. A `TEST_ENV` set in the shell still wins.
+
 ## What `npm run bdd:test` does
 
 ```
@@ -79,7 +82,7 @@ Highest priority first:
 | `BROWSER_CHANNEL` | `msedge` (common) | same | `msedge` / `chrome`: the Edge or Chrome installed on the machine, nothing to download; empty: Playwright's own Chromium (`npx playwright install chromium`). On a machine without Edge, put `BROWSER_CHANNEL=` in `env/local.env` |
 | `VIDEO` | `off` | `retain-on-failure` | video of the scenarios: `retain-on-failure` (failed ones), `on` (all) or `off`. Recording needs Playwright's ffmpeg (`npx playwright install chromium`); the trace of a failed scenario is kept either way |
 | `VIEWPORT_WIDTH` / `_HEIGHT` | 1440 × 900 | same | browser size |
-| `MAXIMIZE` | `true` (common) | same | real, maximized windows instead of the viewport: the first window and every popup ([src/ui/maximize.ts](../src/ui/maximize.ts)), the same as agentic-qa-java's `ui.maximize`. Headed runs only: `HEADLESS=false`, or `--headed` (the VS Code debug configurations, `npm run bdd:test:headed`, "Show browser" in the Playwright extension). Headless runs keep the viewport, so their screenshots have the same size on every machine. Screenshots and videos of headed runs have the screen's size; `MAXIMIZE=false` in `env/local.env` keeps the viewport there too |
+| `MAXIMIZE` | `true` (common) | same | real, maximized windows instead of the viewport: the first window and every popup ([src/ui/maximize.ts](../src/ui/maximize.ts)). Headed runs only: `HEADLESS=false`, or `--headed` (the VS Code debug configurations, `npm run bdd:test:headed`, "Show browser" in the Playwright extension). Headless runs keep the viewport, so their screenshots have the same size on every machine. Screenshots and videos of headed runs have the screen's size; `MAXIMIZE=false` in `env/local.env` keeps the viewport there too |
 | `ACTION_TIMEOUT_MS` | 10000 | 15000 | click, fill, locator waits |
 | `NAVIGATION_TIMEOUT_MS` | 30000 | 45000 | `goto`, load waits |
 | `EXPECT_TIMEOUT_MS` | 10000 | 15000 | `expect(locator).toHaveText(...)` and other web assertions |
@@ -100,8 +103,7 @@ BASE_MODULE's fails at start-up, since it is Playwright's base URL. A number tha
 
 ### Module URLs
 
-`getUrl(moduleName)` in [src/config/urls.ts](../src/config/urls.ts) composes a module's URL (Java's
-`getUrl(moduleName)`):
+`getUrl(moduleName)` in [src/config/urls.ts](../src/config/urls.ts) composes a module's URL:
 
 | Environment | Module | URL |
 |---|---|---|
@@ -146,8 +148,7 @@ baseUrl;                 // Playwright's base URL: BASE_MODULE's
 getUrl('BE_MODULE01');   // https://app.xhaukt-1.app.kt-1.xx in kt-1
 ```
 
-`env` is the Java framework's `Settings`, `env/<name>.env` its `config/env/<name>.properties` and `env/common.env`
-its `common.properties`; `env.ts` holds the defaults.
+`env.ts` holds the defaults.
 
 ### Adding an environment
 
@@ -192,7 +193,7 @@ What is shared between scenarios:
 
 Tags are written as in Cucumber (`@api`, `@smoke`). Two ways to run by tag:
 
-**`TAGS`: a Cucumber tag expression**, the same as Java's `-Dcucumber.filter.tags`. Only the matching scenarios are
+**`TAGS`: a Cucumber tag expression**. Only the matching scenarios are
 generated (`bddgen`), so only they run:
 
 ```bash
@@ -232,8 +233,8 @@ playwright-bdd also reads special tags:
 
 ## Real-application scenarios
 
-The features in `features/windows/` test the real application (home page, windows, login), not the sample app,
-the same as agentic-qa-java, where they are not part of the CI suites. They are **skipped**, with the reason in the
+The features in `features/windows/` test the real application (home page, windows, login), not the sample app.
+They are **skipped**, with the reason in the
 report, unless their settings are there:
 
 | Tag | Runs when | Settings (put them in `env/local.env`) |

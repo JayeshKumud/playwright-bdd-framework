@@ -3,33 +3,16 @@ import * as path from 'path';
 import { env } from '../config/env';
 
 /**
- * Log lines, the same as agentic-qa-java's SLF4J (`@Slf4j`, `log.info(...)`): one logger per class or file, `{}`
- * placeholders filled in order, an Error as the last argument printed with its stack.
+ * Loggers: `{}` placeholders filled in order; a last Error argument prints its stack. Lines go to
+ * reports/logs/run.log, the running scenario's report and the console (unless LOG_TO_CONSOLE=false), from LOG_LEVEL up.
  *
- *   const log = Logger.of(__filename);          // in CustomersApi.ts: the logger "CustomersApi"
- *   log.info('Created customer {} ({})', customer.id, customer.name);
- *   log.error('Could not delete customer {}', id, error);
- *
- * `Logger.of(__filename)` is the line Lombok's `@Slf4j` writes for a Java class: the logger is named after the file,
- * so the name is never mistyped and follows a rename. A name of your own still works (`Logger.of('Scenario')`).
- *
- * A line looks like `19:42:07.318 [worker-2] INFO  CustomersApi - Created customer 17 (Ada Lovelace 3f9c2a1b)`;
- * the worker tells parallel scenarios apart. Every line goes to
- * - reports/logs/run.log (all workers, the same as agentic-qa-java's target/logs/run.log),
- * - the report of the scenario that is running, as its "log" attachment (Allure, HTML, Extent),
- * - the console, unless LOG_TO_CONSOLE=false.
- * Lines below LOG_LEVEL (debug, info, warn, error; info by default) are dropped. How to use it: docs/logging.md.
+ *   const log = Logger.of(__filename);
+ *   log.info('Created {} ({})', item.id, item.name);
  */
 export class Logger {
     private constructor(private readonly name: string) {}
 
-    /**
-     * The logger of a file, a class or a name:
-     * - `Logger.of(__filename)`: named after the file, without folder and extension (`.../api/ApiLog.ts` -> `ApiLog`,
-     *   `request.steps.ts` -> `request.steps`); the usual way,
-     * - `Logger.of(CustomersApi)`: named after the class,
-     * - `Logger.of('Scenario')`: a name of your own, for a logger that is not about one file.
-     */
+    /** A logger named after a file (`__filename`, the usual way), a class, or a name. */
     static of(owner: string | { name: string }): Logger {
         if (typeof owner !== 'string') return new Logger(owner.name);
         return new Logger(/[\\/]/.test(owner) ? path.basename(owner).replace(/\.[cm]?[jt]sx?$/, '') : owner);
@@ -55,19 +38,19 @@ export class Logger {
 type Level = 'debug' | 'info' | 'warn' | 'error';
 const ORDER: Record<Level, number> = { debug: 0, info: 1, warn: 2, error: 3 };
 
-/** Where run.log is written; Playwright starts workers in tests/module-tests/, the same folder as the config. */
+/** Where run.log is written. */
 export const RUN_LOG = path.join(__dirname, '..', '..', 'reports', 'logs', 'run.log');
 
-/** The lines of the scenario running in this worker process (one at a time), for its report. */
+/** The running scenario's lines, for its report. */
 let scenarioLines: string[] | undefined;
 
-/** Starts collecting the lines of a scenario (the scenarioLog fixture, before the scenario). */
+/** Starts collecting a scenario's lines. */
 export function startScenarioLog(title: string): void {
     scenarioLines = [];
     write('info', 'Scenario', 'Started: {}', [title]);
 }
 
-/** Stops collecting and returns the scenario's lines (the scenarioLog fixture, after the scenario). */
+/** Stops collecting and returns the lines. */
 export function endScenarioLog(title: string, status: string): string[] {
     write(status === 'passed' || status === 'skipped' ? 'info' : 'error', 'Scenario', '{}: {}', [
         status.toUpperCase(),

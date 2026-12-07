@@ -3,19 +3,17 @@ import { Logger } from './log';
 const log = Logger.of(__filename);
 
 /**
- * Clean-up actions a scenario registers while it creates data (a customer, a file, ...). They run after
- * the scenario, newest first, whether it passed or failed. A failing action is reported and the others still run,
- * so clean-up never hides the real test result.
+ * Clean-up actions, run after the scenario, newest first, pass or fail. A failing action is reported; the others
+ * still run.
  *
- *   const customer = await customersApi.create(...);
- *   cleanup.add(`delete customer ${customer.id}`, () => customersApi.delete(customer.id));
+ *   cleanup.add(`delete file ${name}`, () => fs.promises.rm(name));
  */
 export class Cleanup {
     private readonly actions: { name: string; run: () => Promise<unknown> }[] = [];
 
     /**
-     * @param name what the action does, shown if it fails
-     * @param run  the action
+     * @param name - what it does, shown if it fails
+     * @param run - the action
      */
     add(name: string, run: () => Promise<unknown>): void {
         this.actions.push({ name, run });
