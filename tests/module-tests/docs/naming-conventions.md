@@ -9,15 +9,15 @@ file, `PascalCase` classes, `UPPER_SNAKE_CASE` constants).
 | What | Case | Example |
 |---|---|---|
 | folders | `lowercase`, kebab-case for two words | `src/pages/fe-module/`, `features/api/` |
-| a file named after its class or object | `PascalCase.ts` | `LoginPage.ts`, `GridLibrary.ts`, `Window.ts` |
+| a file named after its class or object | `PascalCase.ts` | `HomePage.ts`, `GridLibrary.ts`, `Window.ts` |
 | a file of functions or settings | `lowercase.ts` | `urls.ts`, `env.ts`, `unique.ts` |
 | step definitions | `<area>.steps.ts`, kebab-case | `items.steps.ts`, `test-data.steps.ts` |
 | unit tests | `<File>.test.ts`, next to the file | `Healer.test.ts` |
-| JSON data | `kebab-case.json` | `login.json`, `create-item.json` |
+| JSON data | `kebab-case.json` | `klm.json`, `create-item.json` |
 | feature files | `kebab-case.feature` (new files) | `module-pages.feature` |
-| classes, interfaces, types | `PascalCase` | `LoginPage`, `RowMatch`, `GridLibrary` |
+| classes, interfaces, types | `PascalCase` | `HomePage`, `RowMatch`, `GridLibrary` |
 | functions, methods, variables | `camelCase` | `getUrl`, `verifyDisplayed`, `moduleName` |
-| constants | `UPPER_SNAKE_CASE` | `BASE_MODULE`, `LoginPage.TITLE` |
+| constants | `UPPER_SNAKE_CASE` | `BASE_MODULE`, `HomePage.TITLE` |
 | locator names | `camelCase`, element type last | `signInButton`, `searchInput` |
 | placeholders in selectors | `UPPER_SNAKE_CASE` | `{ OPTION: 'Price Item' }` |
 | settings (env files) | `UPPER_SNAKE_CASE`, unit last | `ACTION_TIMEOUT_MS`, `BASE_DOMAIN` |
@@ -47,13 +47,13 @@ rather than `src/pages/module01/`.
 
 | Kind of file | Name | Examples |
 |---|---|---|
-| its main export is a class, an enum, or an object used like one (a namespace) | `PascalCase.ts`, the same as the export | `LoginPage.ts` (`class LoginPage`), `Window.ts` (`enum Window`), `CommonActions.ts` (`const CommonActions`) |
+| its main export is a class, an enum, or an object used like one (a namespace) | `PascalCase.ts`, the same as the export | `HomePage.ts` (`class HomePage`), `Window.ts` (`enum Window`), `CommonActions.ts` (`const CommonActions`) |
 | it holds functions, settings or several small exports | `lowercase.ts`, one word if it can be | `env.ts`, `urls.ts`, `log.ts`, `keys.ts`, `unique.ts` |
 | step definitions | `<area>.steps.ts`, the area in kebab-case | `common.steps.ts`, `test-data.steps.ts` |
 | unit tests of a file | `<File>.test.ts`, in the same folder | `Healer.test.ts`, `HealingScorer.test.ts` |
 | Playwright configuration | `playwright.config.ts`, `playwright.<purpose>.config.ts` | `playwright.unit.config.ts` |
 
-One class per file. A page object ends in `Page` (`LoginPage`), an API client in `Api` (`ItemsApi`),
+One class per file. A page object ends in `Page` (`HomePage`), an API client in `Api` (`ItemsApi`),
 and a class that works across pages says what it is (`GridLibrary`, `WindowNavigator`, `PageElements`).
 
 The unit tests run with `playwright.unit.config.ts`, which takes every `src/**/*.test.ts`: never end a file that is not
@@ -69,7 +69,7 @@ a test like that.
 | tool configuration | the tool's own name | `tsconfig.json`, `.prettierrc.json`, `.vscode/settings.json` |
 
 Locator files all stay in `src/pages/locators/`, and each name must be unique: the self-healing baseline keys every
-element by its file name (`login.signInButton`, [healing.md](healing.md)), so two `home.json` files would mix their
+element by its file name (`klm.loginButton`, [healing.md](healing.md)), so two `home.json` files would mix their
 fingerprints. Renaming a locator file renames those keys too, so the baseline has to be captured again.
 
 ### Features
@@ -86,11 +86,11 @@ The existing ones are snake_case (`items_api.feature`); see [Known exceptions](#
 
 | What | Case | Examples | Notes |
 |---|---|---|---|
-| class, interface, type, enum | `PascalCase` | `LoginPage`, `GridContainer`, `RowMatch` | no `I` prefix on interfaces |
+| class, interface, type, enum | `PascalCase` | `HomePage`, `GridContainer`, `RowMatch` | no `I` prefix on interfaces |
 | function, method | `camelCase`, starting with a verb | `getUrl`, `openHelp`, `selectRole` | see [Page object methods](#page-object-methods) |
 | variable, parameter, property | `camelCase` | `moduleName`, `targetHeader` | |
 | boolean | `camelCase`, reads as a yes/no | `hasUrl`, `isClosed`, `realApp`, `enabled` | `is` / `has` / `can` for functions |
-| constant (module-level or `static readonly`) | `UPPER_SNAKE_CASE` | `BASE_MODULE`, `DEV_ENVIRONMENT`, `LoginPage.TITLE` | |
+| constant (module-level or `static readonly`) | `UPPER_SNAKE_CASE` | `BASE_MODULE`, `DEV_ENVIRONMENT`, `HomePage.TITLE` | |
 | enum | `PascalCase` enum, `UPPER_SNAKE_CASE` members | `Window.PRICE_ITEM` | |
 | object of constants used like an enum (values that are not text) | `PascalCase` object, `UPPER_SNAKE_CASE` members | `Keys.ITEM` | |
 | private member | `camelCase`, no `_` prefix | `private readonly el` | `private` is enough |
@@ -155,7 +155,7 @@ with `_` are comments (`_comment`).
 | What | Rule | Example |
 |---|---|---|
 | `Feature:` | what is tested, as a title | `Feature: Pages of the front-end modules` |
-| `Scenario:` | what happens, as a sentence; unique in its feature | `Scenario: The login page of FE_MODULE is displayed` |
+| `Scenario:` | what happens, as a sentence; unique in its feature | `Scenario: Select a role on the home page` |
 | `Scenario Outline:` | the same, with its `<column>` names | `Scenario Outline: The page of <module> is displayed` |
 | `Examples:` columns | `camelCase` or one lowercase word | `module`, `itemName` |
 | saved variables | `camelCase` | `When I save the response field "id" as "itemId"` |
@@ -164,7 +164,7 @@ with `_` are comments (`_comment`).
 
 | Kind | Case | Examples | What they do |
 |---|---|---|---|
-| test type and area | `lowercase` | `@api`, `@ui`, `@e2e`, `@windows`, `@smoke`, `@login`, `@modules`, `@backend`, `@klm` | select scenarios (`--grep @smoke`), skip hooks ([running-tests.md](running-tests.md)) |
+| test type and area | `lowercase` | `@api`, `@ui`, `@e2e`, `@windows`, `@smoke`, `@modules`, `@backend`, `@klm` | select scenarios (`--grep @smoke`), skip hooks ([running-tests.md](running-tests.md)) |
 | execution mode | exactly `@Parallel`, `@Sequential`, `@Sequential:<Group>` | `@Sequential:Session` | read by the framework, so the spelling must be exact ([execution-modes.md](execution-modes.md)) |
 | suite | `PascalCase`, ending in `Suite` | `@ItemSuite`, `@PriceSuite` | `SUITES=@ItemSuite,...` |
 | ticket | the ticket id as the tracker writes it | `@PRGBATR-1007` | links the scenario to its ticket |

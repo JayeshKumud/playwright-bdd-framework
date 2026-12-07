@@ -15,7 +15,7 @@ Write locators exactly as in plain Playwright, on `this.page`, which every page 
 [`PageComponent`](../src/pages/PageComponent.ts):
 
 ```ts
-export class LoginPage extends PageComponent {
+export class SignInPage extends PageComponent {
   readonly username = this.page.getByLabel('Username or email');
   readonly password = this.page.getByLabel('Password');
   readonly signIn   = this.page.getByRole('button', { name: 'Sign in' });
@@ -45,7 +45,7 @@ export class LoginPage extends PageComponent {
   on, and the heal says which line to change and what to write there:
   ```
   [HEAL] HEALED getByRole('button', { name: 'Sign in' }): 'getByRole('button', { name: 'Sign in' })' -> 'getByRole('button', { name: 'Log in', exact: true })'
-         (score 0.71, runner-up 0.29) on https://... - update src/pages/fe-module/LoginPage.ts:5
+         (score 0.71, runner-up 0.29) on https://... - update src/pages/fe-module/SignInPage.ts:5
   ```
 - **`this.plainPage`** for elements that may legitimately be missing (an error message, result rows, a banner that
   comes and goes): a heal there could find a look-alike and make a check pass that should fail. Counts, `not.`

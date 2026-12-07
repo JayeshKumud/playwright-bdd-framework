@@ -22,11 +22,11 @@ add something. The framework parts that know nothing of the application are in `
 | `src/ui/` | the framework's building blocks, for any page | `PageElements` (locator file + self-healing), `GridLibrary` (data grids) |
 | `src/pages/` | what every page object is, and the lists: a new page or window is added here | `PageComponent` (what every page has), `PageComponentFactory` (creates them), `Pages` (every page object: the `pages` fixture), `Window` (every window and its page object) |
 | `src/pages/shared/` | what the application's windows share | `SharedElements` (dropdown, help), `CommonActions` (help, shortcuts, log out), `WindowNavigator` (switching between windows), `GenericPage` (a window with no page object of its own) |
-| `src/pages/fe-module/` | FE_MODULE (kt-1): the login page and the windows opened from it | `LoginPage`, `HomePage`, `PricePage`, `UniquePage` |
+| `src/pages/fe-module/` | FE_MODULE (kt-1): the home page and the windows opened from it | `HomePage`, `PricePage`, `UniquePage` |
 | `src/pages/klm/`, `src/pages/gsn/` | the KLM and GSN GUIs (FE_KLM, FE_GSN) | `KlmPage`, `GsnPage` |
 | `src/pages/module01/`, `src/pages/module02/` | dev-z's front-end modules (FE_MODULE01, FE_MODULE02) | `Module01Page`, `Module02Page`, and the module's next pages |
 | `src/pages/sample/` | the sample app | `ItemsPage` |
-| `src/pages/locators/` | every locator file, in one folder: their names are the self-healing baseline's keys, so they stay unique | `login.json`, `items.json`, ... (a module's: `module01.<page>.json`) |
+| `src/pages/locators/` | every locator file, in one folder: their names are the self-healing baseline's keys, so they stay unique | `klm.json`, `items.json`, ... (a module's: `module01.<page>.json`) |
 
 ## A page object
 
@@ -314,15 +314,13 @@ if it is not open yet, else bringing it to the front), checks it, then opens the
 
 These need the real application, not the sample app. Their features are in `features/windows/` and tagged
 `@windows`: skipped unless `REAL_APP=true` (see [running-tests.md](running-tests.md#real-application-scenarios)).
-Every `@windows` scenario starts on the home page, signed in with `APP_USERNAME` / `APP_PASSWORD` if the app
-shows its login page.
+Every `@windows` scenario starts on the home page.
 
 The pages of the real application:
 
 | Page | Get it | Does |
 |---|---|---|
 | [`HomePage`](../src/pages/fe-module/HomePage.ts) | `pages.home()` | `verifyDisplayed`, `selectRole`, `selectByName`, `grid()` |
-| [`LoginPage`](../src/pages/fe-module/LoginPage.ts) | `pages.login()` | `verifyDisplayed`, `signIn` (returns the home page) |
 | [`KlmPage`](../src/pages/klm/KlmPage.ts), [`GsnPage`](../src/pages/gsn/GsnPage.ts) | `pages.klm()`, `pages.gsn()` | `open` (`getUrl('FE_KLM')` / `getUrl('FE_GSN')`), `login`, `verifyLoggedIn` |
 | [`CommonActions`](../src/pages/shared/CommonActions.ts) | `CommonActions.openHelp(window)` | help, keyboard shortcuts, log out; the current window stays the same |
 

@@ -1,6 +1,5 @@
-import { Page } from '@playwright/test';
+import { expect, Page } from '@playwright/test';
 import { HomePage } from '../fe-module/HomePage';
-import { LoginPage } from '../fe-module/LoginPage';
 import { SharedElements } from './SharedElements';
 
 /**
@@ -27,12 +26,12 @@ export const CommonActions = {
     },
 
     /**
-     * Logs out and returns the login page.
+     * Logs out: clicks Log Out and waits until the home page is gone.
      *
-     * @throws Error if the login page is not shown
+     * @throws Error if the home page is still shown
      */
-    async logout(home: HomePage): Promise<LoginPage> {
+    async logout(home: HomePage): Promise<void> {
         await home.shared().textButton('Log Out').click();
-        return new LoginPage(home.page).verifyDisplayed();
+        await expect(home.page, 'the home page is gone after log out').not.toHaveTitle(HomePage.TITLE);
     },
 };

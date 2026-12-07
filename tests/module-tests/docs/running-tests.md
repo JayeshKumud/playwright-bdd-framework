@@ -115,7 +115,7 @@ A module exists only in the environments whose files have its key, even with an 
 
 | Module | dev-z | kt-1 | Opens on |
 |---|---|---|---|
-| `FE_MODULE` | — | `env/kt-1.env` | the login page (sign in with `APP_USERNAME` / `APP_PASSWORD`) |
+| `FE_MODULE` | — | `env/kt-1.env` | the application: `HomePage` and the windows opened from it |
 | `FE_MODULE01`, `FE_MODULE02` | `env/dev-z.env` (empty: the URL is the namespace's) | — | their own page, no sign in (individual components) |
 | `BE_MODULE01`, `BE_MODULE02` | `env/common.env` | `env/common.env` | — (APIs) |
 
@@ -129,8 +129,8 @@ $env:NAMESPACE="frondend-pr-component"; npm.cmd run bdd:test
 | Where | How |
 |---|---|
 | Playwright's base URL (`page.goto('/')`, API paths like `/items`) | `baseUrl`: BASE_MODULE's URL, or `BASE_URL` while `NAMESPACE` is empty |
-| a page object | `pages.login().open('FE_MODULE')` (kt-1: checks the login page); `pages.module01().open()` (dev-z: checks its page title) |
-| a feature | `When I open the login page of "FE_MODULE"`; `When I open the module "FE_MODULE01"` / `Then the page of the module "FE_MODULE01" is displayed`; `Given the module "BE_MODULE01" is available` then `${url:BE_MODULE01}/orders` in an API step. Each skips where the module is not available |
+| a page object | `pages.module01().open()` (dev-z: checks its page title) |
+| a feature | `When I open the module "FE_MODULE01"` / `Then the page of the module "FE_MODULE01" is displayed`; `Given the module "BE_MODULE01" is available` then `${url:BE_MODULE01}/orders` in an API step. Each skips where the module is not available |
 | code | `getUrl('BE_MODULE01')`; `hasUrl('BE_MODULE01')` says whether it can be composed, `missingUrlReason` why not |
 
 Another module: add its key to `env/<TEST_ENV>.env` of each environment that has it (or `env/common.env` if they
@@ -233,14 +233,13 @@ playwright-bdd also reads special tags:
 
 ## Real-application scenarios
 
-The features in `features/windows/` test the real application (home page, windows, login), not the sample app.
+The features in `features/windows/` test the real application (home page, windows), not the sample app.
 They are **skipped**, with the reason in the
 report, unless their settings are there:
 
 | Tag | Runs when | Settings (put them in `env/local.env`) |
 |---|---|---|
-| `@windows` | `REAL_APP=true` | the real application's URL ([Module URLs](#module-urls)), `APP_USERNAME`, `APP_PASSWORD` |
-| `@login` | kt-1: `FE_MODULE` | `FE_MODULE`, `BASE_DOMAIN` (`env/kt-1.env`) |
+| `@windows` | `REAL_APP=true` | the real application's URL ([Module URLs](#module-urls)) |
 | `@modules` | dev-z: `FE_MODULE01` / `FE_MODULE02` | `NAMESPACE`, `BASE_DOMAIN` (`env/dev-z.env`); the real page titles in `Module01Page` / `Module02Page` |
 | `@klm` | `getUrl('FE_KLM')` can be composed | `NAMESPACE` (dev-z) or `FE_KLM`, `BASE_DOMAIN`, `APP_USERNAME`, `APP_PASSWORD` |
 | `@gsn` | `getUrl('FE_GSN')` can be composed | `NAMESPACE` (dev-z) or `FE_GSN`, `BASE_DOMAIN`, `APP_USERNAME`, `APP_PASSWORD` |

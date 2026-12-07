@@ -3,7 +3,7 @@ import { CustomersPage } from './sample/CustomersPage';
 import { GsnPage } from './gsn/GsnPage';
 import { HomePage } from './fe-module/HomePage';
 import { KlmPage } from './klm/KlmPage';
-import { LoginPage } from './fe-module/LoginPage';
+
 import { Module01Page } from './module01/Module01Page';
 import { Module02Page } from './module02/Module02Page';
 import { PricePage } from './fe-module/PricePage';
@@ -30,11 +30,6 @@ export class Pages {
     /** The application's home page. */
     home(): HomePage {
         return this.get(HomePage);
-    }
-
-    /** The login page. */
-    login(): LoginPage {
-        return this.get(LoginPage);
     }
 
     /** FE_MODULE01's page. */
