@@ -39,15 +39,15 @@ When('I go to the previous page', async ({ pages }) => {
 });
 
 Then('the page shows {int} customer(s) and {string}', async ({ pages }, count: number, indicator: string) => {
-    await expect(pages.customers().rows()).toHaveCount(count);
-    await expect(pages.customers().pageIndicator()).toHaveText(indicator);
+    await expect(pages.customers().rows).toHaveCount(count);
+    await expect(pages.customers().pageIndicator).toHaveText(indicator);
 });
 
 // The search shows no row for the entry.
 Then('the customer no longer appears in the customer list', async ({ pages, windows, data }) => {
     await windows.makeCurrent(await pages.customers().open());
     await pages.customers().search(data.get(Keys.CUSTOMER).name);
-    await expect(pages.customers().noResultsMessage()).toHaveText('No customers found.');
+    await expect(pages.customers().noResultsMessage).toHaveText('No customers found.');
 });
 
 When('I search the customers page for a name that matches nobody', async ({ pages, windows, data }) => {
@@ -85,9 +85,9 @@ Then('the customer appears in the customer list', async ({ pages, windows, data 
 });
 
 Then('the page says no customers were found', async ({ pages }) => {
-    await expect(pages.customers().noResultsMessage()).toHaveText('No customers found.');
+    await expect(pages.customers().noResultsMessage).toHaveText('No customers found.');
 });
 
 Then('the page shows {string}', async ({ pages }, text: string) => {
-    await expect(pages.customers().pageIndicator()).toHaveText(text);
+    await expect(pages.customers().pageIndicator).toHaveText(text);
 });

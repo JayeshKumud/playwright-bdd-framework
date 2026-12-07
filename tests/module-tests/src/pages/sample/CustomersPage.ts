@@ -1,15 +1,11 @@
-import { expect, Locator, Page } from '@playwright/test';
+import { expect, Locator } from '@playwright/test';
 import { GridLibrary } from '../../ui/GridLibrary';
-import { PageElements } from '../../ui/PageElements';
 import { PageComponent } from '../PageComponent';
 
 /**
- * The sample app's list page. Selectors are in its locator file.
+ * The sample app's list page. Elements are found by id: the self-healing scenarios rename ids to show a heal.
  */
 export class CustomersPage extends PageComponent {
-    /** Its locator file. */
-    static readonly LOCATORS = 'customers';
-
     /** The path after the base URL. */
     static readonly PATH = '/';
     /** The tab title. */
@@ -21,13 +17,19 @@ export class CustomersPage extends PageComponent {
     /** The Name column shows names with the scenario's unique suffix. */
     readonly uniqueColumns: readonly string[] = ['Name'];
 
-    private readonly el: PageElements;
-
-    /** @param page - the window */
-    constructor(page: Page) {
-        super(page);
-        this.el = new PageElements(page, CustomersPage.LOCATORS);
-    }
+    readonly searchInput = this.page.locator('#search-input');
+    readonly searchButton = this.page.locator('#search-button');
+    readonly newName = this.page.locator('#new-customer-name');
+    readonly newEmail = this.page.locator('#new-customer-email');
+    readonly addButton = this.page.locator('#add-customer-button');
+    readonly nextPageLink = this.page.locator('#next-page-link');
+    readonly previousPageLink = this.page.locator('#prev-page-link');
+    /** The "Page x of y" text. */
+    readonly pageIndicator = this.page.locator('#page-indicator');
+    /** The empty-results message; may rightly be missing, so never healed. */
+    readonly noResultsMessage = this.plainPage.locator('#no-results');
+    /** The result rows, without the empty-message row; may be none, so never healed. */
+    readonly rows = this.plainPage.locator('#customers-table tbody tr.customer-row');
 
     /**
      * Opens the page and checks it is shown.
@@ -46,7 +48,7 @@ export class CustomersPage extends PageComponent {
      */
     async verifyDisplayed(): Promise<this> {
         await expect(this.page).toHaveTitle(CustomersPage.TITLE);
-        await expect(this.el.get('searchInput'), 'the search box is shown').toBeVisible();
+        await expect(this.searchInput, 'the search box is shown').toBeVisible();
         await this.shared().waitUntilReady();
         return this;
     }
@@ -58,49 +60,34 @@ export class CustomersPage extends PageComponent {
 
     /** Searches by name and waits for the results. */
     async search(name: string): Promise<this> {
-        await this.el.get('searchInput').fill(name);
-        await Promise.all([this.page.waitForURL(/[?&]q=/), this.el.get('searchButton').click()]);
+        await this.searchInput.fill(name);
+        await Promise.all([this.page.waitForURL(/[?&]q=/), this.searchButton.click()]);
         return this;
     }
 
     /** Adds an entry through the form; the page reloads. */
     async addCustomer(name: string, email: string): Promise<this> {
-        await this.el.get('newName').fill(name);
-        await this.el.get('newEmail').fill(email);
-        await Promise.all([this.page.waitForLoadState('load'), this.el.get('addButton').click()]);
+        await this.newName.fill(name);
+        await this.newEmail.fill(email);
+        await Promise.all([this.page.waitForLoadState('load'), this.addButton.click()]);
         return this;
     }
 
     /** Goes to the next results page. */
     async nextPage(): Promise<this> {
-        return this.goToPage('nextPage');
+        return this.goToPage(this.nextPageLink);
     }
 
     /** Goes to the previous results page. */
     async previousPage(): Promise<this> {
-        return this.goToPage('previousPage');
-    }
-
-    /** The result rows, without the empty-message row. */
-    rows(): Locator {
-        return this.el.get('rows');
+        return this.goToPage(this.previousPageLink);
     }
 
     /** Clicks a paging link and waits for the page indicator to change. */
-    private async goToPage(link: 'nextPage' | 'previousPage'): Promise<this> {
-        const before = await this.pageIndicator().textContent();
-        await this.el.get(link).click();
-        await expect(this.pageIndicator(), `the page after "${before}"`).not.toHaveText(before ?? '');
+    private async goToPage(link: Locator): Promise<this> {
+        const before = await this.pageIndicator.textContent();
+        await link.click();
+        await expect(this.pageIndicator, `the page after "${before}"`).not.toHaveText(before ?? '');
         return this;
-    }
-
-    /** The empty-results message. */
-    noResultsMessage(): Locator {
-        return this.el.get('noResults');
-    }
-
-    /** The "Page x of y" text. */
-    pageIndicator(): Locator {
-        return this.el.get('pageIndicator');
     }
 }

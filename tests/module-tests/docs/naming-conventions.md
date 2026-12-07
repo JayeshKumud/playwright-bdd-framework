@@ -13,7 +13,7 @@ file, `PascalCase` classes, `UPPER_SNAKE_CASE` constants).
 | a file of functions or settings | `lowercase.ts` | `urls.ts`, `env.ts`, `unique.ts` |
 | step definitions | `<area>.steps.ts`, kebab-case | `items.steps.ts`, `test-data.steps.ts` |
 | unit tests | `<File>.test.ts`, next to the file | `Healer.test.ts` |
-| JSON data | `kebab-case.json` | `klm.json`, `create-item.json` |
+| JSON data | `kebab-case.json` | `create-item.json`, `grid.ag-grid.json` |
 | feature files | `kebab-case.feature` (new files) | `module-pages.feature` |
 | classes, interfaces, types | `PascalCase` | `HomePage`, `RowMatch`, `GridLibrary` |
 | functions, methods, variables | `camelCase` | `getUrl`, `verifyDisplayed`, `moduleName` |
@@ -63,14 +63,14 @@ a test like that.
 
 | Kind of file | Name | Examples |
 |---|---|---|
-| locator file of a page (pages not converted yet) | `<page>.json`, the page object's name without `Page`, lowercase | `klm.json` (KlmPage), `items.json` (ItemsPage) |
+
 | locator file of a grid | `grid.<kind>.json` | `grid.ag-grid.json`, `grid.items-table.json` |
 | request template | `<verb>-<resource>.json`, kebab-case | `create-item.json`, `update-item.json` |
 | tool configuration | the tool's own name | `tsconfig.json`, `.prettierrc.json`, `.vscode/settings.json` |
 
-Locator files all stay in `src/pages/locators/`, and each name must be unique: the self-healing baseline keys every
-element by its file name (`klm.loginButton`, [healing.md](healing.md)), so two `home.json` files would mix their
-fingerprints. Renaming a locator file renames those keys too, so the baseline has to be captured again.
+Grid locator files stay in `src/pages/locators/`. Page objects keep their locators in the class; the self-healing
+baseline keys them by class and code (`CustomersPage > locator('#search-input')`, [healing.md](healing.md)), so
+renaming a page object class starts its elements over without a baseline.
 
 ### Features
 
@@ -132,9 +132,8 @@ Locator names in a locator file are `camelCase`, with the element's type last, s
 | row, cell, list | `rows`, `headerCell`, `dropdownList` | |
 | a container of a grid | `itemsGrid` | |
 
-Placeholders inside a selector are `UPPER_SNAKE_CASE` words that say what they hold (`OPTION`, `ROLE`, `HEADER`,
-`TEXT`), and `get()` gets the same names: `el.get('dropdownOption', { OPTION: 'Price Item' })`. Keys starting
-with `_` are comments (`_comment`).
+In a grid locator file, placeholders inside a selector are `UPPER_SNAKE_CASE` words that say what they hold
+(`HEADER`, `TEXT`). Keys starting with `_` are comments (`_comment`).
 
 ## Settings and module keys
 

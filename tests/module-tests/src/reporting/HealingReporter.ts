@@ -335,7 +335,7 @@ healing ${settings.enabled ? 'on' : 'off'}, minimum score ${settings.minScore}, 
 <h2>Locators to update</h2>
 ${
     toFix.length
-        ? `<p class="muted">These selectors found nothing, and the test went on with the element shown on the right. Put the new selector in the locator file;
+        ? `<p class="muted">These selectors found nothing, and the test went on with the element shown on the right. Put the new locator in the page object (or the locator file);
 the next passing run then refreshes the baseline. Check that the new selector is the element you mean: a heal is a best guess.</p>
 <div class="legend"><i style="background:#1a7f37"></i>score of the element used <i style="background:#9a6700;width:2px"></i>runner-up <i style="background:#1f2328;opacity:.5;width:2px"></i>minimum score</div>
 ${fixTable(toFix)}

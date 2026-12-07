@@ -1,13 +1,14 @@
 # Locators
 
-A page object finds its elements in one of two ways:
+Elements are found in one of two ways:
 
 | | Where the locators are | Used by |
 |---|---|---|
-| [In the page object](#locators-in-page-objects), with Playwright's own methods | `this.page.getByRole(...)` in the class | `HomePage`, `SharedElements`, and new page objects |
-| [In a JSON locator file](#locators-in-json-files), looked up by name | `src/pages/locators/<page>.json` | the grids (always), and page objects not moved yet |
+| [In the page object](#locators-in-page-objects), with Playwright's own methods | `this.page.getByRole(...)` in the class | every page object, and `SharedElements` |
+| [In a JSON locator file](#locators-in-json-files), looked up by name | `src/pages/locators/grid.<kind>.json` | the grids only (`GridLibrary`) |
 
-Both heal themselves ([healing.md](healing.md)), and steps never see either: they call the page object's methods.
+Page object locators heal themselves ([healing.md](healing.md)); grid locators never do. Steps never see either:
+they use the page object's properties and methods.
 
 ## Locators in page objects
 
@@ -67,27 +68,12 @@ export class SignInPage extends PageComponent {
 Other classes that are not page objects (like `SharedElements`) get the same with
 `healingPage(page, 'SharedElements')` and `plainPage(page)` from [`healing/HealingPage.ts`](../src/healing/HealingPage.ts).
 
-## Locators in JSON files
+## Locators in JSOnly the grids use JSON files. Each kind of grid has one under [src/pages/locators](../src/pages/locators)
+(`grid.ag-grid.json`, `grid.customers-table.json`), which [`GridLibrary`](../src/ui/GridLibrary.ts) reads with
+`PageElements`: the same header, row and cell selectors then work for every grid of that kind
+([multiple-grids.md](multiple-grids.md)). Page objects don't use them: their locators are in the class.
 
-Each page (and each kind of grid) can have one JSON file under [src/pages/locators](../src/pages/locators), and the
-page object looks elements up by name when it uses them:
-
-```ts
-static readonly LOCATORS = 'items';           // src/pages/locators/items.json
-
-constructor(page: Page) {
-  super(page);
-  this.el = new PageElements(page, ItemsPage.LOCATORS);
-}
-
-async search(name: string): Promise<this> {
-  await this.el.get('searchInput').fill(name);
-  await this.el.get('searchButton').click();
-  ...
-}
-```
-
-When the app changes an id, you fix it in the JSON file and the TypeScript stays as it is.
+s it is.
 
 ## File format
 
@@ -114,18 +100,16 @@ A plain string (`"addButton": "#add-item-button"`) is short for `{ "selector": "
 A selector can hold placeholders in **upper case**. `get` replaces each one with the value given:
 
 ```json
-"row": "tr:has(td:text-is('NAME'))",
-"option": "role=option[name='OPTION']"
+"headerCell": ".ag-header-cell:has(.ag-header-cell-text:text-is('HEADER'))"
 ```
 
 ```ts
-await this.el.get('row', { NAME: 'Ada Lovelace' }).click();
-await this.el.get('option', { OPTION: 'Price Item' }).click();
+await el.get('headerCell', { HEADER: 'Name' }).click();   // GridLibrary does this for you
 ```
 
 Single quotes in the value are escaped (`O'Brien` → `O\'Brien`), so values can be put between `'...'` in the
 selector. Every occurrence of the placeholder is replaced; pick names that cannot appear in the rest of the
-selector (`NAME`, not `a`).
+selector (`HEADER`, not `a`).
 
 ## `PageElements`
 
@@ -137,17 +121,19 @@ selector (`NAME`, not `a`).
 | `selector(name, params?)` | the selector string, for building other selectors (used by `GridLibrary`); never healed |
 | `describe(name)` | the description, or the name |
 
-- **Looked up on use.** `el.get('searchInput')` is called every time the element is used. A `Locator` is lazy
+- **Looked up on use.** `el.get('root')` is called every time the element is used. A `Locator` is lazy
   anyway: it finds the element when an action or assertion runs, and waits for it.
-- **Typos fail clearly.** An unknown name fails with `"serchInput" is not in the locators/items.json; add it there`.
-- **The file is found by its name**: `new PageElements(page, 'items')` reads
-  `src/pages/locators/items.json`, once per worker. A wrong name fails when the page object is created, with
-  the names of the files there are (`No locator file "item": src/pages/locators/ has common, items, ...`).
+- **Typos fail clearly.** An unknown name fails with `"rooot" is not in the locators/grid.ag-grid.json; add it there`.
+- **The file is found by its name**: `new PageElements(page, 'grid.ag-grid')` reads
+  `src/pages/locators/grid.ag-grid.json`, once per worker. A wrong name fails at once, with the names of the files
+  there are (`No locator file "grid.aggrid": src/pages/locators/ has grid.ag-grid, grid.customers-table`).
 
 ## Adding elements
 
-1. Find a selector that matches exactly one element (see [locator-guide.md](locator-guide.md)).
-2. Add it to the page's file with a description.
-3. Use it in the page object: `this.el.get('name')`.
+1. Find a locator that matches exactly one element: **Pick locator** in VS Code, or
+   [locator-guide.md](locator-guide.md).
+2. Add it to the page object as a property: `readonly saveButton = this.page.getByRole('button', { name: 'Save' });`
+   (a method if it takes a value).
+3. Use it in the page object's methods: `await this.saveButton.click();`
 
-`npm run bdd:typecheck` does not check element names (they are strings); a wrong name fails when the step runs.
+`npm run bdd:typecheck` checks the names: a misspelt `this.saveButon` fails before any test runs.

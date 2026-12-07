@@ -152,7 +152,7 @@ function page(run: RunResult): string {
         .join('\n');
     const healSection = heals.length
         ? `<h2>Healed locators</h2>
-<p class="muted">Selectors that found nothing; the test used the element on the right. Update the locator file. Details: <a href="healing/healing-report.html">healing report</a>.</p>
+<p class="muted">Selectors that found nothing; the test used the element on the right. Update the page object. Details: <a href="healing/healing-report.html">healing report</a>.</p>
 <table><thead><tr><th>Element</th><th>Selector</th><th>Score</th><th>Scenario</th></tr></thead><tbody>${healRows}</tbody></table>`
         : '';
     const env = Object.entries(run.environment)

@@ -1,26 +1,17 @@
-import { Page } from '@playwright/test';
 import { env } from '../../config/env';
 import { getUrl } from '../../config/urls';
-import { PageElements } from '../../ui/PageElements';
 import { PageComponent } from '../PageComponent';
 
 /**
- * The KLM GUI, with a Keycloak login form. Selectors are in locators/klm.json.
+ * The KLM GUI, with a Keycloak login form (Keycloak's default ids: check them against the real page).
  *
  * @example
  * await (await pages.klm().open()).login(env.appUsername, env.appPassword);
  */
 export class KlmPage extends PageComponent {
-    /** Its locator file. */
-    static readonly LOCATORS = 'klm';
-
-    private readonly el: PageElements;
-
-    /** @param page - the window */
-    constructor(page: Page) {
-        super(page);
-        this.el = new PageElements(page, KlmPage.LOCATORS);
-    }
+    readonly loginInput = this.page.locator('#username');
+    readonly passwordInput = this.page.locator('#password');
+    readonly loginButton = this.page.locator('#kc-login');
 
     /**
      * Opens the KLM GUI and waits for its login form.
@@ -29,16 +20,16 @@ export class KlmPage extends PageComponent {
      */
     async open(): Promise<this> {
         await this.page.goto(getUrl('FE_KLM'), { waitUntil: 'domcontentloaded', timeout: env.guiOpenTimeoutMs });
-        await this.el.get('loginInput').waitFor({ state: 'visible', timeout: env.guiOpenTimeoutMs });
+        await this.loginInput.waitFor({ state: 'visible', timeout: env.guiOpenTimeoutMs });
         await this.shared().waitUntilReady();
         return this;
     }
 
     /** Logs in and waits for the next page to load. */
     async login(userName: string, password: string): Promise<this> {
-        await this.el.get('loginInput').fill(userName);
-        await this.el.get('passwordInput').fill(password);
-        await this.el.get('loginButton').click();
+        await this.loginInput.fill(userName);
+        await this.passwordInput.fill(password);
+        await this.loginButton.click();
         await this.page.waitForLoadState('domcontentloaded', { timeout: env.guiOpenTimeoutMs });
         return this;
     }
@@ -49,7 +40,7 @@ export class KlmPage extends PageComponent {
      * @throws Error if it is still shown after GUI_OPEN_TIMEOUT_MS
      */
     async verifyLoggedIn(): Promise<this> {
-        await this.el.get('loginInput').waitFor({ state: 'hidden', timeout: env.guiOpenTimeoutMs });
+        await this.loginInput.waitFor({ state: 'hidden', timeout: env.guiOpenTimeoutMs });
         await this.shared().waitUntilReady();
         return this;
     }

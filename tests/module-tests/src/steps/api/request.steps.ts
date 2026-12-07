@@ -140,7 +140,7 @@ Then('the customers page shows the customers of the request', async ({ pages, da
     await pages.customers().open();
     await pages.customers().search(suffixOf(data));
     const grid = await pages.customers().grid().waitUntilLoaded();
-    await expect(pages.customers().rows()).toHaveCount(list.length);
+    await expect(pages.customers().rows).toHaveCount(list.length);
     for (const customer of list) {
         await expect(await grid.cells({ Name: String(customer.name) }, 'Status')).toHaveText(String(customer.status));
     }
@@ -154,8 +154,8 @@ When('I search the customers page with the request', async ({ pages, data }) => 
 
 Then('the page shows what the request expects', async ({ pages, data }) => {
     const request = data.get(Keys.REQUEST);
-    await expect(pages.customers().rows()).toHaveCount(Number(request.get('expected.rows')));
-    await expect(pages.customers().pageIndicator()).toHaveText(String(request.get('expected.indicator')));
+    await expect(pages.customers().rows).toHaveCount(Number(request.get('expected.rows')));
+    await expect(pages.customers().pageIndicator).toHaveText(String(request.get('expected.indicator')));
 });
 
 /** A request's name, email and status. */

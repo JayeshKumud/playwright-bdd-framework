@@ -3,7 +3,7 @@
 When a page object's selector stops matching (say a release renamed `#search-input` to `#item-search`), the
 framework finds the element anyway. It compares what is on the page with a **fingerprint** of the element, saved the
 last time the selector worked. The test keeps running, and the heal is reported in every report, so someone updates
-the locator file.
+the page object.
 
 Healing does not replace fixing selectors. It keeps one renamed id from failing the whole suite, and it tells you
 exactly what to fix. The [worked examples](#worked-examples) show how it scores.
@@ -14,12 +14,11 @@ exactly what to fix. The [worked examples](#worked-examples) show how it scores.
 |---|---|
 | [`healing/Healer.ts`](../src/healing/Healer.ts) | The engine, one per scenario (the `healer` fixture). Decides between "selector works", "heal" and "give up"; keeps the scenario's heals and its last element lookups. |
 | [`healing/HealingLocator.ts`](../src/healing/HealingLocator.ts) | Makes a self-healing element look like a normal Playwright `Locator`, so page objects and steps do not change (see [How a Locator heals](#how-a-locator-heals)). |
-| [`healing/HealingPage.ts`](../src/healing/HealingPage.ts) | `this.page` of a page object: a Playwright `Page` whose `getBy*()` and `locator()` return self-healing locators ([Locators written in page objects](#locators-written-in-page-objects)); `plainPage()` gives back the window. |
+| [`healing/HealingPage.ts`](../src/healing/HealingPage.ts) | `this.page` of a page object: a Playwright `Page` whose `getBy*()` and `locator()` return self-healing locators ([Locators written in page objects](#turning-it-on-for-an-element)); `plainPage()` gives back the window. |
 | [`healing/Fingerprint.ts`](../src/healing/Fingerprint.ts) | What an element looked like: tag, id, name, type, placeholder, aria-label, text, classes. Holds the browser code that reads them (`CAPTURE_SOURCE`) and that lists the page's elements (`CANDIDATES_SOURCE`). |
 | [`healing/HealingScorer.ts`](../src/healing/HealingScorer.ts) | Pure scoring, no browser: how similar a page element is to the stored fingerprint (0..1). Unit tested. |
 | [`healing/FingerprintStore.ts`](../src/healing/FingerprintStore.ts) | The baseline, [`healing/fingerprints.json`](../healing/fingerprints.json): read by every worker, merged after the run. |
-| [`healing/HealEvent.ts`](../src/healing/HealEvent.ts) | The record of one heal: element, locator file, old and new selector, score, runner-up score, URL, time, scenario. |
-| [`ui/PageElements.ts`](../src/ui/PageElements.ts) | `el.get(name)` returns a self-healing locator, unless the locator file says `"heal": false`. |
+| [`healing/HealEvent.ts`](../src/healing/HealEvent.ts) | The record of one heal: element, where it is written, old and new selector, score, runner-up score, URL, time, scenario. |
 | [`reporting/HealingReporter.ts`](../src/reporting/HealingReporter.ts) | Writes the healing report and merges the run's fingerprints into the baseline. |
 | [`steps/ui/healing.steps.ts`](../src/steps/ui/healing.steps.ts), [`features/ui/self_healing.feature`](../features/ui/self_healing.feature) | The steps and scenarios that show healing working (tagged `@healing`). |
 
@@ -40,34 +39,37 @@ In `env/common.env`, except `HEALING_UPDATE_BASELINE` (`env/dev-z.env`, `env/kt-
 
 ## Turning it on for an element
 
-Healing is on for every element of a locator file unless the entry says otherwise
-(`locators/items.json`), so page objects contain no healing code:
-
-```json
-"searchInput": { "selector": "#search-input", "description": "search by name input" },
-"rows":        { "selector": "#items-table tbody tr.item-row", "description": "the item rows", "heal": false }
-```
+Every locator a page object writes on `this.page` heals; one on `this.plainPage` never does. Page objects contain
+no healing code ([locators.md](locators.md#locators-in-page-objects)):
 
 ```ts
-await this.el.get('searchInput').fill(name);   // heals if #search-input is gone
+readonly searchInput = this.page.locator('#search-input');       // heals if #search-input is gone
+readonly rows = this.plainPage.locator('#items-table tbody tr');  // may be none: never healed
 ```
 
-- **Key:** `<locator file>.<name>` (`items.searchInput`); with placeholders, each value is part of the key
-  (`common.dropdownOption.Price Item`), so each option has its own fingerprint and a heal never returns another
-  option. The key names the stored fingerprint: rename the entry and it starts over without a baseline.
-- **Description:** what people read in logs and reports, and what `the "..." locator was healed to "..."` matches
-  (the key works there too).
+- **Key:** `<page class> > <locator code>`: `CustomersPage > locator('#search-input')`. The value of a method is in
+  the code, so `textButton('Admin')` and `textButton('Log Out')` are two elements, each with its own fingerprint,
+  and a heal never returns another option. The key follows the code: change a locator (or the value passed to it)
+  and it starts over without a baseline; the next passing run captures it. The old one stays in
+  `fingerprints.json` until removed.
+- **Chains** (`.filter()`, `.getByRole()`, `.first()`): the whole chain is one element, fingerprinted and healed.
+- **Name in reports:** the locator code, or `.describe('...')` if given (it does not change the key). What
+  `the "..." locator was healed to "..."` matches; the key works there too.
+- **"Update" points to** the line the locator is written on: `src/pages/sample/CustomersPage.ts:20`.
+- **The new locator in a heal** is Playwright code to paste there: the first of `getByTestId`, `getByRole` with the
+  element's name, `getByLabel`, `getByPlaceholder`, `getByAltText`, `getByTitle`, `getByText` that matches
+  **exactly** the healed element on the page, else `locator('<the selector the heal used>')`. The test itself
+  goes on with the selector the heal used.
 - **Use it only for elements that are always there:** inputs, buttons, links, headings. Elements that can
   legitimately be missing, such as result rows, a "No items found." message, a banner that comes and goes or a
-  dropdown list that closes, get `"heal": false`. Otherwise their absence would start a search for a look-alike,
-  and a wrong element could pass an assertion. The files already mark these.
-- **Never healed:** grid elements (`GridLibrary` uses `{ heal: false }` for its whole file), and selectors taken
-  with `el.selector(name)` to build other selectors.
+  dropdown list that closes, go on `this.plainPage`. Otherwise their absence would start a search for a
+  look-alike, and a wrong element could pass an assertion.
+- **Never healed:** grid elements (`GridLibrary` reads its locator file with `{ heal: false }`).
 
 ## How a Locator heals
 
-Finding an element is asynchronous, but `el.get()` must still return a `Locator` at once, so that
-`await el.get('x').click()` and `await expect(el.get('x')).toBeVisible()` keep working. `el.get()` therefore returns
+Finding an element is asynchronous, but `this.page.locator()` must still return a `Locator` at once, so that
+`await this.x.click()` and `await expect(this.x).toBeVisible()` keep working. It therefore returns
 a **healing locator**: a `Locator` whose browser calls first ask the healer for the element:
 
 | You call | What happens |
@@ -80,46 +82,12 @@ a **healing locator**: a `Locator` whose browser calls first ask the healer for 
 | `page()`, `toString()` | the original locator's |
 
 
-## Locators written in page objects
-
-A page object can write its locators with Playwright's own methods instead of a locator file
-([locators.md](locators.md#locators-in-page-objects)):
-
-```ts
-readonly searchButton = this.page.getByRole('button', { name: 'Search' }).describe('search button');
-```
-
-They heal the same way (the same probe, fingerprint, scoring, thresholds, baseline, reports and "checked as it is"
-rule). What differs:
-
-| | Locator file entry | Locator in a page object |
-|---|---|---|
-| Turned on | `"heal"` not `false` | written on `this.page`; `this.plainPage` never heals |
-| Key (names the fingerprint) | `items.searchInput` | `<page class> > <locator code>`: `SearchPage > getByRole('button', { name: 'Search' })` |
-| Values | one key per placeholder value | the value is in the code, so one key per value: `textButton('Admin')` and `textButton('Log Out')` are two elements |
-| Chains (`.filter()`, `.getByRole()`, `.first()`) | heal the entry, then apply the chain | the whole chain is one element: the one the page object uses is fingerprinted and healed |
-| Name in reports | `description` | `.describe('...')`, else the locator code; `describe` does not change the key |
-| "Update" points to | `locators/items.json` | the line the locator is written on: `src/pages/fe-module/HomePage.ts:24` |
-| The new locator in a heal | the CSS selector that worked: `#item-search` | Playwright code to paste there: `getByRole('button', { name: 'Find', exact: true })` |
-
-The new locator is the first of these that matches **exactly** the healed element, checked on the page:
-`getByTestId`, `getByRole` with the element's name, `getByLabel`, `getByPlaceholder`, `getByAltText`, `getByTitle`,
-`getByText`, and else `locator('<the selector the heal used>')`. The test itself goes on with the selector the heal
-used, as for a locator file.
-
-**The key follows the code.** Changing a locator (or the value passed to it) starts a new fingerprint, the same as
-renaming a locator file entry: the next passing run captures it. The old one stays in `fingerprints.json` until
-removed.
-
-[`HealingPage.test.ts`](../src/healing/HealingPage.test.ts) shows it on real pages: a button whose name changes
-(`getByRole`), a field whose label changes (`getByLabel`), a renamed test id (`getByTestId`), chains, and what never
-heals.
 
 ## Complete flow
 
 ```mermaid
 flowchart TD
-    A["Page object uses el.get('searchInput')<br/>(an action or an assertion)"] --> B{"HEALING_ENABLED and<br/>heal not false?"}
+    A["Page object uses this.searchInput<br/>(an action or an assertion)"] --> B{"HEALING_ENABLED and<br/>on this.page?"}
     B -- no --> P["plain page.locator(selector)"]
     B -- yes --> C{"Already healed in<br/>this scenario?"}
     C -- yes --> H["use the healed selector"]
@@ -143,7 +111,7 @@ flowchart TD
 
 ### 1. Resolving an element
 
-1. **Healing off**, or `"heal": false`: the plain locator; nothing is captured.
+1. **Healing off**, or `this.plainPage`: the plain locator; nothing is captured.
 2. **Already healed in this scenario:** the cached replacement, so the probe wait is paid once per element per
    scenario. The cache lives in the scenario's `Healer`, so the next scenario starts clean.
 3. **A check that may find nothing** (see the table above): the original selector, as it is.
@@ -176,7 +144,7 @@ before they were added.
 Empty values are left out of the file, and the scorer ignores them. The search input:
 
 ```json
-"items.searchInput": {
+"CustomersPage > locator('#search-input')": {
   "tag": "input",
   "id": "search-input",
   "name": "q",
@@ -200,7 +168,7 @@ so:
 - **The baseline is always the last good state.** Each run refreshes it, so small changes (a new class, a
   reworded label) are absorbed step by step, and a later rename is compared with a recent picture of the element.
 - **Heals never write to the baseline.** A healed element is not captured, so the baseline keeps describing the
-  element the locator file *means* until someone fixes the selector. After the fix, the next passing run captures
+  element the page object *means* until someone fixes the locator. After the fix, the next passing run captures
   the new fingerprint.
 - **A fresh checkout without the file heals nothing** until each element has worked once. Inside one worker, an
   element captured earlier in the run can heal later in the same run: that is how
@@ -220,8 +188,8 @@ same way) and a **selector that finds exactly that element**, in this order of p
 2. `tag[name="…"]`, if that is unique
 3. a `tag:nth-of-type(n) > …` path that climbs to the nearest ancestor with a unique id (or up to `<body>`)
 
-The new selector in a heal is therefore usually a clean `#id`. On pages without ids it may be a positional path,
-which is a good reason to update the locator file soon rather than rely on the heal.
+The selector a heal uses is therefore usually a clean `#id`. On pages without ids it may be a positional path,
+which is a good reason to update the page object soon rather than rely on the heal.
 
 If the page navigates during the scan ("Execution context was destroyed", a redirect or a form post), the healer
 waits for the new page, checks the original selector again, and scans the new page once more.
@@ -271,7 +239,7 @@ On success the healer:
 
 1. records a heal (scores rounded to 2 decimals),
 2. reuses the new selector for that element for the rest of the scenario,
-3. logs `[HEAL] HEALED search by name input: '#search-input' -> '#item-search' (score 0.80, runner-up 0.27) on http://… - update locators/items.json`,
+3. logs `[HEAL] HEALED locator('#search-input'): 'locator('#search-input')' -> 'getByPlaceholder('Search by name', { exact: true })' (score 0.80, runner-up 0.27) on http://… - update src/pages/sample/CustomersPage.ts:20`,
 4. appends the heal as one JSON line to `reports/healing/heals.jsonl`,
 5. runs the action on the new element, and the step goes on.
 
@@ -361,8 +329,8 @@ HEALING_ENABLED=false npm run bdd:test  # everything with plain locators
   probably not reach 0.6, and the test fails normally.
 - **The main frame only:** elements inside iframes are not scanned.
 - **Cached heals are not checked again** for the rest of the scenario.
-- **Changing text:** for elements like `items.pageIndicator` ("Page 1 of 2") the text is part of the fingerprint,
+- **Changing text:** for elements like `pageIndicator` ("Page 1 of 2") the text is part of the fingerprint,
   so the baseline changes whenever the text does. Harmless, but it shows as churn in `fingerprints.json`.
 - **Local runs rewrite the baseline** (`HEALING_UPDATE_BASELINE=true` in dev): review those diffs.
-- **A heal is a to-do, not a fix:** update the selector in the locator file. The healing report gives the line to
+- **A heal is a to-do, not a fix:** update the locator in the page object. The healing report gives the line to
   change.

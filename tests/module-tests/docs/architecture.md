@@ -39,8 +39,8 @@ flowchart TB
 
     subgraph Fw["Framework (src/)"]
         CORE["core/<br/>ScenarioState · Keys · Cleanup · unique"]
-        PG["pages/<br/>ItemsPage · PricePage · WindowNavigator<br/>ui/: PageElements · GridLibrary"]
-        LOC["pages/locators/*.json"]
+        PG["pages/<br/>ItemsPage · PricePage · WindowNavigator<br/>healing/: HealingPage<br/>ui/: PageElements · GridLibrary"]
+        LOC["pages/locators/grid.*.json"]
         API["api/<br/>ItemsApi · ApiLog"]
         ENV["config/env.ts"]
     end
@@ -139,7 +139,6 @@ classDiagram
     ItemsApi --> ApiLog : sends and records calls
     PageComponent <|-- ItemsPage
     WindowNavigator --> PageComponent : current page
-    ItemsPage --> PageElements
     ItemsPage --> GridLibrary
     GridLibrary --> PageElements
 ```
@@ -224,7 +223,7 @@ The API call and the page use the same browser context, so if the app needed a l
 | ------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | test a new endpoint             | a method on the API client in `src/api/`, then a step                                                       |
 | talk to a new service           | a client class in `src/api/`, a fixture in `fixtures/test.ts`, steps in `src/steps/api/` ([api.md](api.md)) |
-| test a new page                 | `src/pages/locators/<page>.json`, a page object, a fixture, steps ([page-objects.md](page-objects.md))      |
+| test a new page                 | a page object with its locators, a method in `Pages.ts`, steps ([page-objects.md](page-objects.md))         |
 | a new kind of grid              | a `grid.<name>.json` locator file ([page-objects.md](page-objects.md#grids-gridlibrary))                    |
 | share a new value between steps | a key in `Keys` ([keys.md](keys.md))                                                                        |
 | clean up a new kind of resource | `cleanup.add(...)` in the step, or a tear-down in its fixture                                               |

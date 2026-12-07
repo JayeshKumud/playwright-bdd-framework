@@ -19,14 +19,14 @@ add something. The framework parts that know nothing of the application are in `
 
 | Where | What | Files |
 |---|---|---|
-| `src/ui/` | the framework's building blocks, for any page | `PageElements` (locator file + self-healing), `GridLibrary` (data grids) |
+| `src/ui/` | the framework's building blocks, for any page | `GridLibrary` (data grids) and `PageElements`, which reads its locator files |
 | `src/pages/` | what every page object is, and the lists: a new page or window is added here | `PageComponent` (what every page has), `PageComponentFactory` (creates them), `Pages` (every page object: the `pages` fixture), `Window` (every window and its page object) |
 | `src/pages/shared/` | what the application's windows share | `SharedElements` (dropdown, help), `CommonActions` (help, shortcuts, log out), `WindowNavigator` (switching between windows), `GenericPage` (a window with no page object of its own) |
 | `src/pages/fe-module/` | FE_MODULE (kt-1): the home page and the windows opened from it | `HomePage`, `PricePage`, `UniquePage` |
 | `src/pages/klm/`, `src/pages/gsn/` | the KLM and GSN GUIs (FE_KLM, FE_GSN) | `KlmPage`, `GsnPage` |
 | `src/pages/module01/`, `src/pages/module02/` | dev-z's front-end modules (FE_MODULE01, FE_MODULE02) | `Module01Page`, `Module02Page`, and the module's next pages |
-| `src/pages/sample/` | the sample app | `ItemsPage` |
-| `src/pages/locators/` | every locator file, in one folder: their names are the self-healing baseline's keys, so they stay unique | `klm.json`, `items.json`, ... (a module's: `module01.<page>.json`) |
+| `src/pages/sample/` | the sample app | `CustomersPage` |
+| `src/pages/locators/` | the grid locator files (page objects keep their locators in the class) | `grid.ag-grid.json`, `grid.customers-table.json` |
 
 ## A page object
 
@@ -69,21 +69,16 @@ Everything every page has comes from `PageComponent`, so it is there on any page
 | `selectDropdownOption(option)`, `clickFilterDropdown(label)`, `filterDropdownValue(label)` | the window's dropdown and filter dropdowns |
 | `uniqueColumns` | columns that show the names a scenario made unique (none by default) |
 
-A page object not converted yet keeps its selectors in a locator file: it names the file in `LOCATORS` and builds a
-private `PageElements` from it. Steps never see it; they use the page's methods:
+A full page object, like the sample app's [`CustomersPage`](../src/pages/sample/CustomersPage.ts):
 
 ```ts
 export class ItemsPage extends PageComponent {
-  static readonly LOCATORS = 'items';           // src/pages/locators/items.json
   static readonly PATH = '/';
   static readonly TITLE = 'Item Management';
 
-  private readonly el: PageElements;
-
-  constructor(page: Page) {
-    super(page);
-    this.el = new PageElements(page, ItemsPage.LOCATORS);
-  }
+  readonly searchInput = this.page.locator('#search-input');
+  readonly searchButton = this.page.locator('#search-button');
+  readonly noResultsMessage = this.plainPage.locator('#no-results');   // may rightly be missing: never healed
 
   async open(): Promise<this> {
     await this.page.goto(ItemsPage.PATH);       // relative to BASE_URL
@@ -91,13 +86,9 @@ export class ItemsPage extends PageComponent {
   }
 
   async search(name: string): Promise<this> {
-    await this.el.get('searchInput').fill(name);
-    await Promise.all([this.page.waitForURL(/[?&]q=/), this.el.get('searchButton').click()]);
+    await this.searchInput.fill(name);
+    await Promise.all([this.page.waitForURL(/[?&]q=/), this.searchButton.click()]);
     return this;
-  }
-
-  noResultsMessage(): Locator {
-    return this.el.get('noResults');
   }
 }
 ```
@@ -106,7 +97,7 @@ Conventions:
 
 - **Actions return `this`**, so they can be chained, and wait for their own result (the search waits for the
   new URL). Steps should not need `waitForTimeout`.
-- **Checks belong in steps**, with `expect`. Page objects return `Locator`s for them (`noResultsMessage()`);
+- **Checks belong in steps**, with `expect`. Page objects give `Locator`s for them (`noResultsMessage`);
   web-first assertions (`toHaveText`, `toBeVisible`) wait up to `EXPECT_TIMEOUT_MS`.
 - **`open()` verifies the page** (title, a key element), so a wrong URL fails at once with a clear message.
 - **`verifyDisplayed()` ends with `waitUntilReady()`**, so the page has finished loading before the next step or

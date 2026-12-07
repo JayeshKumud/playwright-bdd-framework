@@ -57,7 +57,7 @@ flowchart LR
     F["Feature line<br/>When I search the items page for that item"] --> S["Step definition<br/>src/steps/ui/items.steps.ts"]
     S --> D["data<br/>(what earlier steps stored)"]
     S --> P["Page object<br/>pages.items().search(name)"]
-    P --> L["Locators<br/>locators/items.json"]
+    P --> L["Locators<br/>in the page object"]
     S --> A["API client<br/>itemsApi / api"]
 ```
 

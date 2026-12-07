@@ -89,7 +89,7 @@ REPORTING     │ src/reporting/: ExtentReporter, SummaryReporter, HealingReport
 | Framework: data | `src/core/` | data shared between steps (`ScenarioState` + `Keys`), clean-up, unique names, `${variables}`, the logger, request templates | |
 | Reporting | `src/reporting/` | the Extent-style report, the run summary, the healing report, publishing | |
 
-Who may call whom: a step calls page objects, API clients and `data`; a page object calls `PageElements` and
+Who may call whom: a step calls page objects, API clients and `data`; a page object uses its own locators and
 `GridLibrary`; nothing below the steps knows about Gherkin, and steps never hold a selector or a URL.
 
 ## 2. The run, end to end
@@ -284,14 +284,14 @@ sequential                                       ██ ██ ██   (alone, 
                                ▼
 ┌────────────────────────────────────────────────────────────┐
 │ page object (extends PageComponent)                        │
-│   this.el.get('searchInput').fill(name)                    │
+│   this.searchInput.fill(name)                              │
 └────────────────────────────────────────────────────────────┘
                                │
                                ▼
 ┌────────────────────────────────────────────────────────────┐
-│ PageElements.get(name, params)                             │ ── healing off ──► the plain Locator
-│   the selector from locators/<LOCATORS>.json               │    ("heal": false, or HEALING_ENABLED=false)
-│   (an unknown name fails here, listing the known ones)     │
+│ this.page.locator('#search-input') (HealingPage)           │ ── healing off ──► the plain Locator
+│   written in the page object; an unknown name fails the    │    (this.plainPage, or HEALING_ENABLED=false)
+│   typecheck                                                │
 └────────────────────────────────────────────────────────────┘
                                │ a healing Locator; on use, Healer.resolve:
                                ▼
@@ -322,7 +322,7 @@ sequential                                       ██ ██ ██   (alone, 
 |---|---|---|
 | `Pages`, `PageComponentFactory` | `src/pages/Pages.ts`, `src/pages/PageComponentFactory.ts` | one page object per type and scenario; [page-objects.md](page-objects.md) |
 | page object | `src/pages/<module>/<Name>Page.ts`, extends `PageComponent` | locator properties, `verifyDisplayed()`, `grid()`, `window()` |
-| `PageElements` | `src/ui/PageElements.ts`, `src/pages/locators/*.json` | the locator file is found by its name; [locators.md](locators.md) |
+| `PageElements` | `src/ui/PageElements.ts`, `src/pages/locators/grid.*.json` | the grids' locator files, found by name; [locators.md](locators.md) |
 | healing | `src/healing/` | [healing.md](healing.md) |
 | grids | `src/ui/GridLibrary.ts` | `windows.current().grid()`; [multiple-grids.md](multiple-grids.md) |
 

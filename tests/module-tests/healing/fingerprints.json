@@ -1,46 +1,46 @@
 {
-  "customers.addButton": {
+  "CustomersPage > locator('#add-customer-button')": {
     "tag": "button",
     "id": "add-customer-button",
     "type": "submit",
     "text": "Add Customer"
   },
-  "customers.newEmail": {
+  "CustomersPage > locator('#new-customer-email')": {
     "tag": "input",
     "id": "new-customer-email",
     "name": "email",
     "type": "email",
     "placeholder": "Email"
   },
-  "customers.newName": {
+  "CustomersPage > locator('#new-customer-name')": {
     "tag": "input",
     "id": "new-customer-name",
     "name": "name",
     "type": "text",
     "placeholder": "Name"
   },
-  "customers.nextPage": {
+  "CustomersPage > locator('#next-page-link')": {
     "tag": "a",
     "id": "next-page-link",
     "text": "Next"
   },
-  "customers.pageIndicator": {
+  "CustomersPage > locator('#page-indicator')": {
     "tag": "span",
     "id": "page-indicator",
     "text": "Page 1 of 1"
   },
-  "customers.previousPage": {
+  "CustomersPage > locator('#prev-page-link')": {
     "tag": "a",
     "id": "prev-page-link",
     "text": "Previous"
   },
-  "customers.searchButton": {
+  "CustomersPage > locator('#search-button')": {
     "tag": "button",
     "id": "search-button",
     "type": "submit",
     "text": "Search"
   },
-  "customers.searchInput": {
+  "CustomersPage > locator('#search-input')": {
     "tag": "input",
     "id": "search-input",
     "name": "q",

@@ -76,8 +76,8 @@ tests/module-tests/
 │   ├── steps/                    step definitions, by area
 │   ├── pages/                    page objects, one folder per module; Pages, Window, grids (the lists)
 │   │   ├── shared/               SharedElements, CommonActions, WindowNavigator
-│   │   └── locators/*.json       selectors, one file per page or grid
-│   ├── ui/                       PageElements (locator files), GridLibrary: the building blocks of pages
+│   │   └── locators/grid.*.json  grid selectors, one file per kind of grid
+│   ├── ui/                       GridLibrary and PageElements (grid locator files): the building blocks of pages
 │   ├── api/                      API clients (ItemsApi) and the scenario's API log
 │   ├── healing/                  self-healing locators: Healer, fingerprints, scoring (docs/healing.md)
 │   ├── reporting/                Extent-style report, run summary, healing report (Playwright reporters)
@@ -123,10 +123,10 @@ browser context is still open.
 
 ### Adding a page
 
-1. `src/pages/locators/orders.json`: `{ "submit": "#submit", "row": "tr:has(td:text-is('ID'))" }`.
-2. `src/pages/<module>/OrdersPage.ts` (for example `src/pages/fe-module/`): `extends PageComponent`, `static readonly LOCATORS = 'orders'`, `this.el = new PageElements(page, OrdersPage.LOCATORS)`, then `this.el.get('submit')` and
-   `this.el.get('row', { ID: '42' })`.
-3. Add a method to `src/pages/Pages.ts`: `orders(): OrdersPage { return this.get(OrdersPage); }`,
+1. `src/pages/<module>/OrdersPage.ts` (for example `src/pages/fe-module/`): `extends PageComponent`, one property
+   per element, `readonly submit = this.page.getByRole('button', { name: 'Submit' });`, and a method for one that
+   takes a value, `row(id: string) { return this.page.getByRole('row').filter({ hasText: id }); }`.
+2. Add a method to `src/pages/Pages.ts`: `orders(): OrdersPage { return this.get(OrdersPage); }`,
    then use `pages.orders()` in the steps.
 
 ### Grids

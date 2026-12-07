@@ -5,9 +5,7 @@ How to find an element in the browser, choose a selector that keeps working, and
 ## 1. How a locator gets used
 
 ```
-locators/items.json   "searchInput": "#search-input"
-        │
-PageElements.get('searchInput')  →  page.locator('#search-input')   (a lazy Locator: nothing searched yet)
+readonly searchInput = this.page.locator('#search-input')   (a lazy Locator: nothing searched yet)
         │
 .fill('Ada')                     →  waits until exactly one element matches, is visible and editable,
                                     up to ACTION_TIMEOUT_MS, then types
@@ -24,8 +22,8 @@ feature: it shows that a selector is not specific enough. Use `.first()` only wh
 npx playwright codegen http://127.0.0.1:8000
 ```
 
-Click the element; codegen shows the locator it would use (`getByRole('button', { name: 'Search' })`). Turn it
-into a selector string (section 4).
+Click the element; codegen shows the locator it would use (`getByRole('button', { name: 'Search' })`). Paste it
+into the page object on `this.page`.
 
 ### Pick it in the inspector
 
@@ -56,7 +54,8 @@ styling classes (`.btn-primary`).
 
 ## 4. Selector strings
 
-`PageElements` takes selector strings, so the `getBy...` methods are written as their string forms:
+Page objects use the `getBy...` methods directly. Only the grid locator files (`PageElements`) take selector
+strings, where the methods are written as their string forms:
 
 | Method | String |
 |---|---|
@@ -78,11 +77,13 @@ Useful Playwright CSS extensions:
 | `button:visible` | only visible buttons |
 | `#form >> role=button[name='Save']` | the Save button inside `#form` |
 
-## 5. Writing it in JSON
+## 5. Writing it in the page object
 
 ### Quotes
 
-JSON strings use double quotes, so use **single quotes inside the selector**:
+The code uses single quotes, so a CSS selector with quotes in it goes between double quotes:
+`this.page.locator("button[data-testid^='dropdown-menu']")`. In a grid's JSON file, the same: **single quotes
+inside the selector**:
 
 ```json
 "save": "role=button[name='Save']"
@@ -90,26 +91,23 @@ JSON strings use double quotes, so use **single quotes inside the selector**:
 
 If you need a double quote, escape it: `"text=\"Saved\""`.
 
-### One entry for many elements (placeholders)
+### One locator for many elements (a value)
 
-```json
-"rowByName": "#items-table tr:has(td:text-is('NAME'))"
-```
+A method that takes the value:
 
 ```ts
-this.el.get('rowByName', { NAME: item.name });
+rowByName(name: string): Locator {
+  return this.page.getByRole('row').filter({ hasText: name });
+}
 ```
 
 ### An element inside another one
 
-```json
-"row": "#items-table tbody tr.item-row",
-"rowName": ".col-name"
-```
-
 ```ts
-const row = this.el.get('row').filter({ hasText: name });
-await expect(row.locator(this.el.selector('rowName'))).toHaveText(name);
+readonly rows = this.plainPage.locator('#items-table tbody tr.item-row');
+
+const row = this.rows.filter({ hasText: name });
+await expect(row.locator('.col-name')).toHaveText(name);
 ```
 
 ### A cell or button in a grid row
@@ -127,7 +125,7 @@ await grid.elements({ Name: 'Ada Lovelace' }, 'button', 'Actions');
 | `strict mode violation: ... resolved to 3 elements` | selector too broad | add the parent, a role name, or `:text-is` |
 | timeout waiting for the locator | wrong selector, element in a popup, or not shown yet | check it in the inspector; for a popup use `windows.open` |
 | works locally, fails in CI | generated id, or different viewport | use a stable attribute; check `VIEWPORT_WIDTH` |
-| `"x" is not in the locators/....json` | name typo, or the element is in another page's file | check the file the page object imports |
+| `Property 'x' does not exist on type ...` (typecheck) | name typo, or the element is on another page object | check the page object's properties |
 | text match fails on `"Ada "` | extra spaces | `:text-is` trims; `GridLibrary` ignores spaces around values |
 
 ## 7. Checking a locator

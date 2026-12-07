@@ -1,7 +1,7 @@
 @ui @healing @Parallel @CustomerSuite
 Feature: Self-healing locators
   When an element's selector stops matching, the framework finds the element by its last known fingerprint,
-  keeps the test running and reports the change so the locator file can be updated (docs/healing.md).
+  keeps the test running and reports the change so the page object can be updated (docs/healing.md).
 
   @PRGBATR-1012
   Scenario: Search keeps working after the search box id changes
@@ -11,7 +11,7 @@ Feature: Self-healing locators
     And the app's HTML renames the id "search-input" to "customer-search"
     When I search the customers page for that customer
     Then the results show only that customer with status "active"
-    And the "search by name input" locator was healed to "#customer-search"
+    And the "locator('#search-input')" locator was healed to "getByPlaceholder('Search by name', { exact: true })"
 
   @PRGBATR-1013
   Scenario: Adding a customer keeps working after the button id changes
@@ -19,5 +19,5 @@ Feature: Self-healing locators
     And the app's HTML renames the id "add-customer-button" to "create-customer"
     When I add a customer named "Grace Hopper" through the form
     Then the customer can be found by id with status "active"
-    And the "customers.addButton" locator was healed to "#create-customer"
+    And the "CustomersPage > locator('#add-customer-button')" locator was healed to "getByRole('button', { name: 'Add Customer', exact: true })"
 
