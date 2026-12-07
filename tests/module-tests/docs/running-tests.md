@@ -292,9 +292,12 @@ There is no workflow that runs the scenarios yet, because they need the applicat
 
 ```bash
 npm ci                                          # in the repository root
-npx playwright install --with-deps chromium
-TEST_ENV=kt-1 npm run bdd:test
+npx playwright install ffmpeg                   # once per agent: kt-1 records videos of failures (or VIDEO=off)
+TEST_ENV=kt-1 npm run bdd:test                  # in the agent's installed Edge: nothing else to install
 ```
+
+The agent needs Microsoft Edge (Windows agents have it). On one without Edge, set `BROWSER_CHANNEL=` in the job and
+run `npx playwright install --with-deps chromium` instead, which downloads Playwright's Chromium.
 
 With `CI` set (every pipeline sets it) and `ALLURE_SERVICE_URL` / `ARTIFACTORY_URL` and their secrets given, the run
 publishes the Allure and Extent reports itself ([reporting.md](reporting.md#publishing-allure-docker-service-and-jfrog-artifactory)).

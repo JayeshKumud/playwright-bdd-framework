@@ -168,5 +168,7 @@ Things to check when merging:
   `tests/module-tests/package.json` with only `{ "type": "commonjs" }` in it, or the code fails to load (then run
   `npm run bdd:...` from the root, as npm would stop at that file).
 
-In CI, in the repository root: `npm ci && npx playwright install --with-deps chromium && TEST_ENV=kt-1 npm run bdd:test`,
-then publish `tests/module-tests/reports`.
+In CI, in the repository root: `npm ci && TEST_ENV=kt-1 npm run bdd:test`, then publish `tests/module-tests/reports`.
+The scenarios run in the Edge installed on the agent (`BROWSER_CHANNEL=msedge`), so no browser is downloaded: use an
+agent with Edge (Windows agents have it). kt-1 records a video of failed scenarios (`VIDEO=retain-on-failure`), which
+needs Playwright's ffmpeg: run `npx playwright install ffmpeg` once on the agent, or set `VIDEO=off` in the job.
