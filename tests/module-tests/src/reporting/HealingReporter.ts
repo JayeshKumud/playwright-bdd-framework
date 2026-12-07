@@ -73,7 +73,7 @@ export default class HealingReporter implements Reporter {
             'heals.jsonl',
             'healing-report.html',
             'healing-report.json',
-            'fingerprints.updated.json',
+            updatedName(this.fingerprintsFile),
         ]) {
             fs.rmSync(path.join(this.dir, name), { recursive: true, force: true });
         }
@@ -173,7 +173,7 @@ export default class HealingReporter implements Reporter {
             FingerprintStore.write(this.fingerprintsFile, changes.fingerprints);
             return { changes, file: this.fingerprintsFile, written: true };
         }
-        const copy = path.join(this.dir, 'fingerprints.updated.json');
+        const copy = path.join(this.dir, updatedName(this.fingerprintsFile));
         FingerprintStore.write(copy, changes.fingerprints);
         return { changes, file: copy, written: false };
     }
@@ -181,6 +181,11 @@ export default class HealingReporter implements Reporter {
     printsToStdio(): boolean {
         return false;
     }
+}
+
+/** The updated copy of a baseline: fingerprints.kt-1.json -> fingerprints.kt-1.updated.json. */
+export function updatedName(baseline: string): string {
+    return path.basename(baseline).replace(/\.json$/, '') + '.updated.json';
 }
 
 /** Groups heals by element and new selector. */

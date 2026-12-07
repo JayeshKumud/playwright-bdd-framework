@@ -17,15 +17,14 @@ exactly what to fix. The [worked examples](#worked-examples) show how it scores.
 | [`healing/HealingPage.ts`](../src/healing/HealingPage.ts) | `this.page` of a page object: a Playwright `Page` whose `getBy*()` and `locator()` return self-healing locators ([Locators written in page objects](#turning-it-on-for-an-element)); `plainPage()` gives back the window. |
 | [`healing/Fingerprint.ts`](../src/healing/Fingerprint.ts) | What an element looked like: tag, id, name, type, placeholder, aria-label, text, classes. Holds the browser code that reads them (`CAPTURE_SOURCE`) and that lists the page's elements (`CANDIDATES_SOURCE`). |
 | [`healing/HealingScorer.ts`](../src/healing/HealingScorer.ts) | Pure scoring, no browser: how similar a page element is to the stored fingerprint (0..1). Unit tested. |
-| [`healing/FingerprintStore.ts`](../src/healing/FingerprintStore.ts) | The baseline, [`healing/fingerprints.json`](../healing/fingerprints.json): read by every worker, merged after the run. |
+| [`healing/FingerprintStore.ts`](../src/healing/FingerprintStore.ts) | The baseline of the environment, [`healing/fingerprints.dev-z.json`](../healing/fingerprints.dev-z.json) or [`fingerprints.kt-1.json`](../healing/fingerprints.kt-1.json): read by every worker, merged after the run. |
 | [`healing/HealEvent.ts`](../src/healing/HealEvent.ts) | The record of one heal: element, where it is written, old and new selector, score, runner-up score, URL, time, scenario. |
 | [`reporting/HealingReporter.ts`](../src/reporting/HealingReporter.ts) | Writes the healing report and merges the run's fingerprints into the baseline. |
 | [`steps/ui/healing.steps.ts`](../src/steps/ui/healing.steps.ts), [`features/ui/self_healing.feature`](../features/ui/self_healing.feature) | The steps and scenarios that show healing working (tagged `@healing`). |
 
 ## Configuration
 
-In `env/common.env`, except `HEALING_UPDATE_BASELINE` (`env/dev-z.env`, `env/kt-1.env`); an environment variable or
-`env/local.env` wins, as for every setting:
+In `env/common.env`; an environment variable or `env/local.env` wins, as for every setting:
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -33,8 +32,8 @@ In `env/common.env`, except `HEALING_UPDATE_BASELINE` (`env/dev-z.env`, `env/kt-
 | `HEALING_PROBE_TIMEOUT_MS` | `2000` | how long the element's own selector may take to appear before healing starts |
 | `HEALING_MIN_SCORE` | `0.6` | the lowest similarity accepted for a replacement |
 | `HEALING_MIN_MARGIN` | `0.15` | the best candidate must beat the second best by this much |
-| `HEALING_FINGERPRINTS_FILE` | `healing/fingerprints.json` | the baseline (keep it in git) |
-| `HEALING_UPDATE_BASELINE` | `true` (dev-z), `false` (kt-1) | write the run's new fingerprints back to the baseline; with `false` they go to `reports/healing/fingerprints.updated.json` |
+| `HEALING_FINGERPRINTS_FILE` | `healing/fingerprints.<TEST_ENV>.json` | the baseline, one per environment (keep them in git) |
+| `HEALING_UPDATE_BASELINE` | `true` on your machine, `false` in a pipeline (`CI` set) | write the run's new fingerprints back to the baseline; with `false` they go to `reports/healing/fingerprints.<TEST_ENV>.updated.json` ([accepting them](#accepting-a-pipelines-fingerprints)) |
 | `HEALING_REPORT_DIR` | `reports/healing` | `heals.jsonl`, the healing report, the run's captured fingerprints |
 
 ## Turning it on for an element
@@ -51,7 +50,7 @@ readonly rows = this.plainPage.locator('#items-table tbody tr');  // may be none
   the code, so `textButton('Admin')` and `textButton('Log Out')` are two elements, each with its own fingerprint,
   and a heal never returns another option. The key follows the code: change a locator (or the value passed to it)
   and it starts over without a baseline; the next passing run captures it. The old one stays in
-  `fingerprints.json` until removed.
+  the baseline until removed.
 - **Chains** (`.filter()`, `.getByRole()`, `.first()`): the whole chain is one element, fingerprinted and healed.
 - **Name in reports:** the locator code, or `.describe('...')` if given (it does not change the key). What
   `the "..." locator was healed to "..."` matches; the key works there too.
@@ -156,13 +155,30 @@ Empty values are left out of the file, and the scorer ignores them. The search i
 **Workers and the baseline.** Playwright runs workers as separate processes, which must not write the same file,
 so:
 
-1. Every worker reads `healing/fingerprints.json` once, on first use.
+1. Every worker reads the environment's baseline (`healing/fingerprints.<TEST_ENV>.json`) once, on first use.
 2. When a fingerprint differs from the one it knows, the worker uses it at once and writes it to its own file,
    `reports/healing/captures/worker-<pid>.json`.
-3. After the run, `HealingReporter` merges those files into `healing/fingerprints.json`: the newest capture of each
-   key wins, keys are sorted so the file diffs cleanly in git. With `HEALING_UPDATE_BASELINE=false` (the kt-1 default)
-   the merged baseline goes to `reports/healing/fingerprints.updated.json` instead, so a pipeline never changes the
-   checked-in file but can publish the new one.
+3. After the run, `HealingReporter` merges those files into the baseline: the newest capture of each key wins, keys
+   are sorted so the file diffs cleanly in git. In a pipeline (`CI` set, so `HEALING_UPDATE_BASELINE=false`) the
+   merged baseline goes to `reports/healing/fingerprints.<TEST_ENV>.updated.json` instead, so a pipeline never
+   changes the checked-in file but publishes the new one with its reports.
+
+**One baseline per environment.** dev-z and kt-1 may run different builds of the application, so each keeps its
+own fingerprints: a run on one never overwrites the other's. An element captured on dev-z does not help kt-1 heal
+until a kt-1 run has captured it too.
+
+### Accepting a pipeline's fingerprints
+
+A pipeline's run leaves the baseline as it is. To take its new fingerprints, put its
+`fingerprints.<env>.updated.json` (from the job's reports artifact) somewhere and run, in the repository root:
+
+```bash
+npm run bdd:healing:accept -- <path>/fingerprints.kt-1.updated.json   # -> healing/fingerprints.kt-1.json
+npm run bdd:healing:accept                                            # every updated copy in reports/healing/
+```
+
+Then review the git diff of `healing/` and commit it. The same works for a local run with
+`HEALING_UPDATE_BASELINE=false` in `env/local.env`.
 
 
 - **The baseline is always the last good state.** Each run refreshes it, so small changes (a new class, a
@@ -174,7 +190,7 @@ so:
   element captured earlier in the run can heal later in the same run: that is how
   [self_healing.feature](../features/ui/self_healing.feature) passes even without a baseline file.
 
-> Keep `healing/fingerprints.json` in git and review its diffs like code: they show what the UI looked like when the
+> Keep `healing/fingerprints.*.json` in git and review their diffs like code: they show what the UI looked like when the
 > tests last passed.
 
 ### 3. Collecting candidates
@@ -294,7 +310,7 @@ Healer ──► console and reports/logs/run.log     [HEAL] HEALED …
        • "locators healed" tile                         • reports/healing/healing-report.html and .json:
        • "healed N" chip on the scenario                  what to change in which locator file (with a snippet),
        • "Healed locators" section                        expected heals (@healing), every heal, the baseline changes
-       • heals in run-summary.json                      • the baseline merge (healing/fingerprints.json)
+       • heals in run-summary.json                      • the baseline merge (fingerprints.<env>.json)
        • "N locator(s) healed" in the [REPORT] line     • [HEAL] lines in the console: what to update
 ```
 
@@ -306,8 +322,8 @@ element it was waiting for.
 
 Steps can check heals: `Then no locator was healed` and `Then the "<description or key>" locator was healed to "<selector>"`.
 
-In CI, publish `reports/` (it holds `reports/healing/` with the report, `heals.jsonl` and, with
-`HEALING_UPDATE_BASELINE=false`, `fingerprints.updated.json`).
+In CI, publish `reports/` (it holds `reports/healing/` with the report, `heals.jsonl` and the updated baseline,
+`fingerprints.<TEST_ENV>.updated.json`).
 
 ## Running
 
@@ -330,7 +346,7 @@ HEALING_ENABLED=false npm run bdd:test  # everything with plain locators
 - **The main frame only:** elements inside iframes are not scanned.
 - **Cached heals are not checked again** for the rest of the scenario.
 - **Changing text:** for elements like `pageIndicator` ("Page 1 of 2") the text is part of the fingerprint,
-  so the baseline changes whenever the text does. Harmless, but it shows as churn in `fingerprints.json`.
-- **Local runs rewrite the baseline** (`HEALING_UPDATE_BASELINE=true` in dev): review those diffs.
+  so the baseline changes whenever the text does. Harmless, but it shows as churn in the baseline.
+- **Local runs rewrite the baseline** of their environment: review those diffs before committing.
 - **A heal is a to-do, not a fix:** update the locator in the page object. The healing report gives the line to
   change.

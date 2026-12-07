@@ -302,7 +302,7 @@ sequential                                       ██ ██ ██   (alone, 
                                ▼
 ┌────────────────────────────────────────────────────────────┐
 │ score the page's elements against the baseline             │
-│   (healing/fingerprints.json): best ≥ HEALING_MIN_SCORE    │ ── no ──► original selector: the step fails
+│   (fingerprints.<env>.json): best ≥ HEALING_MIN_SCORE      │ ── no ──► original selector: the step fails
 │   and ahead of the next by HEALING_MIN_MARGIN?             │
 └────────────────────────────────────────────────────────────┘
                                │ yes

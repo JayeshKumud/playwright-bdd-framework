@@ -94,7 +94,7 @@ Highest priority first:
 | `PUBLISH_REPORTS` | empty (common) | same | publish the reports at the end: empty = in a pipeline only (`CI` set), `true` always, `false` never ([reporting.md](reporting.md#publishing-allure-docker-service-and-jfrog-artifactory)) |
 | `ALLURE_SERVICE_URL`, `ALLURE_PROJECT_ID` | empty, `module-tests` (common) | same | Allure Docker Service's API (`http://allure:5050/allure-docker-service`) and project; empty URL: not published. `ALLURE_USERNAME` / `ALLURE_PASSWORD` in CI secrets |
 | `ARTIFACTORY_URL`, `ARTIFACTORY_REPO`, `ARTIFACTORY_PATH` | empty, empty, `module-tests/reports` (common) | same | where the Extent report's zip is uploaded (`<path>/<env>/extent-report-<env>-<run id>.zip`); empty URL or repo: not uploaded. `ARTIFACTORY_TOKEN` (or `ARTIFACTORY_USER` / `ARTIFACTORY_PASSWORD`) in CI secrets |
-| `HEALING_*` | on, baseline updated | on, baseline not updated | self-healing locators, see [healing.md](healing.md#configuration) |
+| `HEALING_*` | on, `healing/fingerprints.dev-z.json` | on, `healing/fingerprints.kt-1.json` | self-healing locators, one baseline per environment: updated by local runs, not by a pipeline's (see [healing.md](healing.md#configuration)) |
 
 A URL that can't be composed fails, naming the missing key, for example
 `Did not find the application url in the config properties for: FE_MODULE`, or `FE_MODULE01 is not a module of kt-1`.

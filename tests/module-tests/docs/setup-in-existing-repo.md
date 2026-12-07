@@ -131,6 +131,7 @@ application's last script. Put a comma after the script that was last before.
     "bdd:test:windows": "npm run bdd:test -- --grep @windows",
     "bdd:test:headed": "npm run bdd:test -- --headed --workers=1",
     "bdd:test:healing": "npm run bdd:test -- --grep @healing",
+    "bdd:healing:accept": "node tests/module-tests/scripts/accept-fingerprints.cjs",
     "bdd:test:unit": "playwright test -c tests/module-tests/playwright.unit.config.ts",
     "bdd:open": "npm run bdd:clean && bddgen -c tests/module-tests/playwright.config.ts && playwright test -c tests/module-tests/playwright.config.ts --ui",
     "bdd:codegen": "playwright codegen --channel msedge",

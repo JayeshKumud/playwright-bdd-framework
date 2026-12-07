@@ -51,6 +51,7 @@ The examples test the sample app (`sample-target-app`, FastAPI) on `http://127.0
 | `npm run bdd:codegen -- <url>` | opens the page in the installed Edge with the Playwright Inspector: **Pick locator** gives the locator to paste after `this.page.` |
 | `npm run bdd:open` | Playwright UI mode (`playwright test --ui`): pick, run and watch scenarios; run it again after changing a `.feature` file |
 | `npm run bdd:test:healing` | the self-healing scenarios |
+| `npm run bdd:healing:accept` | takes a pipeline's new fingerprints into `healing/fingerprints.<env>.json` ([healing.md](docs/healing.md#accepting-a-pipelines-fingerprints)) |
 | `npm run bdd:test:unit` | unit tests of the framework (healing engine), no app needed |
 | `SUITES=@ItemSuite,@PriceSuite npm run bdd:test` | suites at the same time, for pipelines ([execution-modes.md](docs/execution-modes.md)) |
 | `npm run bdd:typecheck` | TypeScript check of the whole framework |
@@ -85,7 +86,7 @@ tests/module-tests/
 │   ├── core/                     ScenarioState + typed keys, Cleanup, unique names, ${variables}
 │   └── config/env.ts             typed settings from env/*.env
 ├── testdata/requests/*.json      JSON request templates (docs/request-templates.md)
-├── healing/fingerprints.json     the self-healing baseline (commit it; updated by local runs)
+├── healing/fingerprints.*.json   the self-healing baselines, one per environment (commit them; updated by local runs)
 ├── env/                          dev-z.env, kt-1.env, common.env (local.env for your own, git-ignored)
 └── playwright.config.ts          runner, reporters, browser settings
 ```

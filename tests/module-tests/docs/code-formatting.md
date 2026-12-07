@@ -24,7 +24,7 @@ Prettier itself always comes from the root `node_modules`, so the IDE and the co
 | `.yml`, `.yaml` | 2 spaces | 120 | Prettier |
 | `.feature` | 2 spaces | — | not formatted; the IDE indents as you type (EditorConfig) |
 | `.md` (docs) | 2 spaces | — | not formatted, so hand-made tables and line breaks stay as they are |
-| `healing/fingerprints.json` | 2 spaces | — | not formatted: the framework writes it ([healing.md](healing.md)) |
+| `healing/fingerprints.*.json` | 2 spaces | — | not formatted: the framework writes it ([healing.md](healing.md)) |
 
 Besides the indentation, Prettier keeps the style the code already had: single quotes, semicolons, trailing commas
 where TypeScript allows them, brackets on the same line, and `(x) => ...` with brackets.

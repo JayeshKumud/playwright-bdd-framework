@@ -18,7 +18,7 @@
   },
   "search.exclude": {
     "reports/**": true,
-    "healing/fingerprints.json": true
+    "healing/fingerprints.*.json": true
   },
   "files.watcherExclude": {
     "**/reports/**": true

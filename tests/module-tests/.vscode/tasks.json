@@ -78,6 +78,13 @@
       "problemMatcher": []
     },
     {
+      "label": "bdd:healing:accept",
+      "detail": "Copies reports/healing/fingerprints.<env>.updated.json to healing/fingerprints.<env>.json",
+      "type": "shell",
+      "command": "npm run bdd:healing:accept",
+      "problemMatcher": []
+    },
+    {
       "label": "bdd:typecheck",
       "detail": "Type errors in the whole folder, listed in the Problems view",
       "type": "shell",

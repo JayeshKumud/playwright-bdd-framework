@@ -10,7 +10,7 @@ const RENAMED =
     '<input id="new-customer-email" name="email" type="email" placeholder="Email">' +
     '<button id="create-customer" type="submit">Add Customer</button></form>';
 
-test('CustomersPage heals renamed ids from the baseline (healing/fingerprints.json)', async ({ page }) => {
+test('CustomersPage heals renamed ids from the baseline (healing/fingerprints.dev-z.json)', async ({ page }) => {
     await page.setContent(RENAMED);
     const customers = new CustomersPage(page);
     await customers.searchInput.fill('Ada');

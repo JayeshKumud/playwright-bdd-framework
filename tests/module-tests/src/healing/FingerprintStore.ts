@@ -20,7 +20,7 @@ export interface BaselineChanges {
 }
 
 /**
- * The fingerprint baseline (healing/fingerprints.json). Each worker reads it once and writes its captures to its own
+ * The fingerprint baseline (healing/fingerprints.<TEST_ENV>.json). Each worker reads it once and writes its captures to its own
  * file; HealingReporter merges them after the run. Heals never change it.
  */
 export class FingerprintStore {

@@ -74,6 +74,9 @@ function bool(key: string, fallback: boolean): boolean {
     return value === undefined ? fallback : value.toLowerCase() === 'true';
 }
 
+/** Whether this run is a pipeline's: CI is set (every pipeline sets it) and not "false" or "0". */
+const inPipeline = !['', 'false', '0'].includes((process.env.CI ?? '').trim().toLowerCase());
+
 /** The settings of this run. */
 export const env = {
     name: envName,
@@ -164,10 +167,13 @@ export const env = {
         minScore: decimal('HEALING_MIN_SCORE', 0.6),
         /** How much the best match must beat the second (0..1). */
         minMargin: decimal('HEALING_MIN_MARGIN', 0.15),
-        /** The fingerprint baseline. Keep it in git. */
-        fingerprintsFile: path.resolve(root, process.env.HEALING_FINGERPRINTS_FILE || 'healing/fingerprints.json'),
-        /** false: the baseline is read, never written. */
-        updateBaseline: bool('HEALING_UPDATE_BASELINE', true),
+        /** The environment's fingerprint baseline, healing/fingerprints.<TEST_ENV>.json. Keep it in git. */
+        fingerprintsFile: path.resolve(
+            root,
+            process.env.HEALING_FINGERPRINTS_FILE || `healing/fingerprints.${envName}.json`,
+        ),
+        /** false: the baseline is read, never written. Local runs write it; a pipeline's (CI set) do not. */
+        updateBaseline: bool('HEALING_UPDATE_BASELINE', !inPipeline),
         /** Where heals.jsonl, the healing report and captured fingerprints go. */
         reportDir: path.resolve(root, process.env.HEALING_REPORT_DIR || 'reports/healing'),
     },
