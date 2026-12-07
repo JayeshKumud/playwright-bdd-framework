@@ -48,6 +48,7 @@ The examples test the sample app (`sample-target-app`, FastAPI) on `http://127.0
 | `npm run bdd:test -- --grep @api --grep-invert @smoke` | by tag or scenario name (`--grep` is a regular expression, not a tag expression) |
 | `TAGS="@api and not @smoke" npm run bdd:test` (PowerShell: `$env:TAGS='@api and not @smoke'; npm run bdd:test`) | a Cucumber tag expression (`and`, `or`, `not`, brackets), like `-Dcucumber.filter.tags` |
 | `npm run bdd:test:headed` | with a visible browser, one worker |
+| `npm run bdd:codegen -- <url>` | opens the page in the installed Edge with the Playwright Inspector: **Pick locator** gives the locator to paste after `this.page.` |
 | `npm run bdd:open` | Playwright UI mode (`playwright test --ui`): pick, run and watch scenarios; run it again after changing a `.feature` file |
 | `npm run bdd:test:healing` | the self-healing scenarios |
 | `npm run bdd:test:unit` | unit tests of the framework (healing engine), no app needed |

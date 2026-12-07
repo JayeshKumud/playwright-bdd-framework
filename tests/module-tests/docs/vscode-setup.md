@@ -92,7 +92,8 @@ The scenarios run through Playwright, not through cucumber-js: `bddgen` turns th
 ### 1. Tasks (the npm scripts)
 
 *Terminal → Run Task...* lists the `bdd:` scripts (`.vscode/tasks.json`): `bdd:test`, `bdd:test (grep)` (asks for a
-scenario name or tag), `bdd:test:smoke`, `bdd:test:headed`, `bdd:open` (UI mode), `bdd:typecheck`, `bdd:format`,
+scenario name or tag), `bdd:test:smoke`, `bdd:test:headed`, `bdd:open` (UI mode), `bdd:codegen` (Pick locator in
+Edge, for a URL you type), `bdd:typecheck`, `bdd:format`,
 `bdd:steps:list`, the reports, and `npm install`. `Ctrl+Shift+B` → *Run Test Task* runs `bdd:test`.
 
 Or the integrated terminal (`` Ctrl+` ``), in the repository root: `npm run bdd:test -- --grep "@smoke"`. Settings
@@ -106,9 +107,12 @@ go in front, in PowerShell: `$env:TEST_ENV='kt-1'; npm run bdd:test`.
    and `playwright.unit.config.ts` (unit tests): pick them in the Playwright panel at the bottom of the view.
 3. Click ▶ next to a feature or a scenario; the bug icon next to it debugs it.
 4. **Show browser** in the Playwright panel keeps the browser open; **Pick locator** gives you a selector for an
-   element of the page ([locator-guide.md](locator-guide.md)). Both open the browser of the checked configuration:
-   the installed Edge for both (`BROWSER_CHANNEL=msedge`), nothing to install. If a "Chrome for Testing" window
-   opens, that is Playwright's own Chromium: check `BROWSER_CHANNEL` is not empty in `env/local.env`.
+   element of the page ([locator-guide.md](locator-guide.md)). **Pick locator needs a browser that is already open:**
+   check **Show browser**, run any scenario (it runs in Edge, `BROWSER_CHANNEL=msedge`, and stays open), then click
+   **Pick locator**. Clicked with no browser open, the extension starts Playwright's own Chromium, whatever the
+   configuration says, and fails with `Executable doesn't exist at ...ms-playwrightchromium-...chrome.exe` where it
+   is not installed. Without a scenario: the task **`bdd:codegen`** (`npm run bdd:codegen -- <url>`) opens
+   the page in Edge with the Inspector, whose **Pick locator** works the same.
 
 **One environment at a time.** The Testing view runs one Playwright process, and its settings (URLs, timeouts) are
 read once, so every test of a run uses the same environment: `dev-z` by default. To run against kt-1, put
@@ -196,7 +200,8 @@ different `TEST_ENV` goes in `env/local.env`.
 | `Cannot find module '@playwright/test'` | run the task `npm install` (or `npm install` in the repository root) |
 | `npm install` fails in `node_modules\cypress`: *The Cypress App could not be downloaded … unable to get local issuer certificate* | the application's Cypress downloads its app from the internet, which the company network blocks. The task `npm install` skips that download (`CYPRESS_INSTALL_BINARY=0`); in a terminal: `$env:CYPRESS_INSTALL_BINARY='0'; npm.cmd install`. Don't switch off certificate checks |
 | `npm.ps1 cannot be loaded because running scripts is disabled on this system` in the terminal | PowerShell's execution policy (the tasks use `cmd.exe` and are not affected). Type `npm.cmd` instead of `npm`, switch the terminal to *Command Prompt* (`˅` next to `+`), or, if you are allowed to, `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
-| `Executable doesn't exist` at `...\ms-playwright\chromium-...` (no browser) | `BROWSER_CHANNEL` is empty, so Playwright's own Chromium is used: set `BROWSER_CHANNEL=msedge` (the `env/common.env` default) to use the installed Edge, or run `npx playwright install chromium` in the repository root |
+| `Executable doesn't exist` at `...\ms-playwright\chromium-...` after **Pick locator** or **Record new** | no browser was open, so the extension started Playwright's own Chromium (it ignores the configuration's Edge). Check **Show browser**, run a scenario first (it opens Edge and stays open), then pick; or run the task `bdd:codegen` (`npm run bdd:codegen -- <url>`) |
+| `Executable doesn't exist` at `...\ms-playwright\chromium-...` when a scenario runs | `BROWSER_CHANNEL` is empty, so Playwright's own Chromium is used: set `BROWSER_CHANNEL=msedge` (the `env/common.env` default) to use the installed Edge, or run `npx playwright install chromium` in the repository root |
 | `Executable doesn't exist` at `...\ms-playwright\ffmpeg-...\ffmpeg-win64.exe` | video recording needs Playwright's ffmpeg, which `npx playwright install chromium` downloads: keep `VIDEO=off` (the `env/dev-z.env` default), or run that |
 | `Chromium distribution 'msedge' is not found` | the machine has no Edge (Mac, Linux): put `BROWSER_CHANNEL=` in `env/local.env` and run `npx playwright install chromium` in the repository root |
 | VS Code warns about `typescript.tsdk` | remove it from your settings (see [TypeScript](#typescript)) |

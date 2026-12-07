@@ -40,7 +40,7 @@ export class SignInPage extends PageComponent {
   Options (`name`, `exact`, `checked`, `level` ...) too. Text is a plain string: `getByText('Welcome back')` matches
   it anywhere, in any case; add `{ exact: true }` for the whole text, case included.
 - **Take them with "Pick locator"**: the Playwright VS Code extension's *Pick locator*, or
-  `npx playwright codegen --channel msedge <url>` (the installed Edge, nothing downloaded). Paste what it gives after
+  `npm run bdd:codegen -- <url>` (the installed Edge, nothing downloaded). Paste what it gives after
   `this.page.`.
 - **They heal themselves.** When one stops matching, the element that looks most like it did is used, the test goes
   on, and the heal says which line to change and what to write there:

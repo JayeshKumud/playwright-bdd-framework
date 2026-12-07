@@ -19,7 +19,7 @@ feature: it shows that a selector is not specific enough. Use `.first()` only wh
 ### Let Playwright suggest one (codegen)
 
 ```bash
-npx playwright codegen http://127.0.0.1:8000
+npm run bdd:codegen -- http://127.0.0.1:8000   # in the repository root: the installed Edge, nothing downloaded
 ```
 
 Click the element; codegen shows the locator it would use (`getByRole('button', { name: 'Search' })`). Paste it
