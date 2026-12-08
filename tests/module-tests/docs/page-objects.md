@@ -19,7 +19,7 @@ add something. The framework parts that know nothing of the application are in `
 
 | Where | What | Files |
 |---|---|---|
-| `src/ui/` | the framework's building blocks, for any page | `GridLibrary` (data grids) and `PageElements`, which reads its locator files |
+| `src/ui/` | the framework's building blocks, for any page | `GridLibrary` (finds and reads data grids), `GridActions` (acts on them) and `PageElements`, which reads its locator files |
 | `src/pages/` | what every page object is, and the lists: a new page or window is added here | `PageComponent` (what every page has), `PageComponentFactory` (creates them), `Pages` (every page object: the `pages` fixture), `Window` (every window and its page object) |
 | `src/pages/shared/` | what the application's windows share | `SharedElements` (dropdown, help), `CommonActions` (help, shortcuts, log out), `WindowNavigator` (switching between windows), `GenericPage` (a window with no page object of its own) |
 | `src/pages/fe-module/` | FE_MODULE (kt-1): the home page and the windows opened from it | `HomePage`, `PricePage`, `UniquePage` |
@@ -398,7 +398,43 @@ of them, add `.first()`, `.nth(i)` or `.last()`; to act on each, loop over `.all
 | `elements(match, type)` | the elements of a type anywhere in those rows: `checkbox`, `radio`, `button`, `link`, `input`, `dropdown`, `image`, or a CSS selector |
 | `elements(match, type, targetHeader)` | the same, in column `targetHeader` |
 
-In a feature ([`grid.steps.ts`](../src/steps/ui/grid.steps.ts)), a row step ends
+### Acting on a grid: `GridActions`
+
+`GridLibrary` finds a grid and reads it. What a test **does** to it, and the checks that go with that, are in
+[`GridActions`](../src/ui/GridActions.ts): `grid.actions()` gives them for the same grid, with its own locator file.
+
+```ts
+const grid = await pages.items().grid().waitUntilLoaded();
+await grid.actions().verifyColumnsVisible(['Name', 'Email']);           // fails once, naming every missing column
+await grid.actions().resizeColumn('Name', 20);                          // drags the handle, checks the new width
+await grid.actions().clickFilterButton('Name');
+await grid.actions().verifyValues({ Name: 'COE' }, 'Status', 'Active'); // every matching row shows it
+await grid.actions().setChecked({ Name: 'COE' }, true);                 // checks, and verifies it
+await grid.actions().verifyChecked({ Name: 'COE' }, true);
+await grid.actions().clickCell({ Name: 'COE' }, 'Email');
+await grid.actions().clickElement({ Name: 'COE' }, 'link', 'Email');    // in the first matching row
+```
+
+| Function | Does |
+|---|---|
+| `verifyColumnsVisible(headers)` | scrolls to each column and checks it is shown; fails once, naming all missing ones |
+| `columnWidth(header)` | the column's width in px |
+| `resizeColumn(header, by)` | drags the column's resize handle by `by` px (negative narrows) and checks the new width; returns `{ before, after }` |
+| `filterButton(header)` | the column's header filter button, its header scrolled to and hovered |
+| `clickFilterButton(header)` | clicks it |
+| `verifyValues(match, targetHeader, expected)` | every matching row shows `expected` in that column (`70` is `70.00`) |
+| `setChecked(match, checked, header?)` | checks or unchecks the checkbox of every matching row (in column `header`, if given) and verifies it |
+| `verifyChecked(match, checked)` | every matching row's checkbox is checked, or not |
+| `clickCell(match, targetHeader)` | clicks that column's cell in the first matching row |
+| `clickElement(match, type, targetHeader?)` | clicks an element of a type (as `elements`) in the first matching row |
+
+Resizing and the filter button need `headerResize` and `headerFilterButton` in the grid's locator file (AG Grid's
+has both). A grid without them fails with a message saying so.
+
+A function that finds or reads goes in `GridLibrary`; one that clicks, types, drags or checks a result goes in
+`GridActions`, built on `GridLibrary`'s public functions (`headerCell`, `cells`, `elements`, `partSelector` ...).
+
+In a feature ([`grid.steps.ts`](../src/steps/ui/grid.steps.ts), which calls `GridLibrary` and `GridActions`), a row step ends
 in "matching" and the rows follow as a `| header | value |` table (names are made unique per scenario). Check,
 uncheck and the checks work on every matching row and fail if the rows have no checkbox; a click clicks the first:
 

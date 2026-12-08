@@ -39,7 +39,7 @@ flowchart TB
 
     subgraph Fw["Framework (src/)"]
         CORE["core/<br/>ScenarioState · Keys · Cleanup · unique"]
-        PG["pages/<br/>ItemsPage · PricePage · WindowNavigator<br/>healing/: HealingPage<br/>ui/: PageElements · GridLibrary"]
+        PG["pages/<br/>ItemsPage · PricePage · WindowNavigator<br/>healing/: HealingPage<br/>ui/: PageElements · GridLibrary · GridActions"]
         LOC["pages/locators/grid.*.json"]
         API["api/<br/>ItemsApi · ApiLog"]
         ENV["config/env.ts"]
@@ -125,9 +125,18 @@ classDiagram
     }
     class GridLibrary {
         +waitUntilLoaded()
-        +cell(header, value, target)
+        +cells(match, targetHeader)
+        +values(match, targetHeader)
+        +elements(match, type, targetHeader)
         +columnValues(header)
-        +element(header, value, type, column)
+        +actions() GridActions
+    }
+    class GridActions {
+        +verifyColumnsVisible(headers)
+        +resizeColumn(header, by)
+        +clickFilterButton(header)
+        +setChecked(match, checked)
+        +clickElement(match, type, targetHeader)
     }
     class WindowNavigator {
         +switchToWindow(window) PageComponent
@@ -141,6 +150,7 @@ classDiagram
     WindowNavigator --> PageComponent : current page
     ItemsPage --> GridLibrary
     GridLibrary --> PageElements
+    GridActions --> GridLibrary
 ```
 
 ## Workflow: what happens on `npm run bdd:test`

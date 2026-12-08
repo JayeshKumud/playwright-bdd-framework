@@ -79,7 +79,7 @@ tests/module-tests/
 │   ├── pages/                    page objects, one folder per module; Pages, Window, grids (the lists)
 │   │   ├── shared/               SharedElements, CommonActions, WindowNavigator
 │   │   └── locators/grid.*.json  grid selectors, one file per kind of grid
-│   ├── ui/                       GridLibrary and PageElements (grid locator files): the building blocks of pages
+│   ├── ui/                       GridLibrary (finds and reads grids), GridActions (acts on them), PageElements
 │   ├── api/                      API clients (ItemsApi) and the scenario's API log
 │   ├── healing/                  self-healing locators: Healer, fingerprints, scoring (docs/healing.md)
 │   ├── reporting/                Extent-style report, run summary, healing report (Playwright reporters)
@@ -146,7 +146,13 @@ await grid.elements({ Item: 'Item A' }, 'button', 'Actions'); // in their Action
 await grid.columnValues('Name');
 ```
 
-Every function returns all matching rows; add `.first()` or `.nth(i)` for one of them.
+Every function returns all matching rows; add `.first()` or `.nth(i)` for one of them. What a test does to a grid
+(resize, filter, check, click) is in `grid.actions()`, a `GridActions`:
+
+```ts
+await grid.actions().resizeColumn('Name', 20);
+await grid.actions().setChecked({ Item: 'Item A' }, true);
+```
 
 `locators/grid.ag-grid.json` is for AG Grid. `grid.items-table.json` shows how to describe a plain HTML table.
 

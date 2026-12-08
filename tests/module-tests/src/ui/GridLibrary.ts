@@ -1,5 +1,6 @@
 import { expect, Locator, Page } from '@playwright/test';
 import { plainLocator } from '../healing/HealingLocator';
+import { GridActions } from './GridActions';
 import { LocatorFile, PageElements } from './PageElements';
 
 /** AG Grid's locator file, the default. */
@@ -7,12 +8,6 @@ export const AG_GRID_LOCATORS = 'grid.ag-grid';
 
 /** Element types {@link GridLibrary.elements} knows; anything else is a CSS selector. */
 export const ELEMENT_TYPES = ['checkbox', 'radio', 'button', 'link', 'input', 'dropdown', 'image'] as const;
-
-/** Allowed width difference after a resize, in px. */
-export const WIDTH_TOLERANCE = 1;
-
-/** How long to wait for each column, in ms. */
-const COLUMN_TIMEOUT = 5_000;
 
 /** The values a row must show, by header: `{ Name: 'COE', Role: 'Admin' }`. */
 export type RowMatch = Record<string, string>;
@@ -37,6 +32,7 @@ export type GridPick = string | GridContainer | undefined;
  * A data grid. Columns are named by header text; rows are found by a {@link RowMatch}. Cells are read as shown, or
  * as their field's value; values compare by {@link sameValue} ("70" matches "70.00"). Lookups stay inside one grid,
  * and look once: look again after the grid refreshes. Selectors come from a grid locator file (AG Grid's by default).
+ * What a test does to it (resize, filter, check, click) is in {@link GridActions}: `grid.actions()`.
  *
  * @example
  * const grid = await pages.price().grid().waitUntilLoaded();
@@ -72,13 +68,13 @@ export class GridLibrary {
             this.severalGrids = (grids) =>
                 `${grids} grids on ${page.url()}: pick one by a column only it has, with the step ` +
                 `'I use the grid with column "Booking"' or price.grid('Booking'), or by its container, with the step ` +
-                `'I use the grid in "bookingsGrid"' or price.gridIn('bookingsGrid')`;
+                `'I use the grid in "bookingsGrid"' or price.gridIn(price.bookingsGrid)`;
         } else if (typeof pick === 'string') {
             this.gridRoot = all.filter({ has: this.el.get('headerCell', { HEADER: pick }) });
             this.label = `the grid with the column "${pick}"`;
             this.severalGrids = (grids) =>
                 `${grids} grids have a "${pick}" column on ${page.url()}: pick the grid by a column only it has, or by its ` +
-                `container, with 'I use the grid in "bookingsGrid"' or price.gridIn('bookingsGrid')`;
+                `container, with 'I use the grid in "bookingsGrid"' or price.gridIn(price.bookingsGrid)`;
         } else {
             // the grid inside the container, or the container itself
             this.gridRoot = pick.container.locator(this.el.selector('root')).or(pick.container.and(all));
@@ -118,9 +114,28 @@ export class GridLibrary {
         return this;
     }
 
-    /** The grid's name in messages. */
-    private name(): string {
+    /** The grid's name in messages: "the grid", "the grid with the column \"Name\"". */
+    name(): string {
         return this.label;
+    }
+
+    /** What a test does to this grid: resize, filter, check, click ({@link GridActions}). */
+    actions(): GridActions {
+        return new GridActions(this);
+    }
+
+    /** A column's header cell. */
+    headerCell(header: string): Locator {
+        return this.inGrid('headerCell', { HEADER: header }).first();
+    }
+
+    /**
+     * A selector of the grid locator file, for parts not every grid has (`headerResize`, `headerFilterButton`).
+     *
+     * @returns undefined if the file has no such part
+     */
+    partSelector(name: string): string | undefined {
+        return this.el.has(name) ? this.el.selector(name) : undefined;
     }
 
     /**
@@ -236,90 +251,6 @@ export class GridLibrary {
     }
 
     /**
-     * Checks that every column is shown (scrolling each into view); fails once, naming all missing ones.
-     *
-     * @param headers - the header texts
-     * @throws Error naming the missing columns
-     */
-    async verifyColumnsVisible(headers: readonly string[]): Promise<this> {
-        const missing: string[] = [];
-        for (const header of headers) {
-            const cell = this.inGrid('headerCell', { HEADER: header }).first();
-            try {
-                await cell.scrollIntoViewIfNeeded({ timeout: COLUMN_TIMEOUT });
-                await expect(cell).toBeVisible({ timeout: COLUMN_TIMEOUT });
-            } catch {
-                missing.push(header);
-            }
-        }
-        if (missing.length > 0) {
-            throw new Error(
-                `${missing.length} of the ${headers.length} columns are not shown in ${this.name()}: ` +
-                    `${JSON.stringify(missing)} (expected ${JSON.stringify(headers)})`,
-            );
-        }
-        return this;
-    }
-
-    /**
-     * A column's width in px, from its header.
-     *
-     * @throws Error if the column is not shown
-     */
-    async columnWidth(header: string): Promise<number> {
-        const cell = this.inGrid('headerCell', { HEADER: header }).first();
-        await expect(cell, `the column "${header}" of ${this.name()} is shown`).toBeAttached();
-        await cell.scrollIntoViewIfNeeded();
-        const box = await cell.boundingBox();
-        if (!box) throw new Error(`The column "${header}" of ${this.name()} is not shown`);
-        return box.width;
-    }
-
-    /**
-     * Drags a column's resize handle by `by` px and checks the new width.
-     *
-     * @param header - the column
-     * @param by - px to add; negative narrows it
-     * @returns the width before and after
-     * @throws Error if there is no handle, or the width did not change by `by`
-     */
-    async resizeColumn(header: string, by: number): Promise<{ before: number; after: number }> {
-        if (!this.el.has('headerResize')) {
-            throw new Error(
-                `The grid locator file of ${this.name()} has no "headerResize": its columns cannot be resized`,
-            );
-        }
-        const before = await this.columnWidth(header);
-        const expected = before + by;
-        const cell = this.inGrid('headerCell', { HEADER: header }).first();
-        const handle = cell.locator(this.el.selector('headerResize'));
-        await cell.hover(); // some themes show the handle only on hover
-        const box = await handle.boundingBox();
-        if (!box) throw new Error(`The column "${header}" of ${this.name()} has no resize handle: is it resizable?`);
-
-        const x = box.x + box.width / 2;
-        const y = box.y + box.height / 2;
-        const mouse = this.gridRoot.page().mouse;
-        await mouse.move(x, y);
-        await mouse.down();
-        await mouse.move(x + by, y, { steps: 10 }); // AG Grid resizes on mousemove, so move in steps
-        await mouse.up();
-
-        try {
-            await expect
-                .poll(async () => Math.abs((await this.columnWidth(header)) - expected) <= WIDTH_TOLERANCE)
-                .toBe(true);
-        } catch {
-            throw new Error(
-                `The column "${header}" of ${this.name()} should be ${expected} px wide (${before} px resized by ` +
-                    `${by}), but is ${await this.columnWidth(header)} px: a minWidth, maxWidth or flex of the column ` +
-                    'can stop a resize',
-            );
-        }
-        return { before, after: await this.columnWidth(header) };
-    }
-
-    /**
      * The rows showing every value of `match`, waiting for one. AG Grid row parts sharing a row-index match together.
      *
      * @throws Error if the match is empty, or no row matches in time
@@ -342,7 +273,7 @@ export class GridLibrary {
                     keys = [...new Set(perColumn[0])].filter((key) => perColumn.every((list) => list.includes(key)));
                     return keys.length > 0;
                 },
-                { message: `a grid row where ${describe(match)} is shown` },
+                { message: `a grid row where ${describeMatch(match)} is shown` },
             )
             .toBe(true);
         return keys
@@ -448,7 +379,7 @@ export function chosenGrid(window: Page): GridPick {
 }
 
 /** `"Name" is "COE" and "Role" is "Admin"`, for messages. */
-function describe(match: RowMatch): string {
+export function describeMatch(match: RowMatch): string {
     return Object.entries(match)
         .map(([header, value]) => `"${header}" is "${value}"`)
         .join(' and ');

@@ -66,7 +66,7 @@ When('the Price grid shows all its headers', async ({ pages }) => {
     await pages.price().verifyGridHeadersShown();                                   // the Price window's grid
 });
 
-await (await pages.price().grid().waitUntilLoaded()).verifyColumnsVisible(PricePage.GRID_HEADERS);
+await (await pages.price().grid().waitUntilLoaded()).actions().verifyColumnsVisible(PricePage.GRID_HEADERS);
 await (await pages.home().grid().waitUntilLoaded()).columnValues('Name');      // the Home window's grid
 ```
 
