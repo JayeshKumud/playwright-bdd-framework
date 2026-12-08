@@ -5,8 +5,29 @@ import { describeMatch, sameValue } from './GridLibrary';
 /** Allowed width difference after a resize, in px. */
 export const WIDTH_TOLERANCE = 1;
 
+/** The width limits of a column, in px, as the grid sets them (AG Grid's column minWidth and maxWidth). */
+export interface ColumnLimits {
+    /** It cannot be narrower than this. */
+    minWidth?: number;
+    /** It cannot be wider than this. */
+    maxWidth?: number;
+}
+
 /** How long to wait for each column, in ms. */
 const COLUMN_TIMEOUT = 5_000;
+
+/** How far past a limit {@link GridActions.verifyMaxWidth} and verifyMinWidth drag, in px. */
+const PAST_LIMIT = 50;
+
+/** "minWidth 50 px and maxWidth 250 px", for messages. */
+function describeLimits({ minWidth, maxWidth }: ColumnLimits): string {
+    return [
+        minWidth === undefined ? '' : `minWidth ${minWidth} px`,
+        maxWidth === undefined ? '' : `maxWidth ${maxWidth} px`,
+    ]
+        .filter(Boolean)
+        .join(' and ');
+}
 
 /**
  * What a test does to a grid, and checks on it: columns (shown, width, resize, filter button) and rows (check,
@@ -67,17 +88,30 @@ export class GridActions {
     }
 
     /**
-     * Drags a column's resize handle by `by` px and checks the new width.
+     * Drags a column's resize handle by `by` px and checks the new width: `before + by`, kept within the column's
+     * limits if given (a drag past `maxWidth` must stop at `maxWidth`).
      *
      * @param header - the column
      * @param by - px to add; negative narrows it
+     * @param limits - the column's minWidth and maxWidth, if it has them
      * @returns the width before and after
-     * @throws Error if there is no handle, or the width did not change by `by`
+     * @throws Error if there is no handle, or the width is not the expected one
+     *
+     * @example
+     * await actions.resizeColumn('Name', 40);                        // 100 -> 140
+     * await actions.resizeColumn('Name', 200, { maxWidth: 250 });    // 100 -> 250, not 300
      */
-    async resizeColumn(header: string, by: number): Promise<{ before: number; after: number }> {
+    async resizeColumn(
+        header: string,
+        by: number,
+        limits: ColumnLimits = {},
+    ): Promise<{ before: number; after: number }> {
         const resize = this.part('headerResize', 'its columns cannot be resized');
         const before = await this.columnWidth(header);
-        const expected = before + by;
+        const { minWidth = 0, maxWidth = Infinity } = limits;
+        if (minWidth > maxWidth) throw new Error(`minWidth ${minWidth} is more than maxWidth ${maxWidth}`);
+        const expected = Math.min(maxWidth, Math.max(minWidth, before + by));
+        const limited = expected !== before + by ? `, kept within ${describeLimits(limits)}` : '';
         const cell = this.grid.headerCell(header);
         const handle = cell.locator(resize);
         await cell.hover(); // some themes show the handle only on hover
@@ -89,7 +123,18 @@ export class GridActions {
 
         const x = box.x + box.width / 2;
         const y = box.y + box.height / 2;
-        const mouse = this.grid.root().page().mouse;
+        const page = this.grid.root().page();
+        const screen = page.viewportSize() ?? (await page.evaluate(() => ({ width: innerWidth, height: innerHeight })));
+        if (x + by < 0 || x + by > screen.width) {
+            // the browser sends no mouse moves outside its window, so the drag would stop at its edge
+            throw new Error(
+                `Cannot resize the column "${header}" of ${this.grid.name()} by ${by} px: its handle is at x ` +
+                    `${Math.round(x)}, so the drag would leave the ${screen.width} px wide window`,
+            );
+        }
+        // a drag that starts on selected text drags the text instead, and the grid gets no more mouse moves
+        await page.evaluate(() => window.getSelection()?.removeAllRanges());
+        const mouse = page.mouse;
         await mouse.move(x, y);
         await mouse.down();
         await mouse.move(x + by, y, { steps: 10 }); // AG Grid resizes on mousemove, so move in steps
@@ -102,11 +147,52 @@ export class GridActions {
         } catch {
             throw new Error(
                 `The column "${header}" of ${this.grid.name()} should be ${expected} px wide (${before} px resized by ` +
-                    `${by}), but is ${await this.columnWidth(header)} px: a minWidth, maxWidth or flex of the column ` +
-                    'can stop a resize',
+                    `${by}${limited}), but is ${await this.columnWidth(header)} px: ` +
+                    (limits.minWidth === undefined && limits.maxWidth === undefined
+                        ? 'a minWidth, maxWidth or flex of the column can stop a resize'
+                        : `is the limit right? (${describeLimits(limits)})`),
             );
         }
         return { before, after: await this.columnWidth(header) };
+    }
+
+    /**
+     * Checks that a column cannot be made wider than `maxWidth`: drags it 50 px past it, and checks it stops at
+     * `maxWidth`. A column already wider fails.
+     *
+     * @returns the width before and after
+     * @throws Error if it is already wider, or the drag leaves it at another width
+     *
+     * @example
+     * await actions.verifyMaxWidth('Name', 250);
+     */
+    async verifyMaxWidth(header: string, maxWidth: number): Promise<{ before: number; after: number }> {
+        const before = await this.columnWidth(header);
+        if (before > maxWidth + WIDTH_TOLERANCE) {
+            throw new Error(
+                `The column "${header}" of ${this.grid.name()} is ${before} px wide, already more than its maxWidth ` +
+                    `of ${maxWidth} px`,
+            );
+        }
+        return this.resizeColumn(header, Math.ceil(maxWidth - before) + PAST_LIMIT, { maxWidth });
+    }
+
+    /**
+     * Checks that a column cannot be made narrower than `minWidth`: drags it 50 px past it, and checks it stops at
+     * `minWidth`. A column already narrower fails.
+     *
+     * @returns the width before and after
+     * @throws Error if it is already narrower, or the drag leaves it at another width
+     */
+    async verifyMinWidth(header: string, minWidth: number): Promise<{ before: number; after: number }> {
+        const before = await this.columnWidth(header);
+        if (before < minWidth - WIDTH_TOLERANCE) {
+            throw new Error(
+                `The column "${header}" of ${this.grid.name()} is ${before} px wide, already less than its minWidth ` +
+                    `of ${minWidth} px`,
+            );
+        }
+        return this.resizeColumn(header, -(Math.ceil(before - minWidth) + PAST_LIMIT), { minWidth });
     }
 
     /**

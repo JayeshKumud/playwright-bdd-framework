@@ -14,6 +14,8 @@ import { expect, Then, When } from '../../fixtures/test';
 //     | Name  |
 //     | Email |
 //   When I resize the grid column "Name" by 20 pixels
+//   When I resize the grid column "Name" by 200 pixels, up to 250 pixels wide
+//   Then the grid column "Name" cannot be wider than 250 pixels
 //   When I click the filter button of grid column "Name"
 //
 // Rows are found by a | header | value | table after "matching"; every matching row is used, a click uses the first:
@@ -89,6 +91,33 @@ When('I resize the grid column {string} by {int} pixels', async ({ windows, data
     const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
     await grid.actions().resizeColumn(header, by);
 });
+
+// The same for a column with a maxWidth: the width must be before + by, but never more than the maximum.
+When(
+    'I resize the grid column {string} by {int} pixels, up to {int} pixels wide',
+    async ({ windows, data }, header: string, by: number, maxWidth: number) => {
+        const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
+        await grid.actions().resizeColumn(header, by, { maxWidth });
+    },
+);
+
+// Drags the column past its maximum and checks it stops there. AG Grid only.
+Then(
+    'the grid column {string} cannot be wider than {int} pixels',
+    async ({ windows, data }, header: string, maxWidth: number) => {
+        const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
+        await grid.actions().verifyMaxWidth(header, maxWidth);
+    },
+);
+
+// Drags the column past its minimum and checks it stops there. AG Grid only.
+Then(
+    'the grid column {string} cannot be narrower than {int} pixels',
+    async ({ windows, data }, header: string, minWidth: number) => {
+        const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
+        await grid.actions().verifyMinWidth(header, minWidth);
+    },
+);
 
 // A column's header filter button: grids whose locator file has "headerFilterButton", on columns with a filter.
 Then('the filter button of grid column {string} is shown', async ({ windows, data }, header: string) => {

@@ -2,15 +2,16 @@ import { expect, Page, test } from '@playwright/test';
 import { GridLibrary } from './GridLibrary';
 
 /**
- * A small grid in AG Grid's markup: a Select checkbox, Name and Email columns with filter buttons, and resize
- * handles that widen their column as the mouse drags them, as AG Grid's do.
+ * A small grid in AG Grid's markup: a Select checkbox, Name and Email columns with filter buttons, and a resize
+ * handle on the right edge of Name that resizes it as the mouse drags it, within its data-min and data-max, as AG
+ * Grid's do with a column's minWidth and maxWidth.
  */
 const AG_GRID = `
-  <style>.ag-header-cell, .ag-cell { display: inline-block; width: 100px; } .ag-header-cell-resize { display: inline-block; width: 6px; height: 10px; }</style>
+  <style>.ag-header-cell, .ag-cell { display: inline-block; width: 100px; } .ag-header-cell { position: relative; } .ag-header-cell-resize { position: absolute; right: 0; top: 0; width: 6px; height: 100%; }</style>
   <div class="ag-root-wrapper">
     <div class="ag-header">
       <div class="ag-header-cell" col-id="select"><span class="ag-header-cell-text">Select</span></div>
-      <div class="ag-header-cell" col-id="name"><span class="ag-header-cell-text">Name</span>
+      <div class="ag-header-cell" col-id="name" data-min="60" data-max="250"><span class="ag-header-cell-text">Name</span>
         <button class="ag-header-cell-filter-button" onclick="this.dataset.clicked='yes'">F</button><span class="ag-header-cell-resize"></span></div>
       <div class="ag-header-cell" col-id="email"><span class="ag-header-cell-text">Email</span>
         <button class="ag-header-cell-filter-button">F</button></div>
@@ -25,9 +26,11 @@ const AG_GRID = `
   <script>
     for (const handle of document.querySelectorAll('.ag-header-cell-resize')) {
       handle.addEventListener('mousedown', (down) => {
+        down.preventDefault(); // as AG Grid: a resize selects no text
         const cell = handle.closest('.ag-header-cell');
         const start = cell.getBoundingClientRect().width;
-        const move = (e) => { cell.style.width = start + e.clientX - down.clientX + 'px'; };
+        const min = Number(cell.dataset.min || 0), max = Number(cell.dataset.max || Infinity);
+        const move = (e) => { cell.style.width = Math.min(max, Math.max(min, start + e.clientX - down.clientX)) + 'px'; };
         document.addEventListener('mousemove', move);
         document.addEventListener('mouseup', () => document.removeEventListener('mousemove', move), { once: true });
       });
@@ -61,6 +64,23 @@ test.describe('GridActions', () => {
         expect(await actions.resizeColumn('Name', 40)).toEqual({ before: 100, after: 140 });
         await expect(actions.resizeColumn('Email', 40)).rejects.toThrow(
             'The column "Email" of the grid has no resize handle: is it resizable?',
+        );
+    });
+
+    test('a column with a maxWidth or minWidth stops there', async ({ page }) => {
+        const actions = (await agGrid(page)).actions();
+        expect(await actions.resizeColumn('Name', 200, { maxWidth: 250 })).toEqual({ before: 100, after: 250 });
+        expect(await actions.verifyMaxWidth('Name', 250)).toEqual({ before: 250, after: 250 });
+        expect(await actions.verifyMinWidth('Name', 60)).toEqual({ before: 250, after: 60 });
+        // a wrong limit: the column stops at 60, not 80
+        await page.setContent(AG_GRID);
+        await expect(actions.verifyMinWidth('Name', 80)).rejects.toThrow(
+            'should be 80 px wide (100 px resized by -70, kept within minWidth 80 px), but is 60 px: is the limit right?',
+        );
+        // without the limit, a drag past it fails: the grid stopped it
+        await page.setContent(AG_GRID);
+        await expect(actions.resizeColumn('Name', 200)).rejects.toThrow(
+            'should be 300 px wide (100 px resized by 200), but is 250 px: a minWidth, maxWidth or flex',
         );
     });
 

@@ -160,6 +160,8 @@ browser context and the page, so API-only scenarios that never ask for them open
 [`WindowNavigator`](../src/pages/shared/WindowNavigator.ts) keeps track of the page the scenario is on:
 `windows.current()` is the page object of the last switch, or the home page before any switch.
 The `AfterStep` screenshot and the failure screenshot use its window, not always the first one.
+Which function to use (`current`, `switchToWindow`, `open`, `switchTo`, `window`), each in one line and with
+examples: [windows.md](windows.md).
 
 ```ts
 const price = await windows.switchToWindow<PricePage>(Window.PRICE_ITEM);   // via the dropdown
@@ -420,6 +422,9 @@ await grid.actions().clickElement({ Name: 'COE' }, 'link', 'Email');    // in th
 | `verifyColumnsVisible(headers)` | scrolls to each column and checks it is shown; fails once, naming all missing ones |
 | `columnWidth(header)` | the column's width in px |
 | `resizeColumn(header, by)` | drags the column's resize handle by `by` px (negative narrows) and checks the new width; returns `{ before, after }` |
+| `resizeColumn(header, by, { minWidth, maxWidth })` | the same for a column with limits: the width must be `before + by`, but never past the limit (100 px + 200 with `maxWidth: 250` must be 250) |
+| `verifyMaxWidth(header, maxWidth)` | drags the column 50 px past `maxWidth` and checks it stops there |
+| `verifyMinWidth(header, minWidth)` | drags it 50 px below `minWidth` and checks it stops there |
 | `filterButton(header)` | the column's header filter button, its header scrolled to and hovered |
 | `clickFilterButton(header)` | clicks it |
 | `verifyValues(match, targetHeader, expected)` | every matching row shows `expected` in that column (`70` is `70.00`) |
@@ -431,8 +436,32 @@ await grid.actions().clickElement({ Name: 'COE' }, 'link', 'Email');    // in th
 Resizing and the filter button need `headerResize` and `headerFilterButton` in the grid's locator file (AG Grid's
 has both). A grid without them fails with a message saying so.
 
+**Width limits.** A column with a `maxWidth` (or `minWidth`) in the grid's column definitions stops there however
+far it is dragged. Give the limit and the check expects that:
+
+```gherkin
+When I resize the grid column "Price" by 20 pixels                              # must be exactly 20 px wider
+When I resize the grid column "Price" by 200 pixels, up to 250 pixels wide      # wider, but at most 250 px
+Then the grid column "Price" cannot be wider than 250 pixels                    # drags past 250, must stop at 250
+Then the grid column "Price" cannot be narrower than 60 pixels                  # drags below 60, must stop at 60
+```
+
+```ts
+await grid.actions().resizeColumn('Price', 200, { maxWidth: 250 });
+await grid.actions().verifyMaxWidth('Price', 250);
+```
+
+Without a limit, a drag the grid stops fails with "a minWidth, maxWidth or flex of the column can stop a resize";
+with a wrong one, with "is the limit right?". The browser sends no mouse moves outside its window, so a drag that
+would leave it fails at once, saying so; and any selected text is cleared first, since a drag that starts on
+selected text drags the text instead.
+
 A function that finds or reads goes in `GridLibrary`; one that clicks, types, drags or checks a result goes in
 `GridActions`, built on `GridLibrary`'s public functions (`headerCell`, `cells`, `elements`, `partSelector` ...).
+
+The grid steps work on the grid of the **current window**: the one the scenario last opened or switched to. With
+several windows open, write `When I switch to the "Price Item" window` before steps for the Price grid
+([several windows, each with a grid](multiple-grids.md#several-windows-open-each-with-a-grid)).
 
 In a feature ([`grid.steps.ts`](../src/steps/ui/grid.steps.ts), which calls `GridLibrary` and `GridActions`), a row step ends
 in "matching" and the rows follow as a `| header | value |` table (names are made unique per scenario). Check,
