@@ -16,7 +16,14 @@ export class UiState {
 }
 
 /**
- * Moves a scenario between the app's windows. {@link current} is the page object of the window it is on.
+ * Moves a scenario between the app's windows. {@link current} is the page object of the window it is on; every grid
+ * step and `windows.current()` use that window. Which function to use: docs/windows.md.
+ *
+ * - {@link current}: which window am I on
+ * - {@link switchToWindow}: go to an app window by name, opening it if needed
+ * - {@link open}: open a window with your own action and go to it
+ * - {@link switchTo}: go to a window that is already open, by title
+ * - {@link window}: find an open window by title, without going to it
  *
  * @example
  * const price = await windows.switchToWindow<PricePage>(Window.PRICE_BOOKING);
@@ -43,13 +50,17 @@ export class WindowNavigator {
         ui.current = first;
     }
 
-    /** The page object of the last switch, or the home page. */
+    /**
+     * WHICH WINDOW AM I ON: the current window's page object (the last one opened or switched to, else Home). Never
+     * opens or switches.
+     */
     current(): PageComponent {
         return this.currentPage ?? this.pages.home();
     }
 
     /**
-     * Switches to an app window: Home, one already open, or opens it from the current page's dropdown.
+     * GO TO AN APP WINDOW BY NAME, OPENING IT IF NEEDED: switches to a window of Window.ts; one not open yet is opened
+     * from the current window's dropdown and checked (title, verifyDisplayed). What the steps use.
      *
      * @returns the window's page object, now current
      * @throws Error if a check fails, or the window can't be opened
@@ -73,8 +84,8 @@ export class WindowNavigator {
     }
 
     /**
-     * Runs an action that opens a window (a new page, a reused one, or the same one), waits for it to load and makes
-     * it current.
+     * OPEN A WINDOW WITH YOUR OWN ACTION AND GO TO IT: runs the action (a click, a goto), waits for the window it
+     * opened (a new tab, a reused one, or the same tab with a new page), checks its title and makes it current.
      *
      * @param openAction - what opens the window
      * @param title - its expected title, and its name for switchTo; needed when no new page appears
@@ -91,7 +102,8 @@ export class WindowNavigator {
     }
 
     /**
-     * Switches to an open window by title, however it was opened; an app window gets its own page object.
+     * GO TO A WINDOW THAT IS ALREADY OPEN, BY TITLE: finds it with {@link window} and makes it current, with its page
+     * object (an app window's own, else a GenericPage). Never opens one.
      *
      * @throws Error if no open window has that title
      */
@@ -102,7 +114,8 @@ export class WindowNavigator {
     }
 
     /**
-     * An open window by title, without switching.
+     * FIND AN OPEN WINDOW BY TITLE, WITHOUT GOING TO IT: the browser page (not a page object), from the windows the
+     * navigator opened, else from every open tab. The current window does not change.
      *
      * @throws Error if no open window has that title
      */
@@ -111,7 +124,7 @@ export class WindowNavigator {
         return known && !known.isClosed() ? known : findByTitle(this.first.context().pages(), title);
     }
 
-    /** Brings a page's window to the front and makes it current. */
+    /** MAKE THIS PAGE OBJECT'S WINDOW CURRENT: brings it to the front; no lookup, no checks. */
     async makeCurrent<T extends PageComponent>(page: T): Promise<T> {
         const window = page.window();
         await window.bringToFront();
@@ -122,7 +135,7 @@ export class WindowNavigator {
     }
 
     /**
-     * {@link open} without making the window current.
+     * OPEN A WINDOW AND WAIT FOR IT, WITHOUT GOING TO IT: {@link open} without making the window current.
      *
      * @throws Error if no window shows up in time, or its title is wrong
      */
@@ -155,7 +168,8 @@ export class WindowNavigator {
     }
 
     /**
-     * The window an action opened: a new page, else another window with `title`, else `source` once it has it.
+     * WHICH WINDOW DID THE ACTION OPEN: a new tab, else another open window with `title` (reused), else `source` once it
+     * shows `title` (replaced in the same tab). Polls every 250 ms.
      *
      * @throws Error if none shows up within NAVIGATION_TIMEOUT_MS
      */
@@ -193,8 +207,8 @@ export class WindowNavigator {
     }
 
     /**
-     * A window's page object: the known one, else its app window's (kept), else the home page for the first window,
-     * else a GenericPage.
+     * WHICH PAGE OBJECT BELONGS TO THIS WINDOW: the known one, else its app window's (by title, kept), else the home
+     * page for the first window, else a GenericPage.
      */
     private async pageObjectOf(window: Page): Promise<PageComponent> {
         for (const page of this.opened.values()) if (page.window() === window) return page;
@@ -215,18 +229,18 @@ export class WindowNavigator {
     }
 }
 
-/** A window's title, or "" while it loads or closes. */
+/** A WINDOW'S TITLE, SAFELY: "" while it loads or closes, instead of an error. */
 async function titleOf(page: Page): Promise<string> {
     return page.isClosed() ? '' : page.title().catch(() => '');
 }
 
-/** The app window with this title, never Home. */
+/** IS THIS TITLE AN APP WINDOW: the Window of Window.ts with this title, else undefined; never Home. */
 function windowWithTitle(title: string): Window | undefined {
     return Object.values(Window).find((window) => window !== Window.HOME && window === title);
 }
 
 /**
- * The first window with this title.
+ * FIND A TAB BY TITLE: the first open tab with this title.
  *
  * @throws Error if none has it
  */

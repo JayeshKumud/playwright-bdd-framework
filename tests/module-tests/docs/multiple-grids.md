@@ -29,6 +29,40 @@ When I go back to the "Price Item" window       # Price Item again
 When I resize the grid column "Price" by 20 pixels
 ```
 
+### Several windows open, each with a grid
+
+With three windows open, the grid steps still use one grid: the current window's. Switch back before the steps
+for another window's grid:
+
+```gherkin
+When I open the Price Item window               # Price Item is now current
+And I open the Item window                      # Item Window is now current
+Then the grid column "Item" contains "Item A"   # the Item Window grid
+
+When I switch to the "Price Item" window        # Price Item is current again
+Then the grid columns are shown                 # the Price grid, not the Item Window grid
+  | Item  |
+  | Price |
+When I check the grid rows matching             # in the Price grid
+  | Item | Item A |
+Then the grid rows matching are checked
+  | Item | Item A |
+```
+
+Why the steps cannot use another window's grid by mistake:
+
+- **Each window is its own browser page**, and a grid is looked up only in the current one. The Item Window grid is
+  not even visible to `windows.current().grid()` while Price Item is current.
+- **Every step that opens a window makes it current**: `I open the Price Item window`, `I open the Item window`,
+  `I switch to the "..." window`. Opening a window that is already open switches to it instead of opening it again.
+- `I switch to the "..." window` and `I go back to the "..." window` are the same step: use the one that reads
+  better. The name is the window's name in `Window.ts`; a wrong one fails with the list of known names.
+- A grid picked on a window with [way 3](#3-one-of-several-grids-on-one-window) is still picked when you come back
+  to it.
+
+**Rule of thumb:** the last "open" or "switch" line above a grid step says which window's grid it uses. Before
+grid steps for another window, write `When I switch to the "<window>" window`.
+
 The windows are named in [`Window.ts`](../src/pages/Window.ts): `Home`, `Price Item`, `Item Window`,
 `Unique Window`. In code:
 
@@ -38,7 +72,11 @@ const grid = await windows.current().grid().waitUntilLoaded();              // t
 
 const price = await windows.switchToWindow<PricePage>(Window.PRICE_ITEM);   // or keep the page object
 await price.verifyGridHeadersShown();
+await (await price.grid().waitUntilLoaded()).actions().setChecked({ Item: 'Item A' }, true);
 ```
+
+In your own steps or page objects, `pages.price().grid()` always means the Price window's grid, whichever window is
+current ([way 2](#2-a-windows-grid-without-switching)). A switch also makes the feature steps that follow use it.
 
 `windows.current()` is the current window's page object (a `PricePage` on the Price window), so
 `windows.current().grid()` also follows a grid picked on that window with way 3.
