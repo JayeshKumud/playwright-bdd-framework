@@ -60,3 +60,14 @@ Feature: Data grid on three pages
       | Status  |
     When I resize the grid column "Price" by 20 pixels
     And I resize the grid column "Price" by -10 pixels
+
+  @PRGBATR-1020
+  Scenario: Price Booking grid - sorting
+    When I open the Price Booking window
+    # Each column sorted ascending, then descending, and its values checked. The second row says how values compare:
+    # number, date, text, natural (codes like A1:21), or auto. Created is an example date column: use a real one.
+    Then the grid columns sort ascending and descending
+      | Price  | Created | Status | Booking |
+      | number | date    | text   | natural |
+    When I sort the grid column "Price" descending
+    Then the grid column "Price" is sorted descending
