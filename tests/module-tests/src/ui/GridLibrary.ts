@@ -244,10 +244,18 @@ export class GridLibrary {
         return scope.locator(this.elementSelector(elementType));
     }
 
-    /** What a column shows in the rendered rows, trimmed. */
+    /**
+     * What a column shows in the rendered rows, trimmed, top to bottom: by row-index where rows have one (AG Grid
+     * keeps its row elements in place when it sorts, and only moves them on screen).
+     */
     async columnValues(header: string): Promise<string[]> {
         const cells = this.inGrid('row').locator(await this.cellSelector(header));
-        return (await this.scan(cells)).map((c) => c.value.trim());
+        const scanned = await this.scan(cells);
+        const index = (c: ScannedCell) => (c.rowKey.startsWith('index:') ? Number(c.rowKey.slice(6)) : NaN);
+        const ordered = scanned.every((c) => !Number.isNaN(index(c)))
+            ? [...scanned].sort((a, b) => index(a) - index(b))
+            : scanned;
+        return ordered.map((c) => c.value.trim());
     }
 
     /**

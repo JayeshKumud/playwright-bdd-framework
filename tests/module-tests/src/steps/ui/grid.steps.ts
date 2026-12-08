@@ -2,6 +2,7 @@ import { DataTable } from 'playwright-bdd';
 import { scenarioName } from '../../core/keys';
 import { ScenarioState } from '../../core/ScenarioState';
 import { GridLibrary, RowMatch, useGrid, useGridIn } from '../../ui/GridLibrary';
+import { DateOrder, SortKind, sortDirection, sortKind } from '../../ui/SortOrder';
 import { WindowNavigator } from '../../pages/shared/WindowNavigator';
 import { expect, Then, When } from '../../fixtures/test';
 
@@ -17,6 +18,15 @@ import { expect, Then, When } from '../../fixtures/test';
 //   When I resize the grid column "Name" by 200 pixels, up to 250 pixels wide
 //   Then the grid column "Name" cannot be wider than 250 pixels
 //   When I click the filter button of grid column "Name"
+//
+// Sorting, by clicking headers; kinds are worked out from the values, or given in a second row
+// (number, date, text, natural for codes like A1:21, auto; "date MDY" for month-first dates):
+//
+//   When I sort the grid column "Created" descending
+//   Then the grid column "Created" is sorted descending
+//   Then the grid columns sort ascending and descending
+//     | Id     | Created | Name | Code    |
+//     | number | date    | text | natural |
 //
 // Rows are found by a | header | value | table after "matching"; every matching row is used, a click uses the first:
 //
@@ -118,6 +128,33 @@ Then(
         await grid.actions().verifyMinWidth(header, minWidth);
     },
 );
+
+// Clicks the header until the column is sorted that way: ascending or descending.
+When('I sort the grid column {string} {word}', async ({ windows, data }, header: string, direction: string) => {
+    const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
+    await grid.actions().sortColumn(header, sortDirection(direction));
+});
+
+// Checks the order of the values shown, top to bottom; their kind is worked out from them.
+Then('the grid column {string} is sorted {word}', async ({ windows, data }, header: string, direction: string) => {
+    const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
+    await grid.actions().verifySorted(header, sortDirection(direction));
+});
+
+// Sorts each column ascending, checks it, then descending, checks it; fails once, naming every failure. A first
+// row of headers, and an optional second row of kinds.
+Then('the grid columns sort ascending and descending', async ({ windows, data }, table: DataTable) => {
+    const [headers, kinds = []] = table.raw();
+    const columns: Record<string, SortKind | undefined> = {};
+    let dateOrder: DateOrder | undefined;
+    headers.forEach((header, i) => {
+        const [kind, order] = (kinds[i] ?? '').trim().split(/s+/);
+        columns[header] = sortKind(kind);
+        if (order) dateOrder = order.toUpperCase() === 'MDY' ? 'MDY' : 'DMY';
+    });
+    const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
+    await grid.actions().verifySorting(columns, { dateOrder });
+});
 
 // A column's header filter button: grids whose locator file has "headerFilterButton", on columns with a filter.
 Then('the filter button of grid column {string} is shown', async ({ windows, data }, header: string) => {

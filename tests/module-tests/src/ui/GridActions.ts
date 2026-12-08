@@ -1,6 +1,18 @@
 import { expect, Locator } from '@playwright/test';
 import type { GridLibrary, RowMatch } from './GridLibrary';
 import { describeMatch, sameValue } from './GridLibrary';
+import { DateOrder, detectKind, firstOutOfOrder, SortDirection, SortKind } from './SortOrder';
+
+/** How a column's sorting is checked. */
+export interface SortOptions {
+    /** How its values compare; worked out from the values by default (see SortOrder.ts). */
+    kind?: SortKind;
+    /** In `03/04/2026`, whether the day (DMY, the default) or the month (MDY) comes first. */
+    dateOrder?: DateOrder;
+}
+
+/** How many header clicks a sort may take: AG Grid goes none, ascending, descending, none. */
+const SORT_CLICKS = 3;
 
 /** Allowed width difference after a resize, in px. */
 export const WIDTH_TOLERANCE = 1;
@@ -222,6 +234,127 @@ export class GridActions {
         return this;
     }
 
+    // Sorting
+
+    /**
+     * Sorts a column by clicking its header until it is sorted that way. With `aria-sort` on the header (AG Grid),
+     * that is what says how it is sorted; else its values.
+     *
+     * @throws Error if three clicks do not sort it that way
+     *
+     * @example
+     * await actions.sortColumn('Created', 'descending');
+     */
+    async sortColumn(header: string, direction: SortDirection, options: SortOptions = {}): Promise<this> {
+        const cell = this.grid.headerCell(header);
+        await expect(cell, `the column "${header}" of ${this.grid.name()} is shown`).toBeVisible();
+        const label = this.grid.partSelector('headerLabel');
+        const target = label ? cell.locator(label).first() : cell;
+        const seen: string[] = [];
+        for (let click = 0; click < SORT_CLICKS; click++) {
+            if (await this.isSorted(header, direction, options)) return this;
+            await target.click();
+            seen.push((await cell.getAttribute('aria-sort')) ?? 'no aria-sort');
+            // the grid sorts after the click: wait a moment for its state
+            await expect
+                .poll(() => this.isSorted(header, direction, options), { timeout: 2_000 })
+                .toBe(true)
+                .catch(() => undefined);
+        }
+        if (await this.isSorted(header, direction, options)) return this;
+        throw new Error(
+            `Could not sort the column "${header}" of ${this.grid.name()} ${direction}: after ${SORT_CLICKS} clicks on its ` +
+                `header it was ${JSON.stringify(seen)}. Is the column sortable?`,
+        );
+    }
+
+    /**
+     * Checks that a column shows its values sorted that way, top to bottom. Equal values may be in any order; empty
+     * cells are skipped (grids put them first or last).
+     *
+     * @throws Error naming the first two values out of order, or if fewer than two values are shown
+     *
+     * @example
+     * await actions.verifySorted('Amount', 'ascending');                   // kind worked out: number
+     * await actions.verifySorted('Created', 'descending', { kind: 'date', dateOrder: 'MDY' });
+     */
+    async verifySorted(header: string, direction: SortDirection, options: SortOptions = {}): Promise<this> {
+        const what = `the column "${header}" of ${this.grid.name()}`;
+        let last = '';
+        try {
+            await expect
+                .poll(
+                    async () => {
+                        const values = (await this.grid.columnValues(header)).filter((v) => v.trim());
+                        if (values.length < 2) {
+                            last = `${what} shows ${values.length} value(s): at least two are needed to check sorting`;
+                            return false;
+                        }
+                        const kind = options.kind ?? detectKind(values, options.dateOrder);
+                        const wrong = firstOutOfOrder(values, direction, kind, options.dateOrder);
+                        last = wrong
+                            ? `${what} is not sorted ${direction} (as ${kind}s): value ${wrong.position} "${wrong.first}" ` +
+                              `comes before "${wrong.second}". Shown: ${JSON.stringify(values)}`
+                            : '';
+                        return !wrong;
+                    },
+                    { timeout: 5_000 },
+                )
+                .toBe(true);
+        } catch (error) {
+            if (!last) throw error;
+            throw new Error(last);
+        }
+        return this;
+    }
+
+    /**
+     * Checks every column sorts both ways: sorts it ascending and checks the values, then descending and checks
+     * them again. Checks all the columns, then fails once, naming every failure.
+     *
+     * @param columns - the headers, or each header with its kind (`undefined` or `'auto'`: worked out)
+     * @throws Error naming each column and direction that failed
+     *
+     * @example
+     * await actions.verifySorting(['Id', 'Created', 'Name', 'Code']);
+     * await actions.verifySorting({ Id: 'number', Created: 'date', Name: 'text', Code: 'natural' });
+     */
+    async verifySorting(
+        columns: readonly string[] | Readonly<Record<string, SortKind | undefined>>,
+        options: Omit<SortOptions, 'kind'> = {},
+    ): Promise<this> {
+        const entries: [string, SortKind | undefined][] = isHeaderList(columns)
+            ? columns.map((header): [string, SortKind | undefined] => [header, undefined])
+            : Object.entries(columns);
+        const failures: string[] = [];
+        for (const [header, kind] of entries) {
+            for (const direction of ['ascending', 'descending'] as const) {
+                try {
+                    await this.sortColumn(header, direction, { ...options, kind });
+                    await this.verifySorted(header, direction, { ...options, kind });
+                } catch (error) {
+                    failures.push(`- ${header} ${direction}: ${(error as Error).message.split('\n')[0]}`);
+                }
+            }
+        }
+        if (failures.length) {
+            throw new Error(
+                `Sorting failed in ${failures.length} of ${entries.length * 2} checks of ${this.grid.name()}:\n${failures.join('\n')}`,
+            );
+        }
+        return this;
+    }
+
+    /** Whether the column is sorted that way now: its aria-sort if it has one, else its values. */
+    private async isSorted(header: string, direction: SortDirection, options: SortOptions): Promise<boolean> {
+        const state = await this.grid.headerCell(header).getAttribute('aria-sort');
+        if (state !== null) return state === direction;
+        const values = (await this.grid.columnValues(header)).filter((v) => v.trim());
+        if (values.length < 2) return false;
+        const kind = options.kind ?? detectKind(values, options.dateOrder);
+        return firstOutOfOrder(values, direction, kind, options.dateOrder) === null;
+    }
+
     // Rows
 
     /**
@@ -314,4 +447,11 @@ export class GridActions {
         }
         return selector;
     }
+}
+
+/** Whether verifySorting got a list of headers, not headers with kinds. */
+function isHeaderList(
+    columns: readonly string[] | Readonly<Record<string, SortKind | undefined>>,
+): columns is readonly string[] {
+    return Array.isArray(columns);
 }

@@ -393,7 +393,7 @@ of them, add `.first()`, `.nth(i)` or `.last()`; to act on each, loop over `.all
 | `cells(header, value)` | the cells of column `header` whose whole text is `value` |
 | `cellWithValue(value)` | every cell, in any column, whose whole text is `value` |
 | `contains(header, value)` | whether the column shows the value |
-| `columnValues(header)` | the texts of the column, top to bottom, trimmed |
+| `columnValues(header)` | the texts of the column, top to bottom (by `row-index` for AG Grid), trimmed |
 | `rows(match)` | every row showing all the values, top to bottom; for AG Grid, all parts of them (pinned and scrolling parts share a `row-index`) |
 | `cells(match, targetHeader)` | the `targetHeader` cells of those rows |
 | `values(match, targetHeader)` | their trimmed texts, as `string[]` |
@@ -425,6 +425,9 @@ await grid.actions().clickElement({ Name: 'COE' }, 'link', 'Email');    // in th
 | `resizeColumn(header, by, { minWidth, maxWidth })` | the same for a column with limits: the width must be `before + by`, but never past the limit (100 px + 200 with `maxWidth: 250` must be 250) |
 | `verifyMaxWidth(header, maxWidth)` | drags the column 50 px past `maxWidth` and checks it stops there |
 | `verifyMinWidth(header, minWidth)` | drags it 50 px below `minWidth` and checks it stops there |
+| `sortColumn(header, direction)` | clicks the header until the column is sorted `'ascending'` or `'descending'` |
+| `verifySorted(header, direction, { kind })` | the values shown are in that order, top to bottom; fails naming the first two out of order |
+| `verifySorting(columns)` | each column sorted ascending and checked, then descending and checked; fails once, naming every failure |
 | `filterButton(header)` | the column's header filter button, its header scrolled to and hovered |
 | `clickFilterButton(header)` | clicks it |
 | `verifyValues(match, targetHeader, expected)` | every matching row shows `expected` in that column (`70` is `70.00`) |
@@ -450,6 +453,51 @@ Then the grid column "Price" cannot be narrower than 60 pixels                  
 await grid.actions().resizeColumn('Price', 200, { maxWidth: 250 });
 await grid.actions().verifyMaxWidth('Price', 250);
 ```
+
+**Sorting.** A click on a header sorts its column; AG Grid goes none → ascending → descending → none, and says
+which in the header's `aria-sort`. `sortColumn` clicks until it shows the wanted one (at most three clicks); a grid
+without `aria-sort` is judged by its values. The values are then read top to bottom, by `row-index`: AG Grid keeps
+its row elements where they are when it sorts and only moves them on screen.
+
+How values compare depends on their **kind**, worked out from them or given:
+
+| Kind | Values | Compared | Why it matters |
+|---|---|---|---|
+| `number` | `7`, `1,250.50`, `-3`, `$20`, `15%` | by value | as text, `10` would come before `2` |
+| `date` | `2026-01-31`, `31/01/2026`, `31.01.2026`, `31 Jan 2026`, `Jan 31, 2026` | by date; `03/04/2026` is 3 April, or March 4 with `dateOrder: 'MDY'` | as text, `05/01/2026` would come before `31/12/2025` |
+| `text` | `Ada`, `alan`, `Émile` | alphabetically, ignoring case and accents | |
+| `natural` | `A1:21`, `C3:55`, `Item 10` | as text, with the numbers inside compared as numbers | as text, `A1:21` would come before `A1:3`, and `C10` before `C3` |
+
+Worked out: all numbers → `number`; else all dates → `date`; else letters and digits mixed → `natural`; else
+`text`. Empty cells are skipped (grids put them first or last), and equal values may be in any order.
+
+```gherkin
+When I sort the grid column "Created" descending
+Then the grid column "Created" is sorted descending
+Then the grid columns sort ascending and descending
+  | Id     | Created | Name | Code    |
+  | number | date    | text | natural |
+```
+
+The second row is optional (each kind is then worked out); write `auto` to work out one column, and `date MDY`
+for month-first dates. The rules are in [`SortOrder.ts`](../src/ui/SortOrder.ts).
+
+```ts
+await grid.actions().verifySorting(['Id', 'Created', 'Name', 'Code']);
+await grid.actions().verifySorting({ Id: 'number', Created: 'date', Name: 'text', Code: 'natural' });
+await grid.actions().sortColumn('Created', 'descending');
+await grid.actions().verifySorted('Created', 'descending', { kind: 'date', dateOrder: 'MDY' });
+```
+
+A failure names the values:
+
+```
+Sorting failed in 1 of 8 checks of the grid:
+- Code ascending: the column "Code" of the grid is not sorted ascending (as naturals): value 2 "A1:21" comes before "A1:3". Shown: [...]
+```
+
+Only the rows the grid has rendered are checked: a grid that renders rows as they scroll into view shows the first
+screenful. Enough to see that a sort works.
 
 Without a limit, a drag the grid stops fails with "a minWidth, maxWidth or flex of the column can stop a resize";
 with a wrong one, with "is the limit right?". The browser sends no mouse moves outside its window, so a drag that

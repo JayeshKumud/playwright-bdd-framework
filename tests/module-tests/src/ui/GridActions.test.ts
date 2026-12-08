@@ -42,6 +42,59 @@ const TABLE = `
   <table id="customers-table"><thead><tr><th>Name</th><th>Email</th></tr></thead>
     <tbody><tr><td>Ada Lovelace</td><td>ada@example.com</td></tr></tbody></table>`;
 
+/** A header cell of {@link SORTABLE_GRID}, unsorted. */
+const sortableHeader = (header: string) =>
+    `<div class="ag-header-cell" col-id="${header.toLowerCase()}" aria-sort="none">` +
+    `<span class="ag-header-cell-label"><span class="ag-header-cell-text">${header}</span></span></div>`;
+
+/**
+ * A sortable grid in AG Grid's markup: a click on a header label goes none, ascending, descending, none, sets
+ * aria-sort, and moves the rows by their row-index only, leaving the row elements where they are, as AG Grid does.
+ */
+const SORTABLE_GRID = `
+  <div class="ag-root-wrapper">
+    <div class="ag-header">${['Id', 'Created', 'Name', 'Code'].map(sortableHeader).join('')}</div>
+    <div class="ag-center-cols-container"></div>
+  </div>
+  <script>
+    const data = [
+      { id: '10', created: '05/01/2026', name: 'grace', code: 'C3:55' },
+      { id: '2', created: '31/12/2025', name: 'Ada', code: 'A1:21' },
+      { id: '1,250', created: '20/01/2026', name: 'Émile', code: 'A1:3' },
+      { id: '7', created: '02/03/2026', name: 'alan', code: 'C10:1' },
+    ];
+    const container = document.querySelector('.ag-center-cols-container');
+    const rows = data.map((d, i) => {
+      const row = document.createElement('div');
+      row.className = 'ag-row';
+      row.setAttribute('row-index', String(i));
+      row.innerHTML = Object.entries(d).map(([k, v]) => '<div class="ag-cell" col-id="' + k + '">' + v + '</div>').join('');
+      container.appendChild(row);
+      return { row, d };
+    });
+    const numeric = (v) => Number(v.replace(/,/g, ''));
+    const date = (v) => { const [dd, mm, yy] = v.split('/'); return yy + mm + dd; };
+    const natural = new Intl.Collator('en', { numeric: true, sensitivity: 'base' });
+    const compare = {
+      id: (a, b) => numeric(a) - numeric(b),
+      created: (a, b) => date(a).localeCompare(date(b)),
+      name: (a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }),
+      code: (a, b) => natural.compare(a, b),
+    };
+    const next = { none: 'ascending', ascending: 'descending', descending: 'none' };
+    for (const cell of document.querySelectorAll('.ag-header-cell')) {
+      cell.querySelector('.ag-header-cell-label').addEventListener('click', () => {
+        const key = cell.getAttribute('col-id');
+        const state = next[cell.getAttribute('aria-sort')];
+        for (const other of document.querySelectorAll('.ag-header-cell')) other.setAttribute('aria-sort', 'none');
+        cell.setAttribute('aria-sort', state);
+        const order = [...rows];
+        if (state !== 'none') order.sort((a, b) => (state === 'ascending' ? 1 : -1) * compare[key](a.d[key], b.d[key]));
+        order.forEach((r, position) => r.row.setAttribute('row-index', String(position))); // elements stay in place
+      });
+    }
+  </script>`;
+
 async function agGrid(page: Page): Promise<GridLibrary> {
     await page.setContent(AG_GRID);
     return new GridLibrary(page).waitUntilLoaded();
@@ -81,6 +134,30 @@ test.describe('GridActions', () => {
         await page.setContent(AG_GRID);
         await expect(actions.resizeColumn('Name', 200)).rejects.toThrow(
             'should be 300 px wide (100 px resized by 200), but is 250 px: a minWidth, maxWidth or flex',
+        );
+    });
+
+    test('sorting: each kind of column, both ways, read in row-index order', async ({ page }) => {
+        await page.setContent(SORTABLE_GRID);
+        const grid = await new GridLibrary(page).waitUntilLoaded();
+        await grid.actions().verifySorting(['Id', 'Created', 'Name', 'Code']);
+        await grid.actions().sortColumn('Code', 'ascending');
+        // the row elements never moved: the order comes from row-index
+        expect(await grid.columnValues('Code')).toEqual(['A1:3', 'A1:21', 'C3:55', 'C10:1']);
+        await grid.actions().verifySorting({ Id: 'number', Created: 'date', Name: 'text', Code: 'natural' });
+    });
+
+    test('sorting: a wrong kind or an unsorted column fails, naming the values', async ({ page }) => {
+        await page.setContent(SORTABLE_GRID);
+        const actions = (await new GridLibrary(page).waitUntilLoaded()).actions();
+        await actions.sortColumn('Code', 'ascending');
+        // as plain text, A1:21 comes before A1:3 ("2" before "3")
+        await expect(actions.verifySorted('Code', 'ascending', { kind: 'text' })).rejects.toThrow(
+            'the column "Code" of the grid is not sorted ascending (as texts): value 1 "A1:3" comes before "A1:21"',
+        );
+        await expect(actions.verifySorted('Name', 'ascending')).rejects.toThrow('is not sorted ascending');
+        await expect(actions.verifySorting({ Id: 'date' })).rejects.toThrow(
+            /Sorting failed in 2 of 2 checks of the grid:\n- Id ascending: "[^"]+" is not a date\n- Id descending: /,
         );
     });
 
