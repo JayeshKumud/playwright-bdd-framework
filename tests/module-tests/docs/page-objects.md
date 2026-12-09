@@ -428,6 +428,7 @@ await grid.actions().clickElement({ Name: 'COE' }, 'link', 'Email');    // in th
 | `sortColumn(header, direction)` | clicks the header until the column is sorted `'ascending'` or `'descending'` |
 | `verifySorted(header, direction, { kind })` | the values shown are in that order, top to bottom; fails naming the first two out of order |
 | `verifySorting(columns)` | each column sorted ascending and checked, then descending and checked; fails once, naming every failure |
+| `verifySorting(columns, { directions: ['descending'] })` | the same, one way only |
 | `filterButton(header)` | the column's header filter button, its header scrolled to and hovered |
 | `clickFilterButton(header)` | clicks it |
 | `verifyValues(match, targetHeader, expected)` | every matching row shows `expected` in that column (`70` is `70.00`) |
@@ -472,8 +473,11 @@ Worked out: all numbers → `number`; else all dates → `date`; else letters an
 `text`. Empty cells are skipped (grids put them first or last), and equal values may be in any order.
 
 ```gherkin
-When I sort the grid column "Created" descending
-Then the grid column "Created" is sorted descending
+Then the grid columns sort descending                         # several columns, one way, each sorted and checked
+  | Id | Created | Name |
+Then the grid column "Created" sorts descending              # sorts, then checks the order
+When I sort the grid column "Created" descending             # only sorts
+Then the grid column "Created" is sorted descending          # only checks, without clicking (a grid sorted already)
 Then the grid columns sort ascending and descending
   | Id     | Created | Name | Code    |
   | number | date    | text | natural |

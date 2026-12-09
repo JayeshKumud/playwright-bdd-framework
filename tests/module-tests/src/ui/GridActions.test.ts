@@ -145,6 +145,13 @@ test.describe('GridActions', () => {
         // the row elements never moved: the order comes from row-index
         expect(await grid.columnValues('Code')).toEqual(['A1:3', 'A1:21', 'C3:55', 'C10:1']);
         await grid.actions().verifySorting({ Id: 'number', Created: 'date', Name: 'text', Code: 'natural' });
+
+        // one direction only, for several columns
+        await grid.actions().verifySorting(['Id', 'Created', 'Code'], { directions: ['descending'] });
+        expect(await grid.columnValues('Code')).toEqual(['C10:1', 'C3:55', 'A1:21', 'A1:3']);
+        await expect(grid.actions().verifySorting({ Id: 'date' }, { directions: ['descending'] })).rejects.toThrow(
+            /Sorting failed in 1 of 1 checks of the grid:\n- Id descending: /,
+        );
     });
 
     test('sorting: a wrong kind or an unsorted column fails, naming the values', async ({ page }) => {

@@ -22,11 +22,14 @@ import { expect, Then, When } from '../../fixtures/test';
 // Sorting, by clicking headers; kinds are worked out from the values, or given in a second row
 // (number, date, text, natural for codes like A1:21, auto; "date MDY" for month-first dates):
 //
-//   When I sort the grid column "Created" descending
-//   Then the grid column "Created" is sorted descending
+//   Then the grid column "Created" sorts descending           (sorts, then checks the order)
+//   When I sort the grid column "Created" descending          (only sorts)
+//   Then the grid column "Created" is sorted descending       (only checks, without clicking)
 //   Then the grid columns sort ascending and descending
 //     | Id     | Created | Name | Code    |
 //     | number | date    | text | natural |
+//   Then the grid columns sort descending
+//     | Id | Created | Name |
 //
 // Rows are found by a | header | value | table after "matching"; every matching row is used, a click uses the first:
 //
@@ -141,19 +144,27 @@ Then('the grid column {string} is sorted {word}', async ({ windows, data }, head
     await grid.actions().verifySorted(header, sortDirection(direction));
 });
 
+// Sorts a column and checks it: clicks the header until it is sorted that way, then checks the order of the values.
+Then('the grid column {string} sorts {word}', async ({ windows, data }, header: string, direction: string) => {
+    const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
+    await grid.actions().sortColumn(header, sortDirection(direction));
+    await grid.actions().verifySorted(header, sortDirection(direction));
+});
+
 // Sorts each column ascending, checks it, then descending, checks it; fails once, naming every failure. A first
 // row of headers, and an optional second row of kinds.
 Then('the grid columns sort ascending and descending', async ({ windows, data }, table: DataTable) => {
-    const [headers, kinds = []] = table.raw();
-    const columns: Record<string, SortKind | undefined> = {};
-    let dateOrder: DateOrder | undefined;
-    headers.forEach((header, i) => {
-        const [kind, order] = (kinds[i] ?? '').trim().split(/s+/);
-        columns[header] = sortKind(kind);
-        if (order) dateOrder = order.toUpperCase() === 'MDY' ? 'MDY' : 'DMY';
-    });
+    const { columns, dateOrder } = sortColumns(table);
     const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
     await grid.actions().verifySorting(columns, { dateOrder });
+});
+
+// The same in one direction: each column sorted ascending (or descending) and checked; fails once, naming every
+// failure. A first row of headers, and an optional second row of kinds.
+Then('the grid columns sort {word}', async ({ windows, data }, direction: string, table: DataTable) => {
+    const { columns, dateOrder } = sortColumns(table);
+    const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
+    await grid.actions().verifySorting(columns, { dateOrder, directions: [sortDirection(direction)] });
 });
 
 // A column's header filter button: grids whose locator file has "headerFilterButton", on columns with a filter.
@@ -252,6 +263,22 @@ async function setChecked(current: CurrentGrid, table: DataTable, checked: boole
 async function verifyChecked(current: CurrentGrid, table: DataTable, checked: boolean): Promise<void> {
     const grid = await current.grid.waitUntilLoaded();
     await grid.actions().verifyChecked(rowMatch(current, table), checked);
+}
+
+/**
+ * A sorting table: a row of headers, and an optional row of kinds (number, date, text, natural, auto; "date MDY" for
+ * month-first dates).
+ */
+function sortColumns(table: DataTable): { columns: Record<string, SortKind | undefined>; dateOrder?: DateOrder } {
+    const [headers, kinds = []] = table.raw();
+    const columns: Record<string, SortKind | undefined> = {};
+    let dateOrder: DateOrder | undefined;
+    headers.forEach((header, i) => {
+        const [kind, order] = (kinds[i] ?? '').trim().split(/\s+/);
+        columns[header] = sortKind(kind);
+        if (order) dateOrder = order.toUpperCase() === 'MDY' ? 'MDY' : 'DMY';
+    });
+    return { columns, dateOrder };
 }
 
 /** A | header | value | table as a grid row match, values as the grid shows them. */

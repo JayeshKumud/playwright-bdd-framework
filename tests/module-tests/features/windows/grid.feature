@@ -69,5 +69,8 @@ Feature: Data grid on three pages
     Then the grid columns sort ascending and descending
       | Price  | Created | Status | Booking |
       | number | date    | text   | natural |
-    When I sort the grid column "Price" descending
-    Then the grid column "Price" is sorted descending
+    # Sorts one column and checks the order of its values
+    Then the grid column "Price" sorts descending
+    # Sorts several columns one way, each checked; kinds are worked out from the values
+    Then the grid columns sort descending
+      | Price | Status | Booking |
