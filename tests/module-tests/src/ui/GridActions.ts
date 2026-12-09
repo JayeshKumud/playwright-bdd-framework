@@ -249,6 +249,105 @@ export class GridActions {
         return this;
     }
 
+    // Filtering
+
+    /**
+     * Filters a column by one of its values and checks the grid then shows only that value in it: opens the column's
+     * filter, clicks the checkbox named the value, and checks every value shown in the column. Then clicks the
+     * checkbox again and closes the filter, so the next column starts from the whole grid.
+     *
+     * @throws Error if the filter has no checkbox named the value, or the column then shows another value or none
+     *
+     * @example
+     * For the column Column1 and the value 21:01
+     *   await actions.verifyFilter('Column1', '21:01') passes when the grid then shows only 21:01 in Column1
+     */
+    async verifyFilter(header: string, value: string): Promise<this> {
+        const page = this.grid.root().page();
+        const what = `the column "${header}" of ${this.grid.name()}`;
+        await this.clickFilterButton(header);
+        const checkbox = page.getByRole('checkbox', { name: value, exact: true });
+        await expect(checkbox, `the filter of ${what} has a checkbox "${value}"`).toBeVisible({
+            timeout: COLUMN_TIMEOUT,
+        });
+        await checkbox.click();
+        try {
+            await this.verifyOnly(header, value);
+        } finally {
+            // back to the whole grid; a failure here must not hide the check's own
+            await this.undoFilter(header, checkbox).catch((error: Error) =>
+                log.warn('Could not clear the filter of {}: {}', what, error.message.split('\n')[0]),
+            );
+        }
+        return this;
+    }
+
+    /**
+     * Checks each column's filter in turn, as verifyFilter: filters by the value, checks the column, clears the filter.
+     * Checks all the columns, then fails once, naming every failure.
+     *
+     * @param columns - each header with the value to filter it by
+     * @throws Error naming each column that failed
+     *
+     * @example
+     * For the columns Column1 and Column2
+     *   await actions.verifyFilters({ Column1: '21:01', Column2: '251' })
+     */
+    async verifyFilters(columns: Readonly<Record<string, string>>): Promise<this> {
+        const entries = Object.entries(columns);
+        if (entries.length === 0) throw new Error('verifyFilters needs at least one column and value');
+        const failures: string[] = [];
+        for (const [header, value] of entries) {
+            try {
+                await this.verifyFilter(header, value);
+            } catch (error) {
+                failures.push(`- ${header} = ${quoted(value)}: ${(error as Error).message.split('\n')[0]}`);
+            }
+        }
+        if (failures.length) {
+            throw new Error(
+                `Filtering failed in ${failures.length} of ${entries.length} columns of ${this.grid.name()}:\n` +
+                    failures.join('\n'),
+            );
+        }
+        return this;
+    }
+
+    /** Waits until the column shows the value in every row, and at least one row; fails naming what it shows. */
+    private async verifyOnly(header: string, value: string): Promise<void> {
+        const what = `the column "${header}" of ${this.grid.name()}`;
+        let last = '';
+        try {
+            await expect
+                .poll(
+                    async () => {
+                        const values = (await this.grid.columnValues(header)).filter((v) => v.trim());
+                        const others = values.filter((v) => !sameValue(v, value));
+                        if (values.length === 0) last = `${what} shows no rows after filtering by ${quoted(value)}`;
+                        else if (others.length) {
+                            const listed = [...new Set(others)].slice(0, 5).map(quoted).join(', ');
+                            last =
+                                `${what} shows other values after filtering by ${quoted(value)}: ${listed} ` +
+                                `(${others.length} of ${values.length} rows)`;
+                        } else last = '';
+                        return last === '';
+                    },
+                    { timeout: COLUMN_TIMEOUT },
+                )
+                .toBe(true);
+        } catch (error) {
+            if (!last) throw error;
+            throw new Error(last);
+        }
+    }
+
+    /** Clicks the value's checkbox again, opening the filter if it closed, then closes the filter. */
+    private async undoFilter(header: string, checkbox: Locator): Promise<void> {
+        if (!(await checkbox.isVisible())) await this.clickFilterButton(header);
+        await checkbox.click();
+        await this.grid.root().page().keyboard.press('Escape');
+    }
+
     // Sorting
 
     /**

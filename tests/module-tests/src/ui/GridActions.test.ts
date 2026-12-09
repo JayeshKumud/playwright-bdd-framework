@@ -42,6 +42,58 @@ const TABLE = `
   <table id="customers-table"><thead><tr><th>Name</th><th>Email</th></tr></thead>
     <tbody><tr><td>Ada Lovelace</td><td>ada@example.com</td></tr></tbody></table>`;
 
+/** A header cell of {@link FILTER_GRID}, with its filter button. */
+const filterHeader = (header: string) =>
+    `<div class="ag-header-cell" col-id="${header.toLowerCase()}"><span class="ag-header-cell-text">${header}</span>` +
+    `<button class="ag-header-cell-filter-button">F</button></div>`;
+
+/**
+ * A filterable grid in AG Grid's markup: a filter button opens a popup with a checkbox for each of the column's
+ * values; checked values are the only ones shown (none checked: all), and rows filtered out leave the page, as AG
+ * Grid's do. Escape closes the popup. With window.broken set, the Count filter does nothing.
+ */
+const FILTER_GRID = `
+  <div class="ag-root-wrapper">
+    <div class="ag-header">${['Name', 'Time', 'Count'].map(filterHeader).join('')}</div>
+    <div class="ag-center-cols-container"></div>
+  </div>
+  <div class="ag-filter" hidden></div>
+  <script>
+    const rows = [
+      { name: 'Ada', time: '21:01', count: '251' },
+      { name: 'Alan', time: '09:15', count: '251' },
+      { name: 'Grace', time: '21:01', count: '300' },
+    ];
+    const chosen = {};
+    const render = () => {
+      const shown = rows.filter((r) => Object.entries(chosen).every(([k, s]) => s.size === 0 || s.has(r[k])));
+      document.querySelector('.ag-center-cols-container').innerHTML = shown
+        .map((r, i) => '<div class="ag-row" row-index="' + i + '">' +
+          ['name', 'time', 'count'].map((k) => '<div class="ag-cell" col-id="' + k + '">' + r[k] + '</div>').join('') +
+          '</div>')
+        .join('');
+    };
+    render();
+    const popup = document.querySelector('.ag-filter');
+    for (const button of document.querySelectorAll('.ag-header-cell-filter-button')) {
+      button.addEventListener('click', () => {
+        const k = button.closest('.ag-header-cell').getAttribute('col-id');
+        chosen[k] = chosen[k] || new Set();
+        popup.innerHTML = [...new Set(rows.map((r) => r[k]))]
+          .map((v) => '<label><input type="checkbox" data-v="' + v + '"' + (chosen[k].has(v) ? ' checked' : '') + '>' + v + '</label>')
+          .join('');
+        popup.onchange = (e) => {
+          if (k === 'count' && window.broken) return;
+          const v = e.target.dataset.v;
+          if (e.target.checked) chosen[k].add(v); else chosen[k].delete(v);
+          render();
+        };
+        popup.hidden = false;
+      });
+    }
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') popup.hidden = true; });
+  </script>`;
+
 /** A header cell of {@link SORTABLE_GRID}, unsorted. */
 const sortableHeader = (header: string) =>
     `<div class="ag-header-cell" col-id="${header.toLowerCase()}" aria-sort="none">` +
@@ -175,6 +227,22 @@ test.describe('GridActions', () => {
             'yes',
         );
         await expect(await actions.filterButton('Email')).toBeVisible();
+    });
+
+    test('filters each column by a value, checks it, and clears the filter', async ({ page }) => {
+        await page.setContent(FILTER_GRID);
+        const grid = await new GridLibrary(page).waitUntilLoaded();
+        await grid.actions().verifyFilters({ Time: '21:01', Count: '251' });
+        // each filter cleared: the whole grid again, the popup closed
+        expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
+        await expect(page.locator('.ag-filter')).toBeHidden();
+
+        // a value with no checkbox, and a filter that does not filter: both named, once
+        await page.evaluate(() => ((window as unknown as { broken: boolean }).broken = true));
+        await expect(grid.actions().verifyFilters({ Time: '23:59', Count: '251' })).rejects.toThrow(
+            /^Filtering failed in 2 of 2 columns of the grid:\n- Time = "23:59": .*has a checkbox "23:59"[^\n]*\n- Count = "251": the column "Count" of the grid shows other values after filtering by "251": "300" \(1 of 3 rows\)$/,
+        );
+        expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
     });
 
     test('a grid whose locator file has no filter button or resize handle says so', async ({ page }) => {

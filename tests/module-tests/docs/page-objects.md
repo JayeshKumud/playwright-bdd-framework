@@ -430,6 +430,8 @@ await grid.actions().clickElement({ Name: 'COE' }, 'link', 'Email');    // in th
 | `verifySorting(columns)` | each column sorted `asc` and checked, then `desc` and checked; fails once, naming every failure |
 | `filterButton(header)` | the column's header filter button, its header scrolled to and hovered |
 | `clickFilterButton(header)` | clicks it |
+| `verifyFilter(header, value)` | opens the column's filter, clicks the checkbox named `value`, checks the column then shows only `value`, then clicks it again and closes the filter |
+| `verifyFilters(columns)` | the same for each column (`{ Column1: '21:01', Column2: '251' }`); fails once, naming every failure |
 | `verifyValues(match, targetHeader, expected)` | every matching row shows `expected` in that column (`70` is `70.00`) |
 | `setChecked(match, checked, header?)` | checks or unchecks the checkbox of every matching row (in column `header`, if given) and verifies it |
 | `verifyChecked(match, checked)` | every matching row's checkbox is checked, or not |
@@ -438,6 +440,27 @@ await grid.actions().clickElement({ Name: 'COE' }, 'link', 'Email');    // in th
 
 Resizing and the filter button need `headerResize` and `headerFilterButton` in the grid's locator file (AG Grid's
 has both). A grid without them fails with a message saying so.
+
+**Filtering.** The headers are the first row, the value to filter each by under it:
+
+```gherkin
+Then verify grid header filter feature
+  | Column1 | Column2 |
+  | 21:01   | 251     |
+```
+
+Each column in turn: its filter button is clicked, then the checkbox whose name is exactly the value
+(`getByRole('checkbox', { name: value, exact: true })`), and every row the column then shows must be that value
+(at least one row). The checkbox is clicked again and the filter closed (Escape), so the next column starts from
+the whole grid. All the columns are checked, then the step fails once:
+
+```
+Filtering failed in 1 of 2 columns of the grid:
+- Column2 = "251": the column "Column2" of the grid shows other values after filtering by "251": "300" (1 of 3 rows)
+```
+
+A filter whose values all start checked (an AG Grid set filter with "(Select All)") hides the value when its
+checkbox is clicked: untick "(Select All)" first, in a step of your own.
 
 **Width limits.** A column with a `maxWidth` (or `minWidth`) in the grid's column definitions stops there however
 far it is dragged. Give the limit and the check expects that:

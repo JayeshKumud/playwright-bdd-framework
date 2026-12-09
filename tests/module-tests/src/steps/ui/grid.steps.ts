@@ -21,6 +21,12 @@ import { expect, Then, When } from '../../fixtures/test';
  *   Then the grid column "Name" cannot be wider than 250 pixels
  *   When I click the filter button of grid column "Name"
  *
+ * Filtering: each column filtered by the value under it, through the checkbox named it, and checked:
+ *
+ *   Then verify grid header filter feature
+ *     | Column1 | Column2 |
+ *     | 21:01   | 251     |
+ *
  * Sorting, by clicking headers. The columns are a table row; their kinds are worked out from the values, or given
  * in a second row (number, date, time, text, natural for codes like Item 10, auto; "date MDY" for month-first dates).
  * A date or a time is found whatever is around it (27/05/2011 x1:06, K5:22):
@@ -147,11 +153,16 @@ Then('verify the grid headers sorting functionality', async ({ windows, data }, 
     await grid.actions().verifySorting(columns, { dateOrder });
 });
 
-// A column's header filter button: grids whose locator file has "headerFilterButton", on columns with a filter.
-Then('the filter button of grid column {string} is shown', async ({ windows, data }, header: string) => {
-    const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
-    const button = await grid.actions().filterButton(header);
-    await expect(button, `the filter button of grid column "${header}" is shown`).toBeVisible();
+/*
+ * Checks each column's header filter in turn: opens its filter, clicks the checkbox named the value, checks the
+ * column then shows only that value, then clicks the checkbox again and closes the filter, so each column starts
+ * from the whole grid. Checks all, then fails once, naming every failure. Needs "headerFilterButton" in the grid's
+ * locator file.
+ */
+Then('verify grid header filter feature', async ({ windows, data }, table: DataTable) => {
+    const current = await currentGrid(windows, data);
+    const grid = await current.grid.waitUntilLoaded();
+    await grid.actions().verifyFilters(headersWithValues(current, table));
 });
 
 When('I click the filter button of grid column {string}', async ({ windows, data }, header: string) => {
@@ -269,6 +280,29 @@ function headersWithKinds(table: DataTable): {
         if (order) dateOrder = order.toUpperCase() === 'MDY' ? 'MDY' : 'DMY';
     });
     return { columns, dateOrder };
+}
+
+/**
+ * Returns each header of a filter table with the value to filter it by, as the grid shows it.
+ *
+ * @throws Error if a header has no value under it
+ *
+ * @example
+ * For the table
+ *   | Column1 | Column2 |
+ *   | 21:01   | 251     |
+ * headersWithValues(current, table) returns
+ *   { Column1: '21:01', Column2: '251' }
+ */
+function headersWithValues(current: CurrentGrid, table: DataTable): Record<string, string> {
+    const [headers, values = []] = table.raw();
+    const missing = headers.filter((_, i) => !(values[i] ?? '').trim());
+    if (missing.length) {
+        throw new Error(
+            `Give a value to filter by under each header, in a second row; none under: ${missing.join(', ')}`,
+        );
+    }
+    return Object.fromEntries(headers.map((header, i) => [header, current.shown(header, values[i].trim())]));
 }
 
 /** A | header | value | table as a grid row match, values as the grid shows them. */
