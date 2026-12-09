@@ -85,6 +85,18 @@ test.describe('SortOrder', () => {
         expect(asDate('22 / 05 / 2011')).toBe(Date.UTC(2011, 4, 22));
         expect(['14\n:05', 'X1\n:06', '02 : 15 pm'].map(asTime)).toEqual([50700, 3960, 51300]);
         expect(detectKind(['22\n/05/2011\nx1:06', '27\n/05/2011\nx9:15'])).toBe('date');
+        // as a grid shows them: each part on its own line, no separator in the date
+        const shown = ['22\n\n03\n\n2023\n10\n:\n01', '01\n\n04\n\n2023\n02\n:\n00', '27\n\n10\n\n2024\nB1\n:\n10'];
+        expect(shown.map((v) => asDate(v))).toEqual([
+            Date.UTC(2023, 2, 22, 10, 1),
+            Date.UTC(2023, 3, 1, 2, 0),
+            Date.UTC(2024, 9, 27, 1, 10),
+        ]);
+        expect(detectKind(shown)).toBe('date');
+        expect(firstOutOfOrder(shown, 'asc', 'date')).toBeNull();
+        expect(readAs('date', shown[0])).toBe('2023-03-22 10:01');
+        expect(['14\n:\n29', 'B1\n:\n40', '02\n:\n30'].map(asTime)).toEqual([52140, 6000, 9000]);
+        expect(detectKind(['14\n:\n29', 'B1\n:\n40', 'G1\n:\n30'])).toBe('time');
         // a time inside a longer number is not one
         expect(asTime('125:221')).toBeNull();
         expect(detectKind(['27/05/2011\nx1:06', '(28/05/2011) x9:15'])).toBe('date');

@@ -153,6 +153,10 @@ function findDate(text: string, order: DateOrder): { ms: number; end: number } |
             (m) => (order === 'DMY' ? time(+m[3], +m[2], +m[1]) : time(+m[3], +m[1], +m[2])),
         ],
         [
+            /(?<![\d:])(\d{1,2})\s+(\d{1,2})\s+(\d{4})(?!\d)/g, // 31 01 2026, its parts on separate lines
+            (m) => (order === 'DMY' ? time(+m[3], +m[2], +m[1]) : time(+m[3], +m[1], +m[2])),
+        ],
+        [
             /(?<!\d)(\d{1,2})[\s-]+([a-z]{3,})\.?,?[\s-]+(\d{4})(?!\d)/gi, // 31 Jan 2026, 31-Jan-2026
             (m) => (monthName(m[2]) ? time(+m[3], monthName(m[2])!, +m[1]) : null),
         ],
