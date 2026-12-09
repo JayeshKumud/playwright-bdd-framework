@@ -1,50 +1,52 @@
-import { DataTable } from 'playwright-bdd';
+import { DataTable, defineParameterType } from 'playwright-bdd';
 import { scenarioName } from '../../core/keys';
 import { ScenarioState } from '../../core/ScenarioState';
 import { GridLibrary, RowMatch, useGrid, useGridIn } from '../../ui/GridLibrary';
-import { DateOrder, SortKind, sortDirection, sortKind } from '../../ui/SortOrder';
+import { DateOrder, SortDirection, SortKind, sortKind } from '../../ui/SortOrder';
 import { WindowNavigator } from '../../pages/shared/WindowNavigator';
 import { expect, Then, When } from '../../fixtures/test';
 
-// Steps for the current page's data grid: GridLibrary finds and reads it, GridActions acts on it. Columns are named by header text; numbers compare by value
-// (70 is 70.00). A page whose table is not an AG Grid overrides grid(); its uniqueColumns get the scenario's suffix.
-//
-//   Then the grid is loaded
-//   Then the grid column "Name" contains "Ada Lovelace"
-//   Then the grid columns are shown
-//     | Name  |
-//     | Email |
-//   When I resize the grid column "Name" by 20 pixels
-//   When I resize the grid column "Name" by 200 pixels, up to 250 pixels wide
-//   Then the grid column "Name" cannot be wider than 250 pixels
-//   When I click the filter button of grid column "Name"
-//
-// Sorting, by clicking headers; kinds are worked out from the values, or given in a second row
-// (number, date, text, natural for codes like A1:21, auto; "date MDY" for month-first dates):
-//
-//   Then the grid column "Created" sorts descending           (sorts, then checks the order)
-//   When I sort the grid column "Created" descending          (only sorts)
-//   Then the grid column "Created" is sorted descending       (only checks, without clicking)
-//   Then the grid columns sort ascending and descending
-//     | Id     | Created | Name | Code    |
-//     | number | date    | text | natural |
-//   Then the grid columns sort descending
-//     | Id | Created | Name |
-//
-// Rows are found by a | header | value | table after "matching"; every matching row is used, a click uses the first:
-//
-//   Then in the grid rows matching, "Status" is "inactive"
-//     | Name | Alan Turing |
-//   When I check the grid rows matching
-//   When I click the "link" in column "Email" of the grid rows matching
-//
-// Element types: checkbox, radio, button, link, input, dropdown, image, or a CSS selector.
-//
-// On a window with several grids, pick one first:
-//
-//   When I use the grid with column "Status"
-//   When I use the grid in "ordersGrid"
-//   When I use the only grid
+/*
+ * Steps for the current page's data grid: GridLibrary finds and reads it, GridActions acts on it. Columns are named
+ * by header text; numbers compare by value (70 is 70.00). A page whose table is not an AG Grid overrides grid(); its
+ * uniqueColumns get the scenario's suffix.
+ *
+ *   Then the grid is loaded
+ *   Then the grid column "Name" contains "Ada Lovelace"
+ *   Then the grid columns are shown
+ *     | Name  |
+ *     | Email |
+ *   When I resize the grid column "Name" by 20 pixels
+ *   When I resize the grid column "Name" by 200 pixels, up to 250 pixels wide
+ *   Then the grid column "Name" cannot be wider than 250 pixels
+ *   When I click the filter button of grid column "Name"
+ *
+ * Sorting, by clicking headers. The columns are a table row; their kinds are worked out from the values, or given
+ * in a second row (number, date, text, natural for codes like A1:21, auto; "date MDY" for month-first dates):
+ *
+ *   Then verify the grid columns sort in descending order                  (each sorted, then checked)
+ *     | Price | Status | Booking |
+ *   Then verify the grid columns sort in ascending and descending order    (each both ways)
+ *     | Price  | Created | Status | Booking |
+ *     | number | date    | text   | natural |
+ *   When I sort the grid column "Created" in descending order               (only sorts)
+ *   Then the grid column "Created" is sorted in descending order            (only checks, without clicking)
+ *
+ * Rows are found by a | header | value | table after "matching"; every matching row is used, a click uses the first:
+ *
+ *   Then in the grid rows matching, "Status" is "inactive"
+ *     | Name | Alan Turing |
+ *   When I check the grid rows matching
+ *   When I click the "link" in column "Email" of the grid rows matching
+ *
+ * Element types: checkbox, radio, button, link, input, dropdown, image, or a CSS selector.
+ *
+ * On a window with several grids, pick one first:
+ *
+ *   When I use the grid with column "Status"
+ *   When I use the grid in "ordersGrid"
+ *   When I use the only grid
+ */
 
 // Picks the current window's grid by a column only it has, and waits for it to load.
 When('I use the grid with column {string}', async ({ windows }, column: string) => {
@@ -132,40 +134,55 @@ Then(
     },
 );
 
-// Clicks the header until the column is sorted that way: ascending or descending.
-When('I sort the grid column {string} {word}', async ({ windows, data }, header: string, direction: string) => {
-    const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
-    await grid.actions().sortColumn(header, sortDirection(direction));
+// {sortDirection}: "ascending" or "descending".
+defineParameterType({
+    name: 'sortDirection',
+    regexp: /ascending|descending/,
+    transformer: (direction: string): SortDirection => direction as SortDirection,
 });
 
-// Checks the order of the values shown, top to bottom; their kind is worked out from them.
-Then('the grid column {string} is sorted {word}', async ({ windows, data }, header: string, direction: string) => {
-    const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
-    await grid.actions().verifySorted(header, sortDirection(direction));
+// {sortOrder}: "ascending", "descending", or "ascending and descending" (each column checked both ways).
+defineParameterType({
+    name: 'sortOrder',
+    regexp: /ascending and descending|ascending|descending/,
+    transformer: (order: string): SortDirection[] =>
+        order === 'ascending and descending' ? ['ascending', 'descending'] : [order as SortDirection],
 });
 
-// Sorts a column and checks it: clicks the header until it is sorted that way, then checks the order of the values.
-Then('the grid column {string} sorts {word}', async ({ windows, data }, header: string, direction: string) => {
-    const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
-    await grid.actions().sortColumn(header, sortDirection(direction));
-    await grid.actions().verifySorted(header, sortDirection(direction));
-});
+/*
+ * Sorts each column of the table and checks its values are in that order (both ways for "ascending and
+ * descending"); checks all, then fails once, naming every failure.
+ *
+ * With kinds (| Created | ID | over | date | number |) a value that is not a date or a number fails the step, naming
+ * it; without them each kind is worked out from the values, and one odd value (n/a, soon) makes it compare as text.
+ */
+Then(
+    'verify the grid columns sort in {sortOrder} order',
+    async ({ windows, data }, directions: SortDirection[], table: DataTable) => {
+        const { columns, dateOrder } = sortColumns(table);
+        const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
+        await grid.actions().verifySorting(columns, { dateOrder, directions });
+    },
+);
 
-// Sorts each column ascending, checks it, then descending, checks it; fails once, naming every failure. A first
-// row of headers, and an optional second row of kinds.
-Then('the grid columns sort ascending and descending', async ({ windows, data }, table: DataTable) => {
-    const { columns, dateOrder } = sortColumns(table);
-    const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
-    await grid.actions().verifySorting(columns, { dateOrder });
-});
+// Only sorts: clicks the header until the column is sorted that way.
+When(
+    'I sort the grid column {string} in {sortDirection} order',
+    async ({ windows, data }, header: string, direction: SortDirection) => {
+        const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
+        await grid.actions().sortColumn(header, direction);
+    },
+);
 
-// The same in one direction: each column sorted ascending (or descending) and checked; fails once, naming every
-// failure. A first row of headers, and an optional second row of kinds.
-Then('the grid columns sort {word}', async ({ windows, data }, direction: string, table: DataTable) => {
-    const { columns, dateOrder } = sortColumns(table);
-    const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
-    await grid.actions().verifySorting(columns, { dateOrder, directions: [sortDirection(direction)] });
-});
+// Only checks, without clicking (a grid sorted already): the values shown are in that order, top to bottom; their
+// kind is worked out from them.
+Then(
+    'the grid column {string} is sorted in {sortDirection} order',
+    async ({ windows, data }, header: string, direction: SortDirection) => {
+        const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
+        await grid.actions().verifySorted(header, direction);
+    },
+);
 
 // A column's header filter button: grids whose locator file has "headerFilterButton", on columns with a filter.
 Then('the filter button of grid column {string} is shown', async ({ windows, data }, header: string) => {

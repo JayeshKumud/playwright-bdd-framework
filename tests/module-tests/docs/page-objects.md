@@ -472,19 +472,33 @@ How values compare depends on their **kind**, worked out from them or given:
 Worked out: all numbers → `number`; else all dates → `date`; else letters and digits mixed → `natural`; else
 `text`. Empty cells are skipped (grids put them first or last), and equal values may be in any order.
 
+The columns to check are a table row. Each is sorted, then its values are checked:
+
 ```gherkin
-Then the grid columns sort descending                         # several columns, one way, each sorted and checked
-  | Id | Created | Name |
-Then the grid column "Created" sorts descending              # sorts, then checks the order
-When I sort the grid column "Created" descending             # only sorts
-Then the grid column "Created" is sorted descending          # only checks, without clicking (a grid sorted already)
-Then the grid columns sort ascending and descending
-  | Id     | Created | Name | Code    |
-  | number | date    | text | natural |
+Then verify the grid columns sort in descending order
+  | Price | Status | Booking |
+
+Then verify the grid columns sort in ascending and descending order
+  | Price  | Created | Status | Booking |
+  | number | date    | text   | natural |
 ```
 
-The second row is optional (each kind is then worked out); write `auto` to work out one column, and `date MDY`
-for month-first dates. The rules are in [`SortOrder.ts`](../src/ui/SortOrder.ts).
+| `{sortOrder}` | Each column is |
+|---|---|
+| `ascending` | sorted ascending and checked |
+| `descending` | sorted descending and checked |
+| `ascending and descending` | sorted ascending and checked, then descending and checked |
+
+All the columns are checked, then the step fails once, naming every column and direction that failed. The second
+row is optional (each kind is then worked out); write `auto` to work out one column, and `date MDY` for month-first
+dates. The rules are in [`SortOrder.ts`](../src/ui/SortOrder.ts).
+
+For the two halves on their own (`{sortDirection}` is `ascending` or `descending`):
+
+```gherkin
+When I sort the grid column "Created" in descending order         # only sorts
+Then the grid column "Created" is sorted in descending order      # only checks, without clicking (a grid sorted already)
+```
 
 ```ts
 await grid.actions().verifySorting(['Id', 'Created', 'Name', 'Code']);
