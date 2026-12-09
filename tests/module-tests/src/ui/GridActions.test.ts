@@ -152,6 +152,18 @@ test.describe('GridActions', () => {
         await expect(grid.actions().verifySorting({ Id: 'date' }, { directions: ['descending'] })).rejects.toThrow(
             /Sorting failed in 1 of 1 checks of the grid:\n- Id descending: /,
         );
+
+        // only checks, without clicking: Code is sorted descending now, Id is not
+        await grid.actions().sortColumn('Code', 'descending');
+        const clicks = await page.evaluate(() => document.querySelector("[col-id='code']")!.getAttribute('aria-sort'));
+        await grid.actions().verifySorting(['Code'], { directions: ['descending'], clickHeaders: false });
+        await expect(
+            grid.actions().verifySorting(['Code', 'Id'], { directions: ['ascending'], clickHeaders: false }),
+        ).rejects.toThrow(/Sorting failed in 2 of 2 checks of the grid:\n- Code ascending: .*\n- Id ascending: /);
+        // no header was clicked
+        expect(await page.evaluate(() => document.querySelector("[col-id='code']")!.getAttribute('aria-sort'))).toBe(
+            clicks,
+        );
     });
 
     test('sorting: a wrong kind or an unsorted column fails, naming the values', async ({ page }) => {

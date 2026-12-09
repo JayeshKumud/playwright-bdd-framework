@@ -496,9 +496,13 @@ dates. The rules are in [`SortOrder.ts`](../src/ui/SortOrder.ts).
 For the two halves on their own (`{sortDirection}` is `ascending` or `descending`):
 
 ```gherkin
-When I sort the grid column "Created" in descending order         # only sorts
-Then the grid column "Created" is sorted in descending order      # only checks, without clicking (a grid sorted already)
+When I sort the grid columns in descending order          # only sorts: each column in turn, the last stays sorted
+  | Created |
+Then the grid columns are sorted in descending order      # only checks, without clicking (a grid sorted already)
+  | Created |
 ```
+
+Both take the same table as the `verify` step, with the optional row of kinds.
 
 ```ts
 await grid.actions().verifySorting(['Id', 'Created', 'Name', 'Code']);

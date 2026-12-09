@@ -29,8 +29,10 @@ import { expect, Then, When } from '../../fixtures/test';
  *   Then verify the grid columns sort in ascending and descending order    (each both ways)
  *     | Price  | Created | Status | Booking |
  *     | number | date    | text   | natural |
- *   When I sort the grid column "Created" in descending order               (only sorts)
- *   Then the grid column "Created" is sorted in descending order            (only checks, without clicking)
+ *   When I sort the grid columns in descending order                       (only sorts)
+ *     | Created |
+ *   Then the grid columns are sorted in descending order                   (only checks, without clicking)
+ *     | Created |
  *
  * Rows are found by a | header | value | table after "matching"; every matching row is used, a click uses the first:
  *
@@ -159,28 +161,37 @@ defineParameterType({
 Then(
     'verify the grid columns sort in {sortOrder} order',
     async ({ windows, data }, directions: SortDirection[], table: DataTable) => {
-        const { columns, dateOrder } = sortColumns(table);
+        const { columns, dateOrder } = headersWithKinds(table);
         const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
         await grid.actions().verifySorting(columns, { dateOrder, directions });
     },
 );
 
-// Only sorts: clicks the header until the column is sorted that way.
+/*
+ * Only sorts, without checking: clicks each column's header of the table until it is sorted that way, one column
+ * after the other. A grid sorts by one column at a time, so the last one stays sorted.
+ */
 When(
-    'I sort the grid column {string} in {sortDirection} order',
-    async ({ windows, data }, header: string, direction: SortDirection) => {
+    'I sort the grid columns in {sortDirection} order',
+    async ({ windows, data }, direction: SortDirection, table: DataTable) => {
+        const { columns, dateOrder } = headersWithKinds(table);
         const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
-        await grid.actions().sortColumn(header, direction);
+        for (const [header, kind] of Object.entries(columns)) {
+            await grid.actions().sortColumn(header, direction, { kind, dateOrder });
+        }
     },
 );
 
-// Only checks, without clicking (a grid sorted already): the values shown are in that order, top to bottom; their
-// kind is worked out from them.
+/*
+ * Only checks, without clicking (a grid sorted already): each column of the table shows its values in that order,
+ * top to bottom. Checks all, then fails once, naming every failure.
+ */
 Then(
-    'the grid column {string} is sorted in {sortDirection} order',
-    async ({ windows, data }, header: string, direction: SortDirection) => {
+    'the grid columns are sorted in {sortDirection} order',
+    async ({ windows, data }, direction: SortDirection, table: DataTable) => {
+        const { columns, dateOrder } = headersWithKinds(table);
         const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
-        await grid.actions().verifySorted(header, direction);
+        await grid.actions().verifySorting(columns, { dateOrder, directions: [direction], clickHeaders: false });
     },
 );
 
@@ -283,10 +294,20 @@ async function verifyChecked(current: CurrentGrid, table: DataTable, checked: bo
 }
 
 /**
- * A sorting table: a row of headers, and an optional row of kinds (number, date, text, natural, auto; "date MDY" for
- * month-first dates).
+ * Returns each header of a sorting table with its kind (number, date, text, natural), or undefined to work the kind
+ * out from the values; and the date order, if a kind says "date MDY".
+ *
+ * @example
+ * For the table
+ *   | Created | ID     | Name |
+ *   | date    | number |      |
+ * headersWithKinds(table) returns
+ *   { columns: { Created: 'date', ID: 'number', Name: undefined }, dateOrder: undefined }
  */
-function sortColumns(table: DataTable): { columns: Record<string, SortKind | undefined>; dateOrder?: DateOrder } {
+function headersWithKinds(table: DataTable): {
+    columns: Record<string, SortKind | undefined>;
+    dateOrder?: DateOrder;
+} {
     const [headers, kinds = []] = table.raw();
     const columns: Record<string, SortKind | undefined> = {};
     let dateOrder: DateOrder | undefined;
