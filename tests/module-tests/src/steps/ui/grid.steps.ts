@@ -29,10 +29,6 @@ import { expect, Then, When } from '../../fixtures/test';
  *   Then verify the grid columns sort in ascending and descending order    (each both ways)
  *     | Price  | Created | Status | Booking |
  *     | number | date    | text   | natural |
- *   When I sort the grid columns in descending order                       (only sorts)
- *     | Created |
- *   Then the grid columns are sorted in descending order                   (only checks, without clicking)
- *     | Created |
  *
  * Rows are found by a | header | value | table after "matching"; every matching row is used, a click uses the first:
  *
@@ -136,13 +132,6 @@ Then(
     },
 );
 
-// {sortDirection}: "ascending" or "descending".
-defineParameterType({
-    name: 'sortDirection',
-    regexp: /ascending|descending/,
-    transformer: (direction: string): SortDirection => direction as SortDirection,
-});
-
 // {sortOrder}: "ascending", "descending", or "ascending and descending" (each column checked both ways).
 defineParameterType({
     name: 'sortOrder',
@@ -164,34 +153,6 @@ Then(
         const { columns, dateOrder } = headersWithKinds(table);
         const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
         await grid.actions().verifySorting(columns, { dateOrder, directions });
-    },
-);
-
-/*
- * Only sorts, without checking: clicks each column's header of the table until it is sorted that way, one column
- * after the other. A grid sorts by one column at a time, so the last one stays sorted.
- */
-When(
-    'I sort the grid columns in {sortDirection} order',
-    async ({ windows, data }, direction: SortDirection, table: DataTable) => {
-        const { columns, dateOrder } = headersWithKinds(table);
-        const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
-        for (const [header, kind] of Object.entries(columns)) {
-            await grid.actions().sortColumn(header, direction, { kind, dateOrder });
-        }
-    },
-);
-
-/*
- * Only checks, without clicking (a grid sorted already): each column of the table shows its values in that order,
- * top to bottom. Checks all, then fails once, naming every failure.
- */
-Then(
-    'the grid columns are sorted in {sortDirection} order',
-    async ({ windows, data }, direction: SortDirection, table: DataTable) => {
-        const { columns, dateOrder } = headersWithKinds(table);
-        const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
-        await grid.actions().verifySorting(columns, { dateOrder, directions: [direction], clickHeaders: false });
     },
 );
 

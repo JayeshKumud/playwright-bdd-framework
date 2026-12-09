@@ -493,17 +493,6 @@ All the columns are checked, then the step fails once, naming every column and d
 row is optional (each kind is then worked out); write `auto` to work out one column, and `date MDY` for month-first
 dates. The rules are in [`SortOrder.ts`](../src/ui/SortOrder.ts).
 
-For the two halves on their own (`{sortDirection}` is `ascending` or `descending`):
-
-```gherkin
-When I sort the grid columns in descending order          # only sorts: each column in turn, the last stays sorted
-  | Created |
-Then the grid columns are sorted in descending order      # only checks, without clicking (a grid sorted already)
-  | Created |
-```
-
-Both take the same table as the `verify` step, with the optional row of kinds.
-
 ```ts
 await grid.actions().verifySorting(['Id', 'Created', 'Name', 'Code']);
 await grid.actions().verifySorting({ Id: 'number', Created: 'date', Name: 'text', Code: 'natural' });

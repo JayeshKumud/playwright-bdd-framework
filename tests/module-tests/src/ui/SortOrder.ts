@@ -22,14 +22,6 @@ export type DateOrder = 'DMY' | 'MDY';
 /** Kinds by name, for steps and tables. */
 export const SORT_KINDS: readonly SortKind[] = ['number', 'date', 'text', 'natural'];
 
-/** Directions by the words a step may use. */
-export function sortDirection(word: string): SortDirection {
-    const w = word.trim().toLowerCase();
-    if (['ascending', 'asc', 'up'].includes(w)) return 'ascending';
-    if (['descending', 'desc', 'down'].includes(w)) return 'descending';
-    throw new Error(`"${word}" is not a sort direction: use ascending or descending`);
-}
-
 /** A kind by name; `auto` (or empty) is undefined. */
 export function sortKind(name: string | undefined): SortKind | undefined {
     const n = (name ?? '').trim().toLowerCase();

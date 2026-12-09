@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { asDate, asNumber, compareAs, detectKind, firstOutOfOrder, sortDirection, sortKind } from './SortOrder';
+import { asDate, asNumber, compareAs, detectKind, firstOutOfOrder, sortKind } from './SortOrder';
 
 test.describe('SortOrder', () => {
     test('numbers: by value, with commas, signs, currency and percent', () => {
@@ -56,14 +56,7 @@ test.describe('SortOrder', () => {
         expect(() => firstOutOfOrder(['1', 'n/a'], 'ascending', 'number')).toThrow('"n/a" is not a number');
     });
 
-    test('step words', () => {
-        expect(['ascending', 'ASC', 'descending', 'desc'].map(sortDirection)).toEqual([
-            'ascending',
-            'ascending',
-            'descending',
-            'descending',
-        ]);
-        expect(() => sortDirection('sideways')).toThrow('use ascending or descending');
+    test('kind names in a table', () => {
         expect([sortKind('Number'), sortKind('auto'), sortKind('')]).toEqual(['number', undefined, undefined]);
         expect(() => sortKind('colour')).toThrow('is not a sort kind');
     });
