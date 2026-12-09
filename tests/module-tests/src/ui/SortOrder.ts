@@ -88,14 +88,33 @@ export function asTime(value: string): number | null {
 
 /**
  * Returns the value with no spaces or line breaks between digits and the `/`, `.`, `:` or `-` joining them: a cell
- * built from several elements shows its date on several lines.
+ * built from several elements shows its date on several lines. Invisible characters (zero-width spaces, direction
+ * marks) are left out first, and look-alike colons, slashes and dashes (full-width `：`, `／`, en dash) read as
+ * the plain ones.
  *
  * @example
  * For a cell showing 22, then /05/2011 and x1:06 on the lines below
  *   joinParts returns '22/05/2011\nx1:06'
  */
 function joinParts(value: string): string {
-    return value.replace(/(\d)\s*([/.:-])\s*(?=\d)/g, '$1$2');
+    return value
+        .replace(/[\p{Cf}]/gu, '')
+        .replace(/[：﹕∶꞉˸]/g, ':')
+        .replace(/[／⁄∕]/g, '/')
+        .replace(/[‐‑‒–—−]/g, '-')
+        .replace(/(\d)\s*([/.:-])\s*(?=\d)/g, '$1$2');
+}
+
+/**
+ * Returns the value in quotes for a message, every character outside plain ASCII written as its code, so invisible
+ * ones show.
+ *
+ * @example
+ * For a value 14, a zero-width space, a line break, then :29
+ *   quoted returns "14\u200b\n:29" in quotes
+ */
+export function quoted(value: string): string {
+    return JSON.stringify(value).replace(/[^\x20-\x7e]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
 }
 
 /**

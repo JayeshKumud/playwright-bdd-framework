@@ -1,5 +1,15 @@
 import { expect, test } from '@playwright/test';
-import { asDate, asNumber, asTime, compareAs, detectKind, firstOutOfOrder, readAs, sortKind } from './SortOrder';
+import {
+    asDate,
+    asNumber,
+    asTime,
+    compareAs,
+    detectKind,
+    firstOutOfOrder,
+    quoted,
+    readAs,
+    sortKind,
+} from './SortOrder';
 
 test.describe('SortOrder', () => {
     test('numbers: by value, with commas, signs, currency and percent', () => {
@@ -97,6 +107,10 @@ test.describe('SortOrder', () => {
         expect(readAs('date', shown[0])).toBe('2023-03-22 10:01');
         expect(['14\n:\n29', 'B1\n:\n40', '02\n:\n30'].map(asTime)).toEqual([52140, 6000, 9000]);
         expect(detectKind(['14\n:\n29', 'B1\n:\n40', 'G1\n:\n30'])).toBe('time');
+        // invisible characters and look-alike colons, as some grids put between a time's parts
+        expect(['14\u200b\n:\n29', '14\n\uff1a\n29', '\u200e14\u200f:29'].map(asTime)).toEqual([52140, 52140, 52140]);
+        expect(detectKind(['14\u200b\n:\n29', 'B1\n\uff1a\n40'])).toBe('time');
+        expect(quoted('14\u200b\n:29')).toBe('"14\\u200b\\n:29"');
         // a time inside a longer number is not one
         expect(asTime('125:221')).toBeNull();
         expect(detectKind(['27/05/2011\nx1:06', '(28/05/2011) x9:15'])).toBe('date');

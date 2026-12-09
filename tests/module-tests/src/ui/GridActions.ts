@@ -9,6 +9,7 @@ import {
     detectKind,
     DIRECTION_NAMES,
     firstOutOfOrder,
+    quoted,
     readAs,
     SORT_DIRECTIONS,
     SortDirection,
@@ -313,7 +314,7 @@ export class GridActions {
                         // the two values out of order, whole, and what a date or a time was read as
                         const shown = (value: string) => {
                             const read = readAs(kind, value, options.dateOrder);
-                            return JSON.stringify(value) + (read ? ` (read as ${read})` : '');
+                            return quoted(value) + (read ? ` (read as ${read})` : '');
                         };
                         last = wrong
                             ? `${what} is not sorted ${DIRECTION_NAMES[direction]} (as ${kind}s): value ` +
@@ -336,7 +337,7 @@ export class GridActions {
                     lastValues
                         .map((v, i) => {
                             const read = readAs(lastKind!, v, options.dateOrder);
-                            return `  ${i + 1}. ${JSON.stringify(v)}` + (read ? ` (read as ${read})` : '');
+                            return `  ${i + 1}. ${quoted(v)}` + (read ? ` (read as ${read})` : '');
                         })
                         .join('\n'),
                 );
@@ -511,7 +512,7 @@ function notRead(values: readonly string[], kind: SortKind, order?: DateOrder): 
     ] as const) {
         const not = values.filter((v) => !read(v));
         if (not.length && not.length * 2 <= values.length) {
-            const listed = not.slice(0, 5).map((v) => JSON.stringify(v));
+            const listed = not.slice(0, 5).map((v) => quoted(v));
             const more = not.length > 5 ? ` and ${not.length - 5} more` : '';
             return (
                 `. Not compared as ${name}s: ${not.length} of ${values.length} values ` +
