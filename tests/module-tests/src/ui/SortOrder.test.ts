@@ -57,18 +57,32 @@ test.describe('SortOrder', () => {
         expect(() => firstOutOfOrder(['5:22', 'soon'], 'asc', 'time')).toThrow('"soon" is not a time');
     });
 
-    test('what a value was read as, when letters were left out', () => {
+    test('what a date or a time was read as, for messages', () => {
         expect(readAs('date', '27/05/2011 x9:15')).toBe('2011-05-27 09:15');
         expect(readAs('date', 'Due 27/05/2011')).toBe('2011-05-27');
+        expect(readAs('date', '31 Jan 2026')).toBe('2026-01-31');
         expect(readAs('time', 'K5:22')).toBe('05:22');
         expect(readAs('time', 'K14:05:30')).toBe('14:05:30');
-        // read as they are: nothing to add
-        expect([readAs('date', '31/01/2026'), readAs('date', '31 Jan 2026'), readAs('time', '2:30 pm')]).toEqual([
-            null,
-            null,
-            null,
+        expect(readAs('time', '2:30 pm')).toBe('14:30');
+        expect([readAs('date', 'soon'), readAs('number', '12')]).toEqual([null, null]);
+    });
+
+    test('a date or a time is found whatever is around it: lines, brackets, dashes', () => {
+        const may27 = Date.UTC(2011, 4, 27, 1, 6);
+        expect(
+            [
+                '27/05/2011\nx1:06',
+                '[27/05/2011] - x1:06 (UTC)',
+                '27/05/2011, x1:06:00.000',
+                'On 27-May-2011 at 1:06',
+            ].map((v) => asDate(v)),
+        ).toEqual([may27, may27, may27, may27]);
+        expect(['(K5:22)', 'K5:22\nshift', 'G-5:22 pm', '05:22:00.250'].map(asTime)).toEqual([
+            19320, 19320, 62520, 19320,
         ]);
-        expect(readAs('number', '12')).toBeNull();
+        // a time inside a longer number is not one
+        expect(asTime('125:221')).toBeNull();
+        expect(detectKind(['27/05/2011\nx1:06', '(28/05/2011) x9:15'])).toBe('date');
     });
 
     test('natural: codes like A1:3 compare their numbers as numbers', () => {

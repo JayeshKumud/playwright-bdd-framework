@@ -23,7 +23,7 @@ import { expect, Then, When } from '../../fixtures/test';
  *
  * Sorting, by clicking headers. The columns are a table row; their kinds are worked out from the values, or given
  * in a second row (number, date, time, text, natural for codes like Item 10, auto; "date MDY" for month-first dates).
- * Letters mixed into a date or a time are left out (27/05/2011 x1:06, K5:22):
+ * A date or a time is found whatever is around it (27/05/2011 x1:06, K5:22):
  *
  *   Then verify the grid headers sorting functionality      (each column sorted asc, checked, then desc, checked)
  *     | Column1 | Column2 | Column3 |

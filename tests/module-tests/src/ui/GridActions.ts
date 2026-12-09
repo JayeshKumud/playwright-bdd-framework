@@ -1,7 +1,10 @@
 import { expect, Locator } from '@playwright/test';
 import type { GridLibrary, RowMatch } from './GridLibrary';
 import { describeMatch, sameValue } from './GridLibrary';
+import { Logger } from '../core/log';
 import {
+    asDate,
+    asTime,
     DateOrder,
     detectKind,
     DIRECTION_NAMES,
@@ -22,6 +25,8 @@ export interface SortOptions {
 
 /** How many header clicks a sort may take: AG Grid goes none, ascending, descending, none. */
 const SORT_CLICKS = 3;
+
+const log = Logger.of(__filename);
 
 /** Allowed width difference after a resize, in px. */
 export const WIDTH_TOLERANCE = 1;
@@ -291,6 +296,8 @@ export class GridActions {
     async verifySorted(header: string, direction: SortDirection, options: SortOptions = {}): Promise<this> {
         const what = `the column "${header}" of ${this.grid.name()}`;
         let last = '';
+        let lastValues: string[] = [];
+        let lastKind: SortKind | undefined;
         try {
             await expect
                 .poll(
@@ -301,15 +308,17 @@ export class GridActions {
                             return false;
                         }
                         const kind = options.kind ?? detectKind(values, options.dateOrder);
+                        [lastValues, lastKind] = [values, kind];
                         const wrong = firstOutOfOrder(values, direction, kind, options.dateOrder);
-                        // only the two values out of order, and what they were read as when letters were left out
+                        // the two values out of order, whole, and what a date or a time was read as
                         const shown = (value: string) => {
                             const read = readAs(kind, value, options.dateOrder);
-                            return `"${value}"` + (read ? ` (read as ${read})` : '');
+                            return JSON.stringify(value) + (read ? ` (read as ${read})` : '');
                         };
                         last = wrong
                             ? `${what} is not sorted ${DIRECTION_NAMES[direction]} (as ${kind}s): value ` +
-                              `${wrong.position} ${shown(wrong.first)} comes before ${shown(wrong.second)}`
+                              `${wrong.position} ${shown(wrong.first)} comes before ${shown(wrong.second)}` +
+                              (options.kind ? '' : notRead(values, kind, options.dateOrder))
                             : '';
                         return !wrong;
                     },
@@ -318,6 +327,20 @@ export class GridActions {
                 .toBe(true);
         } catch (error) {
             if (!last) throw error;
+            if (lastKind) {
+                log.error(
+                    '{} {}, compared as {}s. Every value shown, top to bottom:\n{}',
+                    what,
+                    DIRECTION_NAMES[direction],
+                    lastKind,
+                    lastValues
+                        .map((v, i) => {
+                            const read = readAs(lastKind!, v, options.dateOrder);
+                            return `  ${i + 1}. ${JSON.stringify(v)}` + (read ? ` (read as ${read})` : '');
+                        })
+                        .join('\n'),
+                );
+            }
             throw new Error(last);
         }
         return this;
@@ -472,6 +495,33 @@ export class GridActions {
 }
 
 /** Whether verifySorting got a list of headers, not headers with kinds. */
+/**
+ * Returns why a column was not compared as dates or times, when most of its values read as one but some did not:
+ * the values that did not, so they can be fixed or the kind given. Else an empty string.
+ *
+ * @example
+ * For the values 27/05/2011 x1:06, 28/05/2011 x9:15 and pending, compared as text
+ *   notRead returns '. Not compared as dates: 1 of 3 values is not one: "pending"'
+ */
+function notRead(values: readonly string[], kind: SortKind, order?: DateOrder): string {
+    if (kind === 'number' || kind === 'date' || kind === 'time') return '';
+    for (const [name, read] of [
+        ['date', (v: string) => asDate(v, order) !== null],
+        ['time', (v: string) => asTime(v) !== null],
+    ] as const) {
+        const not = values.filter((v) => !read(v));
+        if (not.length && not.length * 2 <= values.length) {
+            const listed = not.slice(0, 5).map((v) => JSON.stringify(v));
+            const more = not.length > 5 ? ` and ${not.length - 5} more` : '';
+            return (
+                `. Not compared as ${name}s: ${not.length} of ${values.length} values ` +
+                `${not.length === 1 ? 'is' : 'are'} not one: ${listed.join(', ')}${more}`
+            );
+        }
+    }
+    return '';
+}
+
 function isHeaderList(
     columns: readonly string[] | Readonly<Record<string, SortKind | undefined>>,
 ): columns is readonly string[] {

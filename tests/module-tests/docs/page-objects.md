@@ -469,8 +469,9 @@ How values compare depends on their **kind**, worked out from them or given:
 | `text` | `Ada`, `alan`, `Émile` | alphabetically, ignoring case and accents | |
 | `natural` | `A1:3`, `C10:75`, `Item 10` | as text, with the numbers inside compared as numbers | as text, `Item 10` would come before `Item 9` |
 
-**Letters mixed into a date or a time are left out:** `27/05/2011 x1:06` is read as 27 May 2011, 1:06, and
-`K5:22` as 5:22. Month names (`31 Jan 2026`) and `am`/`pm` are still read.
+**A date or a time is found anywhere in a cell,** whatever is around it: letters, brackets, dashes or a second
+line. `27/05/2011 x1:06` is read as 27 May 2011, 1:06, `[27/05/2011] - x1:06 (UTC)` the same, and `K5:22` as 5:22.
+Month names (`31 Jan 2026`) and `am`/`pm` are still read.
 
 Worked out: all numbers → `number`; else all dates → `date`; else all times → `time`; else letters and digits
 mixed → `natural`; else `text`. A letter followed by a valid time (`A1:21`) is a time; codes that are not one
@@ -508,10 +509,15 @@ A failure names the values:
 Sorting failed in 1 of 8 checks of the grid:
 - Column4 ascending: the column "Column4" of the grid is not sorted ascending (as naturals): value 2 "A1:21" comes before "A1:3"
 - Column2 descending: the column "Column2" of the grid is not sorted descending (as dates): value 1 "27/05/2011 x1:06" (read as 2011-05-27 01:06) comes before "27/05/2011 x9:15" (read as 2011-05-27 09:15)
+- Column3 ascending: the column "Column3" of the grid is not sorted ascending (as naturals): value 6 "22/05/2011\nx1:06" comes before "pending". Not compared as dates: 1 of 9 values is not one: "pending"
 ```
 
-Only the two values out of order are shown, and, when letters had to be left out to read a date or a time, what
-they were read as.
+- **The two values out of order are shown whole,** in quotes, with a line break written `\n`; for a date or a
+  time, what it was read as.
+- **A column worked out as `natural` or `text` though most of its values are dates or times** says which values
+  are not one. Fix them in the grid, or write `date` or `time` in the second row so the step names them.
+- **The run log** (`reports/logs/run.log`, and the scenario's report) lists every value of a failed column, top to
+  bottom, with what each was read as.
 
 Only the rows the grid has rendered are checked: a grid that renders rows as they scroll into view shows the first
 screenful. Enough to see that a sort works.

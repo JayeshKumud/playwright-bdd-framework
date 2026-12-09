@@ -10,7 +10,8 @@
  * | `text`    | `Ada`, `alan`, `Grace Hopper`                         | alphabetically, ignoring case and accents    |
  * | `natural` | `A1:3`, `C10:75`, `Item 10`                           | text, with the numbers inside as numbers     |
  *
- * Letters mixed into a date or a time are left out: `27/05/2011 x1:06` is 27 May 2011, 1:06, and `K5:22` is 5:22.
+ * A date or a time is found anywhere in a cell, whatever is around it: `27/05/2011 x1:06` is 27 May 2011, 1:06,
+ * and `K5:22` is 5:22.
  */
 
 /** How a column's values compare. `auto` works it out from the values. */
@@ -55,63 +56,59 @@ export function asNumber(value: string): number | null {
 }
 
 /**
- * Returns the date and time a cell shows, in ms, else null: `2026-01-31` (with a time, if any), `31/01/2026` (also
- * with `-` or `.`, and a time; `order` says which is the day), `31 Jan 2026`, `Jan 31, 2026`. Letters mixed in are
- * left out.
+ * Returns the date and time a cell shows, in ms, else null. The date is found anywhere in the cell, whatever is
+ * around it: `2026-01-31`, `31/01/2026` (also with `-` or `.`; `order` says which is the day), `31 Jan 2026`,
+ * `Jan 31, 2026`; then a time after it, if any.
  *
  * @example
  * For the cell 27/05/2011 x1:06
  *   asDate('27/05/2011 x1:06') returns the time of 27 May 2011, 1:06
+ * and for Due: 27/05/2011 (UTC)
+ *   asDate returns the time of 27 May 2011
  */
 export function asDate(value: string, order: DateOrder = 'DMY'): number | null {
-    return parseDate(value.trim(), order) ?? parseDate(withoutLetters(value), order);
+    const found = findDate(value, order);
+    if (!found) return null;
+    const clock = findTime(value.slice(found.end));
+    return clock === null ? found.ms : found.ms + clock * 1000;
 }
 
 /**
- * Returns the time a cell shows, in seconds, else null: `5:22`, `14:05:30`, `2:30 pm`, also over 24 hours (`27:15`).
- * Letters mixed in are left out, except am and pm.
+ * Returns the time a cell shows, in seconds, else null. The time is found anywhere in the cell, whatever is around
+ * it: `5:22`, `14:05:30`, `14:05:30.250`, `2:30 pm`, also over 24 hours (`27:15`).
  *
  * @example
  * For the cell K5:22
  *   asTime('K5:22') returns 19320 (5 hours and 22 minutes)
  */
 export function asTime(value: string): number | null {
-    const s = value.trim();
-    const half = /\s*(?<![a-z])([ap])\.?m\.?$/i.exec(s); // am or pm at the end, not the end of a word
-    const m = /^(\d{1,3}):(\d{2})(?::(\d{2}))?$/.exec(withoutLetters(half ? s.slice(0, half.index) : s));
-    if (!m) return null;
-    const [hours, minutes, secs] = [+m[1], +m[2], +(m[3] ?? 0)];
-    if (!half) return seconds(hours, minutes, secs);
-    if (hours < 1 || hours > 12) return null;
-    return seconds((hours % 12) + (half[1].toLowerCase() === 'p' ? 12 : 0), minutes, secs);
+    return findTime(value);
 }
 
 /**
- * Returns what a date or time cell was read as, when letters had to be left out to read it, else null: for
- * messages, so a failure shows what was compared.
+ * Returns what a date or time cell was read as, for messages, so a failure shows what was compared; null for other
+ * kinds, or a value that could not be read.
  *
  * @example
  * For the cell 27/05/2011 x9:15
  *   readAs('date', '27/05/2011 x9:15') returns '2011-05-27 09:15'
  * and for K5:22
  *   readAs('time', 'K5:22') returns '05:22'
- * and for 31/01/2026, read as it is
- *   readAs('date', '31/01/2026') returns null
  */
 export function readAs(kind: SortKind, value: string, order: DateOrder = 'DMY'): string | null {
     const pad = (n: number) => String(n).padStart(2, '0');
     const clock = (total: number) =>
         `${pad(Math.floor(total / 3600))}:${pad(Math.floor(total / 60) % 60)}` +
         (total % 60 ? `:${pad(total % 60)}` : '');
-    if (kind === 'date' && parseDate(value.trim(), order) === null) {
+    if (kind === 'date') {
         const ms = asDate(value, order);
         if (ms === null) return null;
         const d = new Date(ms);
         const day = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
-        const secs = (ms / 1000) % 86400;
+        const secs = Math.floor(ms / 1000) % 86400;
         return secs ? `${day} ${clock(secs)}` : day;
     }
-    if (kind === 'time' && /[a-z]/i.test(value.replace(/\s*(?<![a-z])[ap]\.?m\.?$/i, ''))) {
+    if (kind === 'time') {
         const secs = asTime(value);
         return secs === null ? null : clock(secs);
     }
@@ -123,28 +120,40 @@ function seconds(hours: number, minutes: number, secs: number): number | null {
     return minutes < 60 && secs < 60 ? hours * 3600 + minutes * 60 + secs : null;
 }
 
-/** The value without its letters, its spaces collapsed: `27/05/2011 x1:06` is `27/05/2011 1:06`. */
-function withoutLetters(value: string): string {
-    return value
-        .replace(/[a-z]+/gi, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
+/** The first time in the text, in seconds, with am or pm right after it if there is one; else null. */
+function findTime(text: string): number | null {
+    const m = /(?<!\d)(\d{1,3}):(\d{2})(?::(\d{2}))?(?:\.\d+)?(?!\d)/.exec(text);
+    if (!m) return null;
+    const [hours, minutes, secs] = [+m[1], +m[2], +(m[3] ?? 0)];
+    const half = /^\s*([ap])\.?m\.?(?![a-z])/i.exec(text.slice(m.index + m[0].length));
+    if (!half) return seconds(hours, minutes, secs);
+    if (hours < 1 || hours > 12) return null;
+    return seconds((hours % 12) + (half[1].toLowerCase() === 'p' ? 12 : 0), minutes, secs);
 }
 
-/** A date in one of the formats asDate reads, as it is. */
-function parseDate(s: string, order: DateOrder): number | null {
-    if (!s) return null;
-    let m = /^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(s);
-    if (m) return time(+m[1], +m[2], +m[3], +(m[4] ?? 0), +(m[5] ?? 0), +(m[6] ?? 0));
-    m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?:,?\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/.exec(s);
-    if (m) {
-        const [day, month] = order === 'DMY' ? [+m[1], +m[2]] : [+m[2], +m[1]];
-        return time(+m[3], month, day, +(m[4] ?? 0), +(m[5] ?? 0), +(m[6] ?? 0));
+/** The first valid date in the text: its time in ms (midnight) and where it ends; else null. */
+function findDate(text: string, order: DateOrder): { ms: number; end: number } | null {
+    const patterns: [RegExp, (m: RegExpExecArray) => number | null][] = [
+        [/(?<!\d)(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/g, (m) => time(+m[1], +m[2], +m[3])], // 2026-01-31
+        [
+            /(?<!\d)(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?!\d)/g, // 31/01/2026
+            (m) => (order === 'DMY' ? time(+m[3], +m[2], +m[1]) : time(+m[3], +m[1], +m[2])),
+        ],
+        [
+            /(?<!\d)(\d{1,2})[\s-]+([a-z]{3,})\.?,?[\s-]+(\d{4})(?!\d)/gi, // 31 Jan 2026, 31-Jan-2026
+            (m) => (monthName(m[2]) ? time(+m[3], monthName(m[2])!, +m[1]) : null),
+        ],
+        [
+            /(?<![a-z])([a-z]{3,})\.?\s+(\d{1,2}),?\s+(\d{4})(?!\d)/gi, // Jan 31, 2026
+            (m) => (monthName(m[1]) ? time(+m[3], monthName(m[1])!, +m[2]) : null),
+        ],
+    ];
+    for (const [pattern, read] of patterns) {
+        for (const m of text.matchAll(pattern)) {
+            const ms = read(m as RegExpExecArray);
+            if (ms !== null) return { ms, end: m.index! + m[0].length };
+        }
     }
-    m = /^(\d{1,2})\s+([a-z]{3})[a-z]*\.?,?\s+(\d{4})$/i.exec(s); // 31 Jan 2026
-    if (m) return monthName(m[2]) && time(+m[3], monthName(m[2])!, +m[1]);
-    m = /^([a-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})$/i.exec(s); // Jan 31, 2026
-    if (m) return monthName(m[1]) && time(+m[3], monthName(m[1])!, +m[2]);
     return null;
 }
 
@@ -164,7 +173,7 @@ const NATURAL = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
 
 /**
  * Returns the kind the values look like: all numbers, else all dates, else all times, else `natural` if any mixes
- * letters and digits, else `text`. Empty values are left out; letters mixed into a date or a time are too.
+ * letters and digits, else `text`. Empty values are left out; a date or a time is found whatever is around it.
  *
  * @example
  * For the values 27/05/2011 x1:06 and 28/05/2011 x9:15
