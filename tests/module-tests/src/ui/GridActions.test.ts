@@ -209,11 +209,21 @@ test.describe('GridActions', () => {
         const actions = (await new GridLibrary(page).waitUntilLoaded()).actions();
         await actions.sortColumn('Code', 'asc');
         // as plain text, A1:21 comes before A1:3 ("2" before "3")
-        // only the two values out of order: the message ends with them
+        // the two values out of order, then the whole column as sorted, the two marked
         await expect(actions.verifySorted('Code', 'asc', { kind: 'text' })).rejects.toThrow(
-            /the column "Code" of the grid is not sorted ascending \(as texts\): value 1 "A1:3" comes before "A1:21"$/,
+            'the column "Code" of the grid is not sorted ascending (as texts): value 1 "A1:3" comes before "A1:21"\n' +
+                'Every value shown, top to bottom:\n' +
+                '  1. "A1:3"   <- out of order\n' +
+                '  2. "A1:21"   <- out of order\n' +
+                '  3. "C3:55"\n' +
+                '  4. "C10:1"',
         );
         await expect(actions.verifySorted('Name', 'asc')).rejects.toThrow('is not sorted ascending');
+        // in verifySorting, each failure keeps its list, indented
+        await actions.sortColumn('Code', 'desc');
+        await expect(actions.verifySorting({ Code: 'text' })).rejects.toThrow(
+            /- Code ascending: [^\n]+\n {2}Every value shown, top to bottom:\n {4}1\. "A1:3"   <- out of order\n/,
+        );
         await expect(actions.verifySorting({ Id: 'date' })).rejects.toThrow(
             /Sorting failed in 2 of 2 checks of the grid:\n- Id ascending: "[^"]+" is not a date\n- Id descending: /,
         );

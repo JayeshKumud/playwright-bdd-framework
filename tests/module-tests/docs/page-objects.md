@@ -289,7 +289,7 @@ The steps are in [`windows.steps.ts`](../src/steps/ui/windows.steps.ts):
 When I open the Price Item window
 And I open the filter on the Price window
 And I apply the search on the Price window
-  | items | Item A | Item C |
+  | items | Value1 | Value2 |
   | days  | Monday | Friday |
 And I open the Item window
 And I go back to the "Price Item" window
@@ -330,13 +330,13 @@ scenario is on: they get it with `pages.price()`, so the Price window must be op
 ```gherkin
 Then the Price grid is loaded
 When I check the Price grid rows matching
-  | Item | Item A |
-  | Status  | Open      |
+  | Header1 | Header1Value |
+  | Header2 | Header2Value |
 When I uncheck the Price grid rows matching
 Then the Price grid rows matching are checked
 Then the Price grid rows matching are not checked
-Then in the Price grid rows matching, "Status" is "Open"
-When I click the "link" in column "Item" of the Price grid rows matching
+Then in the Price grid rows matching, "Header2" is "Header2Value"
+When I click the "link" in column "Header1" of the Price grid rows matching
 ```
 
 ## Grids: `GridLibrary`
@@ -349,7 +349,7 @@ names. A new page with its own kind of table needs no change to the steps:
 ```ts
 export class ItemsPage extends PageComponent {
   static readonly TABLE_LOCATORS = 'grid.items-table';     // a plain HTML table
-  readonly uniqueColumns: readonly string[] = ['Name'];
+  readonly uniqueColumns: readonly string[] = ['Header1'];
 
   grid(): GridLibrary {
     return new GridLibrary(this.page, ItemsPage.TABLE_LOCATORS);
@@ -370,18 +370,18 @@ may sit in different parts of the row (pinned and scrolling).
 
 ```ts
 const grid = await pages.items().grid().waitUntilLoaded();
-const admin = { Name: 'COE', Role: 'Admin' };
+const match = { Header1: 'Header1Value', Header2: 'Header2Value' };
 
-await grid.cells('Name', 'Ada Lovelace');                   // the Name cells showing "Ada Lovelace"
-await grid.cellWithValue('Ada Lovelace');                   // every cell, in any column, showing it
-await grid.contains('Name', 'Ada Lovelace');                // true / false, waits up to the action timeout
-await grid.columnValues('Name');                            // ['Ada Lovelace', 'Alan Turing']
-await grid.rows(admin);                                     // every row matching both columns
-await grid.cells(admin, 'Status');                          // the Status cells of those rows
-await grid.values(admin, 'Status');                         // their texts: ['active']
-await grid.elements(admin, 'checkbox');                     // the checkboxes anywhere in those rows
-await grid.elements(admin, 'button', 'Actions');            // the buttons in their Actions column
-await grid.elements(admin, "[data-testid='edit']");         // any CSS selector
+await grid.cells('Header1', 'Header1Value');               // the Header1 cells showing "Header1Value"
+await grid.cellWithValue('Header1Value');                   // every cell, in any column, showing it
+await grid.contains('Header1', 'Header1Value');            // true / false, waits up to the action timeout
+await grid.columnValues('Header1');                         // ['Header1Value', 'Header1Value2']
+await grid.rows(match);                                     // every row matching both columns
+await grid.cells(match, 'Header3');                         // the Header3 cells of those rows
+await grid.values(match, 'Header3');                        // their texts: ['Header3Value']
+await grid.elements(match, 'checkbox');                     // the checkboxes anywhere in those rows
+await grid.elements(match, 'button', 'Header4');            // the buttons in their Header4 column
+await grid.elements(match, "[data-testid='edit']");         // any CSS selector
 ```
 
 Every function works on **all** matching rows and returns a locator for all of them (or a list of texts). For one
@@ -407,14 +407,14 @@ of them, add `.first()`, `.nth(i)` or `.last()`; to act on each, loop over `.all
 
 ```ts
 const grid = await pages.items().grid().waitUntilLoaded();
-await grid.actions().verifyColumnsVisible(['Name', 'Email']);           // fails once, naming every missing column
-await grid.actions().resizeColumn('Name', 20);                          // drags the handle, checks the new width
-await grid.actions().clickFilterButton('Name');
-await grid.actions().verifyValues({ Name: 'COE' }, 'Status', 'Active'); // every matching row shows it
-await grid.actions().setChecked({ Name: 'COE' }, true);                 // checks, and verifies it
-await grid.actions().verifyChecked({ Name: 'COE' }, true);
-await grid.actions().clickCell({ Name: 'COE' }, 'Email');
-await grid.actions().clickElement({ Name: 'COE' }, 'link', 'Email');    // in the first matching row
+await grid.actions().verifyColumnsVisible(['Header1', 'Header2']);       // fails once, naming every missing column
+await grid.actions().resizeColumn('Header1', 20);                       // drags the handle, checks the new width
+await grid.actions().clickFilterButton('Header1');
+await grid.actions().verifyValues({ Header1: 'Header1Value' }, 'Header2', 'Header2Value'); // every matching row shows it
+await grid.actions().setChecked({ Header1: 'Header1Value' }, true);       // checks, and verifies it
+await grid.actions().verifyChecked({ Header1: 'Header1Value' }, true);
+await grid.actions().clickCell({ Header1: 'Header1Value' }, 'Header3');
+await grid.actions().clickElement({ Header1: 'Header1Value' }, 'link', 'Header3'); // in the first matching row
 ```
 
 | Function | Does |
@@ -431,7 +431,7 @@ await grid.actions().clickElement({ Name: 'COE' }, 'link', 'Email');    // in th
 | `filterButton(header)` | the column's header filter button, its header scrolled to and hovered |
 | `clickFilterButton(header)` | clicks it |
 | `verifyFilter(header, value)` | opens the column's filter, clicks the checkbox named `value`, checks the column then shows only `value`, then clicks it again and closes the filter |
-| `verifyFilters(columns)` | the same for each column (`{ Column1: '21:01', Column2: '251' }`); fails once, naming every failure |
+| `verifyFilters(columns)` | the same for each column (`{ Header1: 'Header1Value', Header2: 'Header2Value' }`); fails once, naming every failure |
 | `verifyValues(match, targetHeader, expected)` | every matching row shows `expected` in that column (`70` is `70.00`) |
 | `setChecked(match, checked, header?)` | checks or unchecks the checkbox of every matching row (in column `header`, if given) and verifies it |
 | `verifyChecked(match, checked)` | every matching row's checkbox is checked, or not |
@@ -445,8 +445,8 @@ has both). A grid without them fails with a message saying so.
 
 ```gherkin
 Then verify grid header filter feature
-  | Column1 | Column2 |
-  | 21:01   | 251     |
+  | Header1      | Header2      |
+  | Header1Value | Header2Value |
 ```
 
 Each column in turn: its filter button is clicked, then the checkbox whose name is exactly the value
@@ -456,7 +456,7 @@ the whole grid. All the columns are checked, then the step fails once:
 
 ```
 Filtering failed in 1 of 2 columns of the grid:
-- Column2 = "251": the column "Column2" of the grid shows other values after filtering by "251": "300" (1 of 3 rows)
+- Header2 = "Header2Value": the column "Header2" of the grid shows other values after filtering by "Header2Value": "Header2Value2" (1 of 3 rows)
 ```
 
 A filter whose values all start checked (an AG Grid set filter with "(Select All)") hides the value when its
@@ -466,15 +466,15 @@ checkbox is clicked: untick "(Select All)" first, in a step of your own.
 far it is dragged. Give the limit and the check expects that:
 
 ```gherkin
-When I resize the grid column "Price" by 20 pixels                              # must be exactly 20 px wider
-When I resize the grid column "Price" by 200 pixels, up to 250 pixels wide      # wider, but at most 250 px
-Then the grid column "Price" cannot be wider than 250 pixels                    # drags past 250, must stop at 250
-Then the grid column "Price" cannot be narrower than 60 pixels                  # drags below 60, must stop at 60
+When I resize the grid column "Header1" by 20 pixels                              # must be exactly 20 px wider
+When I resize the grid column "Header1" by 200 pixels, up to 250 pixels wide      # wider, but at most 250 px
+Then the grid column "Header1" cannot be wider than 250 pixels                    # drags past 250, must stop at 250
+Then the grid column "Header1" cannot be narrower than 60 pixels                  # drags below 60, must stop at 60
 ```
 
 ```ts
-await grid.actions().resizeColumn('Price', 200, { maxWidth: 250 });
-await grid.actions().verifyMaxWidth('Price', 250);
+await grid.actions().resizeColumn('Header1', 200, { maxWidth: 250 });
+await grid.actions().verifyMaxWidth('Header1', 250);
 ```
 
 **Sorting.** A click on a header sorts its column; AG Grid goes none → ascending → descending → none, and says
@@ -489,7 +489,7 @@ How values compare depends on their **kind**, worked out from them or given:
 | `number` | `7`, `1,250.50`, `-3`, `$20`, `15%` | by value | as text, `10` would come before `2` |
 | `date` | `2026-01-31`, `31/01/2026`, `31.01.2026`, `31 Jan 2026`, `Jan 31, 2026`, `27/05/2011 x1:06` | by date and time; `03/04/2026` is 3 April, or March 4 with `dateOrder: 'MDY'` | as text, `05/01/2026` would come before `31/12/2025` |
 | `time` | `5:22`, `K5:22`, `14:05:30`, `2:30 pm`, `27:15` | by time | as text, `K11:40` would come before `K5:22` |
-| `text` | `Ada`, `alan`, `Émile` | alphabetically, ignoring case and accents | |
+| `text` | `apple`, `Banana`, `éclair` | alphabetically, ignoring case and accents | |
 | `natural` | `A1:3`, `C10:75`, `Item 10` | as text, with the numbers inside compared as numbers | as text, `Item 10` would come before `Item 9` |
 
 **A date or a time is found anywhere in a cell,** whatever is around it: letters, brackets, dashes or a second
@@ -505,10 +505,10 @@ The columns to check are a table row. Each is sorted `asc` and checked, then sor
 
 ```gherkin
 Then verify the grid headers sorting functionality
-  | Column1 | Column2 | Column3 |
+  | Header1 | Header2 | Header3 |
 
 Then verify the grid headers sorting functionality
-  | Column1 | Column2 | Column3 | Column4 |
+  | Header1 | Header2 | Header3 | Header4 |
   | number  | date    | text    | natural |
 ```
 
@@ -520,27 +520,30 @@ In code, `verifySorting` checks both directions; for one, a step of your own cal
 with `'asc'` or `'desc'`:
 
 ```ts
-await grid.actions().verifySorting(['Column1', 'Column2', 'Column3', 'Column4']);
-await grid.actions().verifySorting({ Column1: 'number', Column2: 'date', Column3: 'text', Column4: 'natural' });
-await grid.actions().sortColumn('Column2', 'desc');
-await grid.actions().verifySorted('Column2', 'desc', { kind: 'date', dateOrder: 'MDY' });
+await grid.actions().verifySorting(['Header1', 'Header2', 'Header3', 'Header4']);
+await grid.actions().verifySorting({ Header1: 'number', Header2: 'date', Header3: 'text', Header4: 'natural' });
+await grid.actions().sortColumn('Header2', 'desc');
+await grid.actions().verifySorted('Header2', 'desc', { kind: 'date', dateOrder: 'MDY' });
 ```
 
-A failure names the values:
+A failure names the two values out of order, then lists the whole column as the grid sorted it:
 
 ```
 Sorting failed in 1 of 8 checks of the grid:
-- Column4 ascending: the column "Column4" of the grid is not sorted ascending (as naturals): value 2 "A1:21" comes before "A1:3"
-- Column2 descending: the column "Column2" of the grid is not sorted descending (as dates): value 1 "27/05/2011 x1:06" (read as 2011-05-27 01:06) comes before "27/05/2011 x9:15" (read as 2011-05-27 09:15)
-- Column3 ascending: the column "Column3" of the grid is not sorted ascending (as naturals): value 6 "22/05/2011\nx1:06" comes before "pending". Not compared as dates: 1 of 9 values is not one: "pending"
+- Header2 ascending: the column "Header2" of the grid is not sorted ascending (as times): value 2 "14:29" (read as 14:29) comes before "10:01" (read as 10:01)
+  Every value shown, top to bottom:
+    1. "09:15" (read as 09:15)
+    2. "14:29" (read as 14:29)   <- out of order
+    3. "10:01" (read as 10:01)   <- out of order
+    4. "16:40" (read as 16:40)
 ```
 
-- **The two values out of order are shown whole,** in quotes, with a line break written `\n`; for a date or a
-  time, what it was read as.
+- **Every value is shown whole,** in quotes, with a line break written `\n` and any other character outside plain
+  ASCII as its code (`​`); for a date or a time, what it was read as.
 - **A column worked out as `natural` or `text` though most of its values are dates or times** says which values
-  are not one. Fix them in the grid, or write `date` or `time` in the second row so the step names them.
-- **The run log** (`reports/logs/run.log`, and the scenario's report) lists every value of a failed column, top to
-  bottom, with what each was read as.
+  are not one (`Not compared as dates: 1 of 9 values is not one: "pending"`). Fix them in the grid, or write
+  `date` or `time` in the second row so the step names them.
+- **The run log** (`reports/logs/run.log`, and the scenario's report) has the same list.
 
 Only the rows the grid has rendered are checked: a grid that renders rows as they scroll into view shows the first
 screenful. Enough to see that a sort works.
@@ -563,22 +566,22 @@ uncheck and the checks work on every matching row and fail if the rows have no c
 
 ```gherkin
 Then the grid is loaded
-Then the grid column "Name" contains "COE"
-Then the grid column "Name" does not contain "Nobody"
-Then the grid column "Name" shows
-  | COE |
-  | HR  |
-Then in the grid rows matching, "Status" is "Active"
-  | Name | COE   |
-  | Role | Admin |
+Then the grid column "Header1" contains "Header1Value"
+Then the grid column "Header1" does not contain "OtherValue"
+Then the grid column "Header1" shows
+  | Header1Value  |
+  | Header1Value2 |
+Then in the grid rows matching, "Header3" is "Header3Value"
+  | Header1 | Header1Value |
+  | Header2 | Header2Value |
 When I check the grid rows matching
 When I uncheck the grid rows matching
-When I check "Select" in the grid rows matching
+When I check "Header4" in the grid rows matching
 Then the grid rows matching are checked
 Then the grid rows matching are not checked
-When I click "Email" in the grid rows matching
+When I click "Header3" in the grid rows matching
 When I click the "button" in the grid rows matching
-When I click the "link" in column "Item" of the grid rows matching
+When I click the "link" in column "Header3" of the grid rows matching
 ```
 
 How a column is found: the header cell is located by its text, then the library reads its `col-id` (AG Grid).
@@ -608,17 +611,17 @@ pick the grid by a column only it has ([multiple-grids.md](multiple-grids.md)).
 
 ```gherkin
 When I open the Price Item window
-And I use the grid with column "Item"
+And I use the grid with column "Header1"
 Then the Price grid is loaded
 When I check the Price grid rows matching
-  | Item | Item A |
-And I use the grid with column "Owner"
+  | Header1 | Header1Value |
+And I use the grid with column "Header2"
 When I use the only grid
 ```
 
 | Step | Does |
 |---|---|
-| `When I use the grid with column "Item"` | picks the current window's grid that has that column (AG Grid) and waits until it has loaded |
+| `When I use the grid with column "Header1"` | picks the current window's grid that has that column (AG Grid) and waits until it has loaded |
 | `When I use the grid in "itemsGrid"` | picks the grid in an element of the window, a locator property of its page object: for grids that show the same columns (`price.gridIn(price.itemsGrid)` in code) |
 | `When I use the only grid` | goes back to the window's single grid |
 
@@ -630,18 +633,18 @@ Window), and ends with the scenario.
 In code:
 
 ```ts
-const items = await price.grid('Item').waitUntilLoaded();   // the grid with an Item column, always
-await items.values({ Item: 'Item A' }, 'Status');        // inside that grid only
+const items = await price.grid('Header1').waitUntilLoaded(); // the grid with a Header1 column, always
+await items.values({ Header1: 'Header1Value' }, 'Header2'); // inside that grid only
 await items.root().locator("button:has-text('Export')").click(); // the grid element itself
-useGrid(page, 'Item');                                         // what the step does; undefined = only grid
-new GridLibrary(page, undefined, 'Item');                      // without a page object
+useGrid(page, 'Header1');                                      // what the step does; undefined = only grid
+new GridLibrary(page, undefined, 'Header1');                   // without a page object
 ```
 
 | Message | Means | Fix |
 |---|---|---|
 | `2 grids on <url>: pick one by a column only it has, ...` | a grid step ran on a window with two grids and none was picked | add `I use the grid with column "..."` before it |
-| `2 grids have a "Status" column on <url>: ...` | both grids have the picked column | pick a column only one of them has |
-| `the grid with the column "Items" is shown` (expect timeout) | no grid has that column | check the header text exactly as shown |
+| `2 grids have a "Header1" column on <url>: ...` | both grids have the picked column | pick a column only one of them has |
+| `the grid with the column "Header1" is shown` (expect timeout) | no grid has that column | check the header text exactly as shown |
 
 Grids with exactly the same columns cannot be told apart by a column; that would need picking by a container
 locator, which is not built.

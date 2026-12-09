@@ -9,6 +9,7 @@ import {
     detectKind,
     DIRECTION_NAMES,
     firstOutOfOrder,
+    OutOfOrder,
     quoted,
     readAs,
     SORT_DIRECTIONS,
@@ -63,10 +64,10 @@ function describeLimits({ minWidth, maxWidth }: ColumnLimits): string {
  *
  * @example
  * const grid = await pages.price().grid().waitUntilLoaded();
- * await grid.actions().verifyColumnsVisible(['Name', 'Status']);
- * await grid.actions().resizeColumn('Name', 20);
- * await grid.actions().setChecked({ Name: 'Alan Turing' }, true);
- * await grid.actions().clickElement({ Name: 'Alan Turing' }, 'link', 'Email');
+ * await grid.actions().verifyColumnsVisible(['Header1', 'Header2']);
+ * await grid.actions().resizeColumn('Header1', 20);
+ * await grid.actions().setChecked({ Header1: 'Header1Value' }, true);
+ * await grid.actions().clickElement({ Header1: 'Header1Value' }, 'link', 'Header2');
  */
 export class GridActions {
     /** @param grid - the grid to act on */
@@ -125,8 +126,8 @@ export class GridActions {
      * @throws Error if there is no handle, or the width is not the expected one
      *
      * @example
-     * await actions.resizeColumn('Name', 40);                        // 100 -> 140
-     * await actions.resizeColumn('Name', 200, { maxWidth: 250 });    // 100 -> 250, not 300
+     * await actions.resizeColumn('Header1', 40);                     // 100 -> 140
+     * await actions.resizeColumn('Header1', 200, { maxWidth: 250 });    // 100 -> 250, not 300
      */
     async resizeColumn(
         header: string,
@@ -191,7 +192,7 @@ export class GridActions {
      * @throws Error if it is already wider, or the drag leaves it at another width
      *
      * @example
-     * await actions.verifyMaxWidth('Name', 250);
+     * await actions.verifyMaxWidth('Header1', 250);
      */
     async verifyMaxWidth(header: string, maxWidth: number): Promise<{ before: number; after: number }> {
         const before = await this.columnWidth(header);
@@ -259,8 +260,8 @@ export class GridActions {
      * @throws Error if the filter has no checkbox named the value, or the column then shows another value or none
      *
      * @example
-     * For the column Column1 and the value 21:01
-     *   await actions.verifyFilter('Column1', '21:01') passes when the grid then shows only 21:01 in Column1
+     * For the column Header1 and the value Header1Value
+     *   await actions.verifyFilter('Header1', 'Header1Value') passes when the grid then shows only Header1Value in Header1
      */
     async verifyFilter(header: string, value: string): Promise<this> {
         const page = this.grid.root().page();
@@ -290,8 +291,8 @@ export class GridActions {
      * @throws Error naming each column that failed
      *
      * @example
-     * For the columns Column1 and Column2
-     *   await actions.verifyFilters({ Column1: '21:01', Column2: '251' })
+     * For the columns Header1 and Header2
+     *   await actions.verifyFilters({ Header1: 'Header1Value', Header2: 'Header2Value' })
      */
     async verifyFilters(columns: Readonly<Record<string, string>>): Promise<this> {
         const entries = Object.entries(columns);
@@ -357,7 +358,7 @@ export class GridActions {
      * @throws Error if three clicks do not sort it that way
      *
      * @example
-     * await actions.sortColumn('Column1', 'desc');
+     * await actions.sortColumn('Header1', 'desc');
      */
     async sortColumn(header: string, direction: SortDirection, options: SortOptions = {}): Promise<this> {
         const cell = this.grid.headerCell(header);
@@ -390,14 +391,15 @@ export class GridActions {
      * @throws Error naming the first two values out of order, or if fewer than two values are shown
      *
      * @example
-     * await actions.verifySorted('Column1', 'asc');                        // kind worked out from the values
-     * await actions.verifySorted('Column2', 'desc', { kind: 'date', dateOrder: 'MDY' });
+     * await actions.verifySorted('Header1', 'asc');                        // kind worked out from the values
+     * await actions.verifySorted('Header2', 'desc', { kind: 'date', dateOrder: 'MDY' });
      */
     async verifySorted(header: string, direction: SortDirection, options: SortOptions = {}): Promise<this> {
         const what = `the column "${header}" of ${this.grid.name()}`;
         let last = '';
         let lastValues: string[] = [];
         let lastKind: SortKind | undefined;
+        let lastWrong: OutOfOrder | null = null;
         try {
             await expect
                 .poll(
@@ -410,6 +412,7 @@ export class GridActions {
                         const kind = options.kind ?? detectKind(values, options.dateOrder);
                         [lastValues, lastKind] = [values, kind];
                         const wrong = firstOutOfOrder(values, direction, kind, options.dateOrder);
+                        lastWrong = wrong;
                         // the two values out of order, whole, and what a date or a time was read as
                         const shown = (value: string) => {
                             const read = readAs(kind, value, options.dateOrder);
@@ -427,21 +430,11 @@ export class GridActions {
                 .toBe(true);
         } catch (error) {
             if (!last) throw error;
-            if (lastKind) {
-                log.error(
-                    '{} {}, compared as {}s. Every value shown, top to bottom:\n{}',
-                    what,
-                    DIRECTION_NAMES[direction],
-                    lastKind,
-                    lastValues
-                        .map((v, i) => {
-                            const read = readAs(lastKind!, v, options.dateOrder);
-                            return `  ${i + 1}. ${quoted(v)}` + (read ? ` (read as ${read})` : '');
-                        })
-                        .join('\n'),
-                );
-            }
-            throw new Error(last);
+            if (!lastKind) throw new Error(last);
+            // the whole column as sorted, the two out of order marked: in the error and in the run log
+            const list = shownList(lastValues, lastKind, options.dateOrder, lastWrong);
+            log.error('{} {}, compared as {}s. {}', what, DIRECTION_NAMES[direction], lastKind, list);
+            throw new Error(`${last}\n${list}`);
         }
         return this;
     }
@@ -457,9 +450,9 @@ export class GridActions {
      *
      * @example
      * For four columns, each kind worked out from its values
-     *   await actions.verifySorting(['Column1', 'Column2', 'Column3', 'Column4']);
+     *   await actions.verifySorting(['Header1', 'Header2', 'Header3', 'Header4']);
      * and with their kinds given
-     *   await actions.verifySorting({ Column1: 'number', Column2: 'date', Column3: 'text', Column4: 'natural' });
+     *   await actions.verifySorting({ Header1: 'number', Header2: 'date', Header3: 'text', Header4: 'natural' });
      */
     async verifySorting(
         columns: readonly string[] | Readonly<Record<string, SortKind | undefined>>,
@@ -475,9 +468,10 @@ export class GridActions {
                     await this.sortColumn(header, direction, { ...options, kind });
                     await this.verifySorted(header, direction, { ...options, kind });
                 } catch (error) {
-                    failures.push(
-                        `- ${header} ${DIRECTION_NAMES[direction]}: ${(error as Error).message.split('\n')[0]}`,
-                    );
+                    // a sorting check's whole message, with its list of values indented; else the first line
+                    const message = (error as Error).message;
+                    const shown = message.includes(SHOWN_LIST) ? message : message.split('\n')[0];
+                    failures.push(`- ${header} ${DIRECTION_NAMES[direction]}: ${shown.replace(/\n/g, '\n  ')}`);
                 }
             }
         }
@@ -595,6 +589,35 @@ export class GridActions {
 }
 
 /** Whether verifySorting got a list of headers, not headers with kinds. */
+/** The line that starts a column's list of values in a sorting failure. */
+const SHOWN_LIST = 'Every value shown, top to bottom:';
+
+/**
+ * Returns a column's values as a numbered list for a sorting failure, top to bottom: each value whole, what a date or
+ * a time was read as, and the two out of order marked.
+ *
+ * @example
+ * For the values 10:01, 14:29 and 09:15, compared as times, the second and third out of order
+ *   shownList returns
+ *     Every value shown, top to bottom:
+ *       1. "10:01" (read as 10:01)
+ *       2. "14:29" (read as 14:29)   <- out of order
+ *       3. "09:15" (read as 09:15)   <- out of order
+ */
+function shownList(
+    values: readonly string[],
+    kind: SortKind,
+    order: DateOrder | undefined,
+    wrong: OutOfOrder | null,
+): string {
+    const lines = values.map((v, i) => {
+        const read = readAs(kind, v, order);
+        const marked = wrong && (i + 1 === wrong.position || i === wrong.position) ? '   <- out of order' : '';
+        return `  ${i + 1}. ${quoted(v)}${read ? ` (read as ${read})` : ''}${marked}`;
+    });
+    return [SHOWN_LIST, ...lines].join('\n');
+}
+
 /**
  * Returns why a column was not compared as dates or times, when most of its values read as one but some did not:
  * the values that did not, so they can be fixed or the kind given. Else an empty string.

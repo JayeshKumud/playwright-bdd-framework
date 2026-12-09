@@ -12,43 +12,43 @@ import { expect, Then, When } from '../../fixtures/test';
  * uniqueColumns get the scenario's suffix.
  *
  *   Then the grid is loaded
- *   Then the grid column "Name" contains "Ada Lovelace"
+ *   Then the grid column "Header1" contains "Header1Value"
  *   Then the grid columns are shown
- *     | Name  |
- *     | Email |
- *   When I resize the grid column "Name" by 20 pixels
- *   When I resize the grid column "Name" by 200 pixels, up to 250 pixels wide
- *   Then the grid column "Name" cannot be wider than 250 pixels
- *   When I click the filter button of grid column "Name"
+ *     | Header1 |
+ *     | Header2 |
+ *   When I resize the grid column "Header1" by 20 pixels
+ *   When I resize the grid column "Header1" by 200 pixels, up to 250 pixels wide
+ *   Then the grid column "Header1" cannot be wider than 250 pixels
+ *   When I click the filter button of grid column "Header1"
  *
  * Filtering: each column filtered by the value under it, through the checkbox named it, and checked:
  *
  *   Then verify grid header filter feature
- *     | Column1 | Column2 |
- *     | 21:01   | 251     |
+ *     | Header1      | Header2      |
+ *     | Header1Value | Header2Value |
  *
  * Sorting, by clicking headers. The columns are a table row; their kinds are worked out from the values, or given
  * in a second row (number, date, time, text, natural for codes like Item 10, auto; "date MDY" for month-first dates).
  * A date or a time is found whatever is around it (27/05/2011 x1:06, K5:22):
  *
  *   Then verify the grid headers sorting functionality      (each column sorted asc, checked, then desc, checked)
- *     | Column1 | Column2 | Column3 |
+ *     | Header1 | Header2 | Header3 |
  *   Then verify the grid headers sorting functionality
- *     | Column1 | Column2 | Column3 | Column4 |
+ *     | Header1 | Header2 | Header3 | Header4 |
  *     | number  | date    | text    | natural |
  *
  * Rows are found by a | header | value | table after "matching"; every matching row is used, a click uses the first:
  *
- *   Then in the grid rows matching, "Status" is "inactive"
- *     | Name | Alan Turing |
+ *   Then in the grid rows matching, "Header2" is "Header2Value"
+ *     | Header1 | Header1Value |
  *   When I check the grid rows matching
- *   When I click the "link" in column "Email" of the grid rows matching
+ *   When I click the "link" in column "Header3" of the grid rows matching
  *
  * Element types: checkbox, radio, button, link, input, dropdown, image, or a CSS selector.
  *
  * On a window with several grids, pick one first:
  *
- *   When I use the grid with column "Status"
+ *   When I use the grid with column "Header1"
  *   When I use the grid in "ordersGrid"
  *   When I use the only grid
  */
@@ -143,7 +143,7 @@ Then(
  * Checks the sorting of each column of the table both ways: sorts it asc and checks its values, then desc and checks
  * them again; checks all, then fails once, naming every failure.
  *
- * With kinds (| Column1 | Column2 | over | date | number |) a value that is not a date or a number fails the step,
+ * With kinds (| Header1 | Header2 | over | date | number |) a value that is not a date or a number fails the step,
  * naming it; without them each kind is worked out from the values, and one odd value (n/a, soon) makes it compare
  * as text.
  */
@@ -262,10 +262,10 @@ async function verifyChecked(current: CurrentGrid, table: DataTable, checked: bo
  *
  * @example
  * For the table
- *   | Column1 | Column2 | Column3 |
+ *   | Header1 | Header2 | Header3 |
  *   | date    | number  |         |
  * headersWithKinds(table) returns
- *   { columns: { Column1: 'date', Column2: 'number', Column3: undefined }, dateOrder: undefined }
+ *   { columns: { Header1: 'date', Header2: 'number', Header3: undefined }, dateOrder: undefined }
  */
 function headersWithKinds(table: DataTable): {
     columns: Record<string, SortKind | undefined>;
@@ -289,10 +289,10 @@ function headersWithKinds(table: DataTable): {
  *
  * @example
  * For the table
- *   | Column1 | Column2 |
- *   | 21:01   | 251     |
+ *   | Header1      | Header2      |
+ *   | Header1Value | Header2Value |
  * headersWithValues(current, table) returns
- *   { Column1: '21:01', Column2: '251' }
+ *   { Header1: 'Header1Value', Header2: 'Header2Value' }
  */
 function headersWithValues(current: CurrentGrid, table: DataTable): Record<string, string> {
     const [headers, values = []] = table.raw();
