@@ -52,8 +52,9 @@ const filterHeader = (header: string) =>
  * column's values; rows filtered out leave the page, as AG Grid's do. Escape closes the popup. Without (Select All),
  * no value is ticked at first and none ticked shows every row. With window.selectAll set first
  * ({@link SELECT_ALL_GRID}), it is AG Grid's set filter: every value ticked at first, a "(Select All)" checkbox that
- * ticks or unticks them all and is part ticked when some are, and only ticked values shown. With window.broken set,
- * the Count filter does nothing.
+ * ticks or unticks them all and is part ticked when some are, only ticked values shown, and a search box: its list
+ * shows the first value only (a long list shows the values that fit) until a search narrows it. With window.broken
+ * set, the Count filter does nothing.
  */
 const FILTER_GRID = `
   <div class="ag-root-wrapper">
@@ -81,10 +82,13 @@ const FILTER_GRID = `
     };
     render();
     const popup = document.querySelector('.ag-filter');
+    let searched = '';
     const draw = (k) => {
       const all = valuesOf(k);
-      popup.innerHTML = (window.selectAll ? '<label><input type="checkbox" data-all="yes">(Select All)</label>' : '') +
-        all.map((v) => '<label><input type="checkbox" data-v="' + v + '">' + v + '</label>').join('');
+      const listed = window.selectAll ? all.filter((v) => v.includes(searched)).slice(0, searched ? undefined : 1) : all;
+      popup.querySelector('.list').innerHTML =
+        (window.selectAll ? '<label><input type="checkbox" data-all="yes">(Select All)</label>' : '') +
+        listed.map((v) => '<label><input type="checkbox" data-v="' + v + '">' + v + '</label>').join('');
       for (const box of popup.querySelectorAll('input')) {
         if (box.dataset.all) {
           box.checked = chosen[k].size === all.length;
@@ -95,9 +99,15 @@ const FILTER_GRID = `
     for (const button of document.querySelectorAll('.ag-header-cell-filter-button')) {
       button.addEventListener('click', () => {
         const k = button.closest('.ag-header-cell').getAttribute('col-id');
+        searched = '';
+        popup.innerHTML = (window.selectAll ? '<div class="ag-mini-filter"><input placeholder="Search..."></div>' : '') +
+          '<div class="list"></div>';
+        const search = popup.querySelector('.ag-mini-filter input');
+        if (search) search.oninput = () => { searched = search.value; draw(k); };
         draw(k);
         popup.onchange = (e) => {
           if (k === 'count' && window.broken) return;
+          if (!e.target.matches('input[type=checkbox]')) return;
           if (e.target.dataset.all) chosen[k] = new Set(e.target.checked ? valuesOf(k) : []);
           else if (e.target.checked) chosen[k].add(e.target.dataset.v);
           else chosen[k].delete(e.target.dataset.v);
@@ -269,7 +279,7 @@ test.describe('GridActions', () => {
         // a value with no checkbox, and a filter that does not filter: both named, once
         await page.evaluate(() => ((window as unknown as { broken: boolean }).broken = true));
         await expect(grid.actions().verifyFilters({ Time: '23:59', Count: '251' })).rejects.toThrow(
-            /^Filtering failed in 2 of 2 columns of the grid:\n- Time = "23:59": .*has a checkbox "23:59"[^\n]*\n- Count = "251": the column "Count" of the grid shows other values after filtering by "251": "300" \(1 of 3 rows\)$/,
+            /^Filtering failed in 2 of 2 columns of the grid:\n- Time = "23:59": the filter of the column "Time" of the grid has no checkbox "23:59"; it shows: "21:01", "09:15"\n- Count = "251": the column "Count" of the grid shows other values after filtering by "251": "300" \(1 of 3 rows\)$/,
         );
         expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
     });
@@ -280,16 +290,24 @@ test.describe('GridActions', () => {
         await grid.actions().verifyFilters({ Time: '21:01', Count: '251' });
         expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
 
-        // part ticked when the check starts: still only the value ticked, and all ticked after
+        // part ticked when the check starts, and a value the list shows only when searched for
         await (await grid.actions().filterButton('Time')).click();
-        await page.getByRole('checkbox', { name: '09:15', exact: true }).click();
+        await expect(page.getByRole('checkbox', { name: '09:15', exact: true })).toBeHidden();
+        await page.getByRole('checkbox', { name: '21:01', exact: true }).click();
         await page.keyboard.press('Escape');
-        expect(await grid.columnValues('Name')).toEqual(['Ada', 'Grace']);
+        expect(await grid.columnValues('Name')).toEqual(['Alan']);
         await grid.actions().verifyFilter('Time', '09:15');
+        // the search box emptied, every value ticked again
+        await (await grid.actions().filterButton('Time')).click();
+        await expect(page.locator('.ag-mini-filter input')).toHaveValue('');
+        await page.keyboard.press('Escape');
         expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
 
         // a filter that does not filter: the value's rows and others still shown
         await page.evaluate(() => ((window as unknown as { broken: boolean }).broken = true));
+        await expect(grid.actions().verifyFilter('Time', '23:59')).rejects.toThrow(
+            'the filter of the column "Time" of the grid has no checkbox "23:59" after searching for it; it shows: "(Select All)"',
+        );
         await expect(grid.actions().verifyFilter('Count', '300')).rejects.toThrow(
             'the column "Count" of the grid shows other values after filtering by "300": "251" (2 of 3 rows)',
         );

@@ -453,14 +453,18 @@ Each column in turn:
 1. its filter button is clicked (`filterButton(header)`, then `.click()`);
 2. if the filter has a "(Select All)" checkbox (AG Grid's set filter, every value ticked at first), it is unticked,
    so no value is ticked;
-3. the checkbox whose name is exactly the value is ticked (`getByRole('checkbox', { name: value, exact: true })`);
-4. every row the column then shows must be that value (at least one row);
-5. the filter is put back, "(Select All)" ticked again (or, without it, the value unticked), and closed (Escape),
-   so the next column starts from the whole grid.
+3. if the filter has a search box (`filterSearch`, AG Grid's `.ag-mini-filter input`), the value is typed in it: a
+   long list shows only the values that fit;
+4. the checkbox whose name is exactly the value is ticked (`getByRole('checkbox', { name: value, exact: true })`);
+5. every row the column then shows must be that value (at least one row);
+6. the filter is put back: the search box emptied, "(Select All)" ticked again (or, without it, the value unticked),
+   and closed (Escape), so the next column starts from the whole grid.
 
 The checkboxes are found on the window's plain page, as the grid is (`PageComponent.plainPage`, never healed: a
 value missing from the filter must fail, not heal to another checkbox), inside the grid locator file's
-`filterPopup` (`.ag-filter` for AG Grid). All the columns are checked, then the step fails once:
+`filterPopup` (`.ag-filter` for AG Grid), the one on screen. A value with no checkbox fails naming the checkboxes the
+filter shows (`has no checkbox "Header1Value"; it shows: "(Select All)", ...`), so a name that differs from the
+value is easy to spot. All the columns are checked, then the step fails once:
 
 ```
 Filtering failed in 1 of 2 columns of the grid:
