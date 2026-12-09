@@ -67,9 +67,10 @@ export function asNumber(value: string): number | null {
  *   asDate returns the time of 27 May 2011
  */
 export function asDate(value: string, order: DateOrder = 'DMY'): number | null {
-    const found = findDate(value, order);
+    const text = joinParts(value);
+    const found = findDate(text, order);
     if (!found) return null;
-    const clock = findTime(value.slice(found.end));
+    const clock = findTime(text.slice(found.end));
     return clock === null ? found.ms : found.ms + clock * 1000;
 }
 
@@ -82,7 +83,19 @@ export function asDate(value: string, order: DateOrder = 'DMY'): number | null {
  *   asTime('K5:22') returns 19320 (5 hours and 22 minutes)
  */
 export function asTime(value: string): number | null {
-    return findTime(value);
+    return findTime(joinParts(value));
+}
+
+/**
+ * Returns the value with no spaces or line breaks between digits and the `/`, `.`, `:` or `-` joining them: a cell
+ * built from several elements shows its date on several lines.
+ *
+ * @example
+ * For a cell showing 22, then /05/2011 and x1:06 on the lines below
+ *   joinParts returns '22/05/2011\nx1:06'
+ */
+function joinParts(value: string): string {
+    return value.replace(/(\d)\s*([/.:-])\s*(?=\d)/g, '$1$2');
 }
 
 /**

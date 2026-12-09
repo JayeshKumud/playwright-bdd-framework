@@ -80,6 +80,11 @@ test.describe('SortOrder', () => {
         expect(['(K5:22)', 'K5:22\nshift', 'G-5:22 pm', '05:22:00.250'].map(asTime)).toEqual([
             19320, 19320, 62520, 19320,
         ]);
+        // a date or a time on several lines: the cell is built from several elements
+        expect(asDate('22\n/05/2011\nx1:06')).toBe(Date.UTC(2011, 4, 22, 1, 6));
+        expect(asDate('22 / 05 / 2011')).toBe(Date.UTC(2011, 4, 22));
+        expect(['14\n:05', 'X1\n:06', '02 : 15 pm'].map(asTime)).toEqual([50700, 3960, 51300]);
+        expect(detectKind(['22\n/05/2011\nx1:06', '27\n/05/2011\nx9:15'])).toBe('date');
         // a time inside a longer number is not one
         expect(asTime('125:221')).toBeNull();
         expect(detectKind(['27/05/2011\nx1:06', '(28/05/2011) x9:15'])).toBe('date');
