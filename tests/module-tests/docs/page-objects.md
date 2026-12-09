@@ -429,7 +429,7 @@ await grid.actions().clickElement({ Header1: 'Header1Value' }, 'link', 'Header3'
 | `verifySorted(header, direction, { kind })` | the values shown are in that order, top to bottom; fails naming the first two out of order |
 | `verifySorting(columns)` | each column sorted `asc` and checked, then `desc` and checked; fails once, naming every failure |
 | `filterButton(header)` | the column's header filter button, its header scrolled to and hovered; click it with `.click()` |
-| `verifyFilter(header, value)` | opens the column's filter, unticks "(Select All)" if it has one, ticks the checkbox named `value`, checks the column then shows only `value`, then puts the filter back and closes it |
+| `verifyFilter(header, value)` | opens the column's filter, unticks "(Select All)" if it has one, ticks the value named `value` (a checkbox, or a tree item in a tree list), checks the column then shows only `value`, then puts the filter back and closes it |
 | `verifyFilters(columns)` | the same for each column (`{ Header1: 'Header1Value', Header2: 'Header2Value' }`); fails once, naming every failure |
 | `verifyValues(match, targetHeader, expected)` | every matching row shows `expected` in that column (`70` is `70.00`) |
 | `setChecked(match, checked, header?)` | checks or unchecks the checkbox of every matching row (in column `header`, if given) and verifies it |
@@ -455,7 +455,9 @@ Each column in turn:
    so no value is ticked;
 3. if the filter has a search box (`filterSearch`, AG Grid's `.ag-mini-filter input`), the value is typed in it: a
    long list shows only the values that fit;
-4. the checkbox whose name is exactly the value is ticked (`getByRole('checkbox', { name: value, exact: true })`);
+4. the value whose name is exactly the value is ticked: a checkbox (`getByRole('checkbox', { name: value, exact: true })`),
+   or, in a tree list filter, a tree item (`getByRole('treeitem', ...)`), or a list option; the checkbox inside it is
+   clicked if it has one, else the item itself, and it must then be ticked (checked, or `aria-checked="true"`);
 5. every row the column then shows must be that value (at least one row);
 6. the filter is put back: the search box emptied, "(Select All)" ticked again (or, without it, the value unticked),
    and closed (Escape), so the next column starts from the whole grid.
@@ -464,7 +466,7 @@ The checkboxes are found on the window's plain page, as the grid is (`PageCompon
 value missing from the filter must fail, not heal to another checkbox), inside the grid locator file's
 `filterPopup` (`.ag-filter` for AG Grid): the newest on screen, if an earlier one is still open; if it shows no
 checkbox, the whole window (with a warning in the run log). A value with no checkbox fails naming the checkboxes the
-filter shows (`has no checkbox "Header1Value"; it shows: "(Select All)", ...`), so a name that differs from the
+filter shows (`has no value "Header1Value"; it shows: "(Select All)", ...`), so a name that differs from the
 value is easy to spot. All the columns are checked, then the step fails once:
 
 ```

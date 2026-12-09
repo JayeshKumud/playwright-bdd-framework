@@ -260,26 +260,30 @@ export class GridActions {
     async verifyFilter(header: string, value: string): Promise<this> {
         const what = `the column "${header}" of ${this.grid.name()}`;
         const popup = await this.openFilter(header, what);
-        const checkbox = popup.getByRole('checkbox', { name: value, exact: true }).filter({ visible: true }).first();
-        const selectAll = (await popup.getByRole('checkbox', { name: SELECT_ALL }).filter({ visible: true }).count())
-            ? popup.getByRole('checkbox', { name: SELECT_ALL }).filter({ visible: true }).first()
-            : null;
+        // a value is a checkbox, or a tree item (a tree list filter) or an option, named the value
+        const item = filterItem(popup, value);
+        const selectAll = (await filterItem(popup, SELECT_ALL).count()) ? filterItem(popup, SELECT_ALL) : null;
         const search = await this.filterSearch(popup);
         try {
             if (selectAll) {
                 // every value ticked at first: tick them all (from part ticked), then untick them all
-                if (!(await isTicked(selectAll))) await selectAll.click();
-                await selectAll.click();
+                if (!(await isTicked(selectAll))) await toggle(selectAll);
+                await toggle(selectAll);
             }
             // a long list shows only the values that fit: the search box shows the wanted one
             if (search) await search.fill(value);
-            await this.waitForCheckbox(popup, checkbox, `the filter of ${what}`, value, search !== null);
-            if (!(await isTicked(checkbox))) await checkbox.click();
-            await expect(checkbox, `the checkbox "${value}" in the filter of ${what} is ticked`).toBeChecked();
+            await this.waitForItem(popup, item, `the filter of ${what}`, value, search !== null);
+            if (!(await isTicked(item))) await toggle(item);
+            await expect
+                .poll(() => isTicked(item), {
+                    message: `the value "${value}" in the filter of ${what} is ticked`,
+                    timeout: COLUMN_TIMEOUT,
+                })
+                .toBe(true);
             await this.verifyOnly(header, value);
         } finally {
             // back to the whole grid; a failure here must not hide the check's own
-            await this.undoFilter(header, checkbox, selectAll, search).catch((error: Error) =>
+            await this.undoFilter(header, item, selectAll, search).catch((error: Error) =>
                 log.warn('Could not clear the filter of {}: {}', what, error.message.split('\n')[0]),
             );
         }
@@ -346,36 +350,38 @@ export class GridActions {
     }
 
     /**
-     * Waits for the value's checkbox in an open filter; fails naming what the filter shows instead.
+     * Waits for the value in an open filter; fails naming what the filter shows instead.
      *
-     * @throws Error naming the filter's values, when the checkbox does not show in time
+     * @throws Error naming the filter's values, when the value does not show in time
      */
-    private async waitForCheckbox(
+    private async waitForItem(
         popup: Locator | Page,
-        checkbox: Locator,
+        item: Locator,
         filter: string,
         value: string,
         searched: boolean,
     ): Promise<void> {
         try {
-            await expect(checkbox).toBeVisible({ timeout: COLUMN_TIMEOUT });
+            await expect(item).toBeVisible({ timeout: COLUMN_TIMEOUT });
         } catch {
-            // each checkbox's name: its aria-label, its label, or the text of the item around it
-            const names = await popup
-                .getByRole('checkbox')
-                .evaluateAll((boxes) =>
-                    boxes.map(
-                        (box) =>
-                            box.getAttribute('aria-label') ??
-                            (box as HTMLInputElement).labels?.[0]?.innerText ??
-                            (box.closest('label, li, [role=option], .ag-set-filter-item') as HTMLElement | null)
-                                ?.innerText ??
-                            '',
-                    ),
-                );
-            const shown = names.map((name) => name.trim()).filter(Boolean);
+            // each value's name: its aria-label, its label, its text, or the text of the item around it
+            const names = await filterItems(popup).evaluateAll((items) =>
+                items.map(
+                    (item) =>
+                        item.getAttribute('aria-label') ??
+                        (item as HTMLInputElement).labels?.[0]?.innerText ??
+                        ((item as HTMLElement).innerText ||
+                            (
+                                item.closest(
+                                    'label, li, [role=option], [role=treeitem], .ag-set-filter-item',
+                                ) as HTMLElement | null
+                            )?.innerText) ??
+                        '',
+                ),
+            );
+            const shown = [...new Set(names.map((name) => name.trim()).filter(Boolean))];
             throw new Error(
-                `${filter} has no checkbox "${value}"${searched ? ' after searching for it' : ''}` +
+                `${filter} has no value "${value}"${searched ? ' after searching for it' : ''}` +
                     (shown.length ? `; it shows: ${shown.slice(0, 15).map(quoted).join(', ')}` : ''),
             );
         }
@@ -395,8 +401,8 @@ export class GridActions {
         if (!(await opened.isVisible())) await (await this.filterButton(header)).click();
         if (search && (await search.inputValue())) await search.fill('');
         if (selectAll) {
-            if (!(await isTicked(selectAll))) await selectAll.click();
-        } else if ((await checkbox.isVisible()) && (await isTicked(checkbox))) await checkbox.click();
+            if (!(await isTicked(selectAll))) await toggle(selectAll);
+        } else if ((await checkbox.isVisible()) && (await isTicked(checkbox))) await toggle(checkbox);
         const page = this.grid.root().page();
         await page.keyboard.press('Escape');
         // closed, so the next column's filter is the only one open
@@ -417,7 +423,7 @@ export class GridActions {
     private async openFilter(header: string, what: string): Promise<Locator | Page> {
         await (await this.filterButton(header)).click();
         const page = this.grid.root().page();
-        const anyCheckbox = (where: Locator | Page) => where.getByRole('checkbox').filter({ visible: true }).first();
+        const anyCheckbox = (where: Locator | Page) => filterItems(where).first();
         const popup = this.filterPopup();
         const shown = await expect(anyCheckbox(popup))
             .toBeVisible({ timeout: COLUMN_TIMEOUT })
@@ -441,7 +447,7 @@ export class GridActions {
             return page;
         }
         throw new Error(
-            `the filter of ${what} opens, with checkboxes: none on screen` +
+            `the filter of ${what} opens, showing its values: none on screen (no checkbox, tree item or option)` +
                 (selector ? `; "${selector}" (filterPopup) matches ${onScreen} element(s) on screen` : ''),
         );
     }
@@ -708,9 +714,48 @@ export class GridActions {
 /** A filter's checkbox that ticks or unticks every value: AG Grid's "(Select All)". */
 const SELECT_ALL = /select all/i;
 
-/** Returns whether a checkbox is ticked; false when it is part ticked (some values only). */
-async function isTicked(checkbox: Locator): Promise<boolean> {
-    return (await checkbox.getAttribute('aria-checked')) === 'mixed' ? false : checkbox.isChecked();
+/** The roles a filter's values have: a checkbox each, or rows of a tree list or a list. */
+const VALUE_ROLES = ['checkbox', 'treeitem', 'option'] as const;
+
+/**
+ * Returns a filter's values on screen: checkboxes, tree items and options, those named `name` if given (a text
+ * matches the whole name).
+ *
+ * @example
+ * For a tree list filter showing 2023 and 2024
+ *   filterItems(popup, '2024') returns the tree item 2024
+ */
+function filterItems(where: Locator | Page, name?: string | RegExp): Locator {
+    const options = name === undefined ? {} : typeof name === 'string' ? { name, exact: true } : { name };
+    const [first, ...rest] = VALUE_ROLES.map((role) => where.getByRole(role, options));
+    return rest.reduce((all, role) => all.or(role), first).filter({ visible: true });
+}
+
+/** Returns the first of a filter's values named `name` on screen. */
+function filterItem(where: Locator | Page, name: string | RegExp): Locator {
+    return filterItems(where, name).first();
+}
+
+/** Ticks or unticks a filter value: clicks the checkbox inside it if it has one shown, else the value itself. */
+async function toggle(item: Locator): Promise<void> {
+    const inner = item.locator("input[type='checkbox'], [role='checkbox']").first();
+    if ((await inner.count()) && (await inner.isVisible())) await inner.click();
+    else await item.click();
+}
+
+/**
+ * Returns whether a filter value is ticked: its checkbox (or the one inside it) checked, or its aria-checked or
+ * aria-selected true. False when part ticked (some values only).
+ */
+async function isTicked(item: Locator): Promise<boolean> {
+    return item.evaluate((element) => {
+        const box = element.matches("input[type='checkbox'], [role='checkbox']")
+            ? element
+            : (element.querySelector("input[type='checkbox'], [role='checkbox']") ?? element);
+        if (box instanceof HTMLInputElement && box.type === 'checkbox') return box.checked && !box.indeterminate;
+        const state = box.getAttribute('aria-checked') ?? element.getAttribute('aria-selected');
+        return state === 'true';
+    });
 }
 
 /** The line that starts a column's list of values in a sorting failure. */

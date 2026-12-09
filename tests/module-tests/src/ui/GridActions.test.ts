@@ -86,6 +86,16 @@ const FILTER_GRID = `
     const draw = (k) => {
       const all = valuesOf(k);
       const listed = window.selectAll ? all.filter((v) => v.includes(searched)).slice(0, searched ? undefined : 1) : all;
+      const part = chosen[k].size > 0 && chosen[k].size < all.length;
+      if (window.tree) {
+        const state = (on) => '" aria-checked="' + on + '">';
+        popup.querySelector('.list').innerHTML =
+          '<div role="tree">' +
+          '<div role="treeitem" data-all="yes' + state(part ? 'mixed' : chosen[k].size === all.length) + '(Select All)</div>' +
+          listed.map((v) => '<div role="treeitem" data-v="' + v + state(chosen[k].has(v)) + v + '</div>').join('') +
+          '</div>';
+        return;
+      }
       popup.querySelector('.list').innerHTML =
         (window.selectAll ? '<label><input type="checkbox" data-all="yes">(Select All)</label>' : '') +
         listed.map((v) => '<label><input type="checkbox" data-v="' + v + '">' + v + '</label>').join('');
@@ -105,14 +115,20 @@ const FILTER_GRID = `
         const search = popup.querySelector('.ag-mini-filter input');
         if (search) search.oninput = () => { searched = search.value; draw(k); };
         draw(k);
-        popup.onchange = (e) => {
+        const set = (target, on) => {
           if (k === 'count' && window.broken) return;
-          if (!e.target.matches('input[type=checkbox]')) return;
-          if (e.target.dataset.all) chosen[k] = new Set(e.target.checked ? valuesOf(k) : []);
-          else if (e.target.checked) chosen[k].add(e.target.dataset.v);
-          else chosen[k].delete(e.target.dataset.v);
+          if (target.dataset.all) chosen[k] = new Set(on ? valuesOf(k) : []);
+          else if (on) chosen[k].add(target.dataset.v);
+          else chosen[k].delete(target.dataset.v);
           draw(k);
           render();
+        };
+        popup.onchange = (e) => {
+          if (e.target.matches('input[type=checkbox]')) set(e.target, e.target.checked);
+        };
+        popup.onclick = (e) => {
+          const item = e.target.closest('[role=treeitem]');
+          if (item) set(item, item.getAttribute('aria-checked') !== 'true');
         };
         popup.hidden = false;
       });
@@ -122,6 +138,12 @@ const FILTER_GRID = `
 
 /** {@link FILTER_GRID} as AG Grid's set filter: every value ticked at first, and a "(Select All)" checkbox. */
 const SELECT_ALL_GRID = '<script>window.selectAll = true;</script>' + FILTER_GRID;
+
+/**
+ * {@link SELECT_ALL_GRID} as a tree list filter: its values, and "(Select All)", are tree items (role treeitem) with
+ * aria-checked, and no checkbox.
+ */
+const TREE_GRID = '<script>window.selectAll = true; window.tree = true;</script>' + FILTER_GRID;
 
 /** A header cell of {@link SORTABLE_GRID}, unsorted. */
 const sortableHeader = (header: string) =>
@@ -279,7 +301,7 @@ test.describe('GridActions', () => {
         // a value with no checkbox, and a filter that does not filter: both named, once
         await page.evaluate(() => ((window as unknown as { broken: boolean }).broken = true));
         await expect(grid.actions().verifyFilters({ Time: '23:59', Count: '251' })).rejects.toThrow(
-            /^Filtering failed in 2 of 2 columns of the grid:\n- Time = "23:59": the filter of the column "Time" of the grid has no checkbox "23:59"; it shows: "21:01", "09:15"\n- Count = "251": the column "Count" of the grid shows other values after filtering by "251": "300" \(1 of 3 rows\)$/,
+            /^Filtering failed in 2 of 2 columns of the grid:\n- Time = "23:59": the filter of the column "Time" of the grid has no value "23:59"; it shows: "21:01", "09:15"\n- Count = "251": the column "Count" of the grid shows other values after filtering by "251": "300" \(1 of 3 rows\)$/,
         );
         expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
     });
@@ -306,7 +328,7 @@ test.describe('GridActions', () => {
         // a filter that does not filter: the value's rows and others still shown
         await page.evaluate(() => ((window as unknown as { broken: boolean }).broken = true));
         await expect(grid.actions().verifyFilter('Time', '23:59')).rejects.toThrow(
-            'the filter of the column "Time" of the grid has no checkbox "23:59" after searching for it; it shows: "(Select All)"',
+            'the filter of the column "Time" of the grid has no value "23:59" after searching for it; it shows: "(Select All)"',
         );
         await expect(grid.actions().verifyFilter('Count', '300')).rejects.toThrow(
             'the column "Count" of the grid shows other values after filtering by "300": "251" (2 of 3 rows)',
@@ -334,6 +356,18 @@ test.describe('GridActions', () => {
         });
         await grid.actions().verifyFilter('Time', '09:15');
         expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
+    });
+
+    test('a tree list filter: its values are tree items, ticked by a click', async ({ page }) => {
+        await page.setContent(TREE_GRID);
+        const grid = await new GridLibrary(page).waitUntilLoaded();
+        await expect(page.getByRole('checkbox')).toHaveCount(0);
+        await grid.actions().verifyFilters({ Time: '09:15', Count: '251' });
+        expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
+        // put back: (Select All) ticked again
+        await (await grid.actions().filterButton('Time')).click();
+        await expect(page.getByRole('treeitem', { name: '(Select All)' })).toHaveAttribute('aria-checked', 'true');
+        await page.keyboard.press('Escape');
     });
 
     test('a grid whose locator file has no filter button or resize handle says so', async ({ page }) => {
