@@ -259,11 +259,7 @@ export class GridActions {
      */
     async verifyFilter(header: string, value: string): Promise<this> {
         const what = `the column "${header}" of ${this.grid.name()}`;
-        await (await this.filterButton(header)).click();
-        const popup = this.filterPopup();
-        await expect(popup.getByRole('checkbox').first(), `the filter of ${what} opens, with checkboxes`).toBeVisible({
-            timeout: COLUMN_TIMEOUT,
-        });
+        const popup = await this.openFilter(header, what);
         const checkbox = popup.getByRole('checkbox', { name: value, exact: true }).filter({ visible: true }).first();
         const selectAll = (await popup.getByRole('checkbox', { name: SELECT_ALL }).filter({ visible: true }).count())
             ? popup.getByRole('checkbox', { name: SELECT_ALL }).filter({ visible: true }).first()
@@ -401,7 +397,53 @@ export class GridActions {
         if (selectAll) {
             if (!(await isTicked(selectAll))) await selectAll.click();
         } else if ((await checkbox.isVisible()) && (await isTicked(checkbox))) await checkbox.click();
-        await this.grid.root().page().keyboard.press('Escape');
+        const page = this.grid.root().page();
+        await page.keyboard.press('Escape');
+        // closed, so the next column's filter is the only one open
+        const selector = this.grid.partSelector('filterPopup');
+        if (selector) {
+            await expect(page.locator(selector).filter({ visible: true }))
+                .toHaveCount(0, { timeout: 2_000 })
+                .catch(() => log.warn('The filter of the column "{}" is still open after Escape', header));
+        }
+    }
+
+    /**
+     * Opens a column's filter and returns where its checkboxes are: the open "filterPopup" (the newest, if several
+     * are on screen), else, when that shows no checkbox, the whole window.
+     *
+     * @throws Error if no checkbox shows on screen, naming how many "filterPopup" elements are on screen
+     */
+    private async openFilter(header: string, what: string): Promise<Locator | Page> {
+        await (await this.filterButton(header)).click();
+        const page = this.grid.root().page();
+        const anyCheckbox = (where: Locator | Page) => where.getByRole('checkbox').filter({ visible: true }).first();
+        const popup = this.filterPopup();
+        const shown = await expect(anyCheckbox(popup))
+            .toBeVisible({ timeout: COLUMN_TIMEOUT })
+            .then(() => true)
+            .catch(() => false);
+        if (shown) return popup;
+        const selector = this.grid.partSelector('filterPopup');
+        const onScreen = selector ? await page.locator(selector).filter({ visible: true }).count() : 0;
+        // the checkboxes may sit outside the "filterPopup" element: look on the whole window
+        const onPage = await expect(anyCheckbox(page))
+            .toBeVisible({ timeout: 2_000 })
+            .then(() => true)
+            .catch(() => false);
+        if (selector && onPage) {
+            log.warn(
+                'The filter of {} shows no checkbox inside "{}" ({} on screen): looking on the whole window',
+                what,
+                selector,
+                onScreen,
+            );
+            return page;
+        }
+        throw new Error(
+            `the filter of ${what} opens, with checkboxes: none on screen` +
+                (selector ? `; "${selector}" (filterPopup) matches ${onScreen} element(s) on screen` : ''),
+        );
     }
 
     /** Returns an open filter's search box, from the locator file's "filterSearch", or null if it has none shown. */
@@ -413,13 +455,14 @@ export class GridActions {
     }
 
     /**
-     * Returns where a filter's checkboxes are: the locator file's "filterPopup" if it has one, else the whole window.
-     * On the window's plain page, as the grid is: never healed.
+     * Returns where a filter's checkboxes are: the locator file's "filterPopup" on screen (the newest, if an earlier
+     * one is still open) if it has one, else the whole window. On the window's plain page, as the grid is: never
+     * healed.
      */
     private filterPopup(): Locator | Page {
         const page = this.grid.root().page();
         const popup = this.grid.partSelector('filterPopup');
-        return popup ? page.locator(popup).filter({ visible: true }) : page;
+        return popup ? page.locator(popup).filter({ visible: true }).last() : page;
     }
 
     // Sorting

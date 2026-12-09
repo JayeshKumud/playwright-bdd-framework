@@ -313,6 +313,29 @@ test.describe('GridActions', () => {
         );
     });
 
+    test('a filter popup left open, or checkboxes outside "filterPopup": the open filter is still found', async ({
+        page,
+    }) => {
+        await page.setContent(SELECT_ALL_GRID);
+        const grid = await new GridLibrary(page).waitUntilLoaded();
+        // an earlier popup still on screen, before the real one, with its own checkbox
+        await page.evaluate(() =>
+            document.body.insertAdjacentHTML(
+                'afterbegin',
+                '<div class="ag-filter"><label><input type="checkbox">Stale</label></div>',
+            ),
+        );
+        await grid.actions().verifyFilters({ Time: '21:01', Count: '251' });
+        expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
+
+        // the popup without the .ag-filter class: looked for on the whole window
+        await page.evaluate(() => {
+            document.querySelectorAll('.ag-filter').forEach((e) => e.classList.replace('ag-filter', 'ag-menu'));
+        });
+        await grid.actions().verifyFilter('Time', '09:15');
+        expect(await grid.columnValues('Name')).toEqual(['Ada', 'Alan', 'Grace']);
+    });
+
     test('a grid whose locator file has no filter button or resize handle says so', async ({ page }) => {
         await page.setContent(TABLE);
         const actions = (await new GridLibrary(page, 'grid.customers-table').waitUntilLoaded()).actions();

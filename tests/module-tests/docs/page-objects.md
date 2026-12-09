@@ -462,7 +462,8 @@ Each column in turn:
 
 The checkboxes are found on the window's plain page, as the grid is (`PageComponent.plainPage`, never healed: a
 value missing from the filter must fail, not heal to another checkbox), inside the grid locator file's
-`filterPopup` (`.ag-filter` for AG Grid), the one on screen. A value with no checkbox fails naming the checkboxes the
+`filterPopup` (`.ag-filter` for AG Grid): the newest on screen, if an earlier one is still open; if it shows no
+checkbox, the whole window (with a warning in the run log). A value with no checkbox fails naming the checkboxes the
 filter shows (`has no checkbox "Header1Value"; it shows: "(Select All)", ...`), so a name that differs from the
 value is easy to spot. All the columns are checked, then the step fails once:
 
