@@ -409,7 +409,7 @@ of them, add `.first()`, `.nth(i)` or `.last()`; to act on each, loop over `.all
 const grid = await pages.items().grid().waitUntilLoaded();
 await grid.actions().verifyColumnsVisible(['Header1', 'Header2']);       // fails once, naming every missing column
 await grid.actions().resizeColumn('Header1', 20);                       // drags the handle, checks the new width
-await grid.actions().clickFilterButton('Header1');
+await (await grid.actions().filterButton('Header1')).click();
 await grid.actions().verifyValues({ Header1: 'Header1Value' }, 'Header2', 'Header2Value'); // every matching row shows it
 await grid.actions().setChecked({ Header1: 'Header1Value' }, true);       // checks, and verifies it
 await grid.actions().verifyChecked({ Header1: 'Header1Value' }, true);
@@ -428,9 +428,8 @@ await grid.actions().clickElement({ Header1: 'Header1Value' }, 'link', 'Header3'
 | `sortColumn(header, direction)` | clicks the header until the column is sorted `'asc'` or `'desc'` |
 | `verifySorted(header, direction, { kind })` | the values shown are in that order, top to bottom; fails naming the first two out of order |
 | `verifySorting(columns)` | each column sorted `asc` and checked, then `desc` and checked; fails once, naming every failure |
-| `filterButton(header)` | the column's header filter button, its header scrolled to and hovered |
-| `clickFilterButton(header)` | clicks it |
-| `verifyFilter(header, value)` | opens the column's filter, clicks the checkbox named `value`, checks the column then shows only `value`, then clicks it again and closes the filter |
+| `filterButton(header)` | the column's header filter button, its header scrolled to and hovered; click it with `.click()` |
+| `verifyFilter(header, value)` | opens the column's filter, unticks "(Select All)" if it has one, ticks the checkbox named `value`, checks the column then shows only `value`, then puts the filter back and closes it |
 | `verifyFilters(columns)` | the same for each column (`{ Header1: 'Header1Value', Header2: 'Header2Value' }`); fails once, naming every failure |
 | `verifyValues(match, targetHeader, expected)` | every matching row shows `expected` in that column (`70` is `70.00`) |
 | `setChecked(match, checked, header?)` | checks or unchecks the checkbox of every matching row (in column `header`, if given) and verifies it |
@@ -449,18 +448,24 @@ Then verify grid header filter feature
   | Header1Value | Header2Value |
 ```
 
-Each column in turn: its filter button is clicked, then the checkbox whose name is exactly the value
-(`getByRole('checkbox', { name: value, exact: true })`), and every row the column then shows must be that value
-(at least one row). The checkbox is clicked again and the filter closed (Escape), so the next column starts from
-the whole grid. All the columns are checked, then the step fails once:
+Each column in turn:
+
+1. its filter button is clicked (`filterButton(header)`, then `.click()`);
+2. if the filter has a "(Select All)" checkbox (AG Grid's set filter, every value ticked at first), it is unticked,
+   so no value is ticked;
+3. the checkbox whose name is exactly the value is ticked (`getByRole('checkbox', { name: value, exact: true })`);
+4. every row the column then shows must be that value (at least one row);
+5. the filter is put back, "(Select All)" ticked again (or, without it, the value unticked), and closed (Escape),
+   so the next column starts from the whole grid.
+
+The checkboxes are found on the window's plain page, as the grid is (`PageComponent.plainPage`, never healed: a
+value missing from the filter must fail, not heal to another checkbox), inside the grid locator file's
+`filterPopup` (`.ag-filter` for AG Grid). All the columns are checked, then the step fails once:
 
 ```
 Filtering failed in 1 of 2 columns of the grid:
 - Header2 = "Header2Value": the column "Header2" of the grid shows other values after filtering by "Header2Value": "Header2Value2" (1 of 3 rows)
 ```
-
-A filter whose values all start checked (an AG Grid set filter with "(Select All)") hides the value when its
-checkbox is clicked: untick "(Select All)" first, in a step of your own.
 
 **Width limits.** A column with a `maxWidth` (or `minWidth`) in the grid's column definitions stops there however
 far it is dragged. Give the limit and the check expects that:

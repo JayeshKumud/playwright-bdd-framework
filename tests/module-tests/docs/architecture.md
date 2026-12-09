@@ -134,7 +134,8 @@ classDiagram
     class GridActions {
         +verifyColumnsVisible(headers)
         +resizeColumn(header, by)
-        +clickFilterButton(header)
+        +filterButton(header)
+        +verifyFilters(columns)
         +setChecked(match, checked)
         +clickElement(match, type, targetHeader)
     }

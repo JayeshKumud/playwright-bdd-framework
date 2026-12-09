@@ -155,8 +155,8 @@ Then('verify the grid headers sorting functionality', async ({ windows, data }, 
 
 /*
  * Checks each column's header filter in turn: opens its filter, clicks the checkbox named the value, checks the
- * column then shows only that value, then clicks the checkbox again and closes the filter, so each column starts
- * from the whole grid. Checks all, then fails once, naming every failure. Needs "headerFilterButton" in the grid's
+ * column then shows only that value. A filter with "(Select All)" has it unticked first and ticked again after; then
+ * the filter is closed, so each column starts from the whole grid. Checks all, then fails once, naming every failure. Needs "headerFilterButton" in the grid's
  * locator file.
  */
 Then('verify grid header filter feature', async ({ windows, data }, table: DataTable) => {
@@ -167,7 +167,7 @@ Then('verify grid header filter feature', async ({ windows, data }, table: DataT
 
 When('I click the filter button of grid column {string}', async ({ windows, data }, header: string) => {
     const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
-    await grid.actions().clickFilterButton(header);
+    await (await grid.actions().filterButton(header)).click();
 });
 
 Then(

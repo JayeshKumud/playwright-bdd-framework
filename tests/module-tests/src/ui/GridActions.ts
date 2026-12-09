@@ -1,4 +1,4 @@
-import { expect, Locator } from '@playwright/test';
+import { expect, Locator, Page } from '@playwright/test';
 import type { GridLibrary, RowMatch } from './GridLibrary';
 import { describeMatch, sameValue } from './GridLibrary';
 import { Logger } from '../core/log';
@@ -238,24 +238,16 @@ export class GridActions {
         return cell.locator(button);
     }
 
-    /**
-     * Clicks a column's header filter button.
-     *
-     * @throws Error if the column has no filter button shown
-     */
-    async clickFilterButton(header: string): Promise<this> {
-        const button = await this.filterButton(header);
-        await expect(button, `the filter button of column "${header}" of ${this.grid.name()} is shown`).toBeVisible();
-        await button.click();
-        return this;
-    }
-
     // Filtering
 
     /**
      * Filters a column by one of its values and checks the grid then shows only that value in it: opens the column's
-     * filter, clicks the checkbox named the value, and checks every value shown in the column. Then clicks the
-     * checkbox again and closes the filter, so the next column starts from the whole grid.
+     * filter, unticks "(Select All)" if the filter has it, ticks the checkbox named the value, and checks every value
+     * shown in the column. Then puts the filter back (ticks "(Select All)" again, or unticks the value) and closes it,
+     * so the next column starts from the whole grid.
+     *
+     * The checkboxes are found on the window's plain page (never healed: a value missing from the filter must fail,
+     * not find another checkbox), inside the locator file's "filterPopup" if it has one.
      *
      * @throws Error if the filter has no checkbox named the value, or the column then shows another value or none
      *
@@ -264,19 +256,27 @@ export class GridActions {
      *   await actions.verifyFilter('Header1', 'Header1Value') passes when the grid then shows only Header1Value in Header1
      */
     async verifyFilter(header: string, value: string): Promise<this> {
-        const page = this.grid.root().page();
         const what = `the column "${header}" of ${this.grid.name()}`;
-        await this.clickFilterButton(header);
-        const checkbox = page.getByRole('checkbox', { name: value, exact: true });
+        await (await this.filterButton(header)).click();
+        const popup = this.filterPopup();
+        const checkbox = popup.getByRole('checkbox', { name: value, exact: true });
+        const selectAll = popup.getByRole('checkbox', { name: SELECT_ALL }).first();
         await expect(checkbox, `the filter of ${what} has a checkbox "${value}"`).toBeVisible({
             timeout: COLUMN_TIMEOUT,
         });
-        await checkbox.click();
+        const withSelectAll = (await selectAll.count()) > 0;
+        if (withSelectAll) {
+            // every value ticked at first: tick them all (from part ticked), then untick them all
+            if (!(await isTicked(selectAll))) await selectAll.click();
+            await selectAll.click();
+        }
+        if (!(await isTicked(checkbox))) await checkbox.click();
         try {
+            await expect(checkbox, `the checkbox "${value}" in the filter of ${what} is ticked`).toBeChecked();
             await this.verifyOnly(header, value);
         } finally {
             // back to the whole grid; a failure here must not hide the check's own
-            await this.undoFilter(header, checkbox).catch((error: Error) =>
+            await this.undoFilter(header, withSelectAll ? selectAll : checkbox, withSelectAll).catch((error: Error) =>
                 log.warn('Could not clear the filter of {}: {}', what, error.message.split('\n')[0]),
             );
         }
@@ -342,11 +342,24 @@ export class GridActions {
         }
     }
 
-    /** Clicks the value's checkbox again, opening the filter if it closed, then closes the filter. */
-    private async undoFilter(header: string, checkbox: Locator): Promise<void> {
-        if (!(await checkbox.isVisible())) await this.clickFilterButton(header);
-        await checkbox.click();
+    /**
+     * Puts a column's filter back and closes it, opening it again if it closed: ticks "(Select All)" (`selectAll`
+     * true), or unticks the value's checkbox.
+     */
+    private async undoFilter(header: string, checkbox: Locator, selectAll: boolean): Promise<void> {
+        if (!(await checkbox.isVisible())) await (await this.filterButton(header)).click();
+        if ((await isTicked(checkbox)) !== selectAll) await checkbox.click();
         await this.grid.root().page().keyboard.press('Escape');
+    }
+
+    /**
+     * Returns where a filter's checkboxes are: the locator file's "filterPopup" if it has one, else the whole window.
+     * On the window's plain page, as the grid is: never healed.
+     */
+    private filterPopup(): Locator | Page {
+        const page = this.grid.root().page();
+        const popup = this.grid.partSelector('filterPopup');
+        return popup ? page.locator(popup) : page;
     }
 
     // Sorting
@@ -589,6 +602,14 @@ export class GridActions {
 }
 
 /** Whether verifySorting got a list of headers, not headers with kinds. */
+/** A filter's checkbox that ticks or unticks every value: AG Grid's "(Select All)". */
+const SELECT_ALL = /select all/i;
+
+/** Returns whether a checkbox is ticked; false when it is part ticked (some values only). */
+async function isTicked(checkbox: Locator): Promise<boolean> {
+    return (await checkbox.getAttribute('aria-checked')) === 'mixed' ? false : checkbox.isChecked();
+}
+
 /** The line that starts a column's list of values in a sorting failure. */
 const SHOWN_LIST = 'Every value shown, top to bottom:';
 
