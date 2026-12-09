@@ -22,7 +22,8 @@ import { expect, Then, When } from '../../fixtures/test';
  *   When I click the filter button of grid column "Name"
  *
  * Sorting, by clicking headers. The columns are a table row; their kinds are worked out from the values, or given
- * in a second row (number, date, text, natural for codes like A1:21, auto; "date MDY" for month-first dates):
+ * in a second row (number, date, time, text, natural for codes like Item 10, auto; "date MDY" for month-first dates).
+ * Letters mixed into a date or a time are left out (27/05/2011 x1:06, K5:22):
  *
  *   Then verify the grid headers sorting functionality      (each column sorted asc, checked, then desc, checked)
  *     | Column1 | Column2 | Column3 |
@@ -245,7 +246,7 @@ async function verifyChecked(current: CurrentGrid, table: DataTable, checked: bo
 }
 
 /**
- * Returns each header of a sorting table with its kind (number, date, text, natural), or undefined to work the kind
+ * Returns each header of a sorting table with its kind (number, date, time, text, natural), or undefined to work the kind
  * out from the values; and the date order, if a kind says "date MDY".
  *
  * @example

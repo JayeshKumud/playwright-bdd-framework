@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { asDate, asNumber, compareAs, detectKind, firstOutOfOrder, sortKind } from './SortOrder';
+import { asDate, asNumber, asTime, compareAs, detectKind, firstOutOfOrder, readAs, sortKind } from './SortOrder';
 
 test.describe('SortOrder', () => {
     test('numbers: by value, with commas, signs, currency and percent', () => {
@@ -33,7 +33,45 @@ test.describe('SortOrder', () => {
         });
     });
 
-    test('natural: codes like A1:21 compare their numbers as numbers', () => {
+    test('dates with letters mixed in: the letters are left out, the time kept', () => {
+        expect(asDate('27/05/2011 x1:06')).toBe(Date.UTC(2011, 4, 27, 1, 6));
+        expect(asDate('Due 27/05/2011')).toBe(Date.UTC(2011, 4, 27));
+        expect(asDate('31 Jan 2026')).toBe(Date.UTC(2026, 0, 31)); // month names still read
+        // the same day: the time decides
+        expect(firstOutOfOrder(['27/05/2011 x1:06', '27/05/2011 x9:15', '28/05/2011 x0:30'], 'asc', 'date')).toBeNull();
+        expect(firstOutOfOrder(['27/05/2011 x9:15', '27/05/2011 x1:06'], 'asc', 'date')?.position).toBe(1);
+    });
+
+    test('times: with a letter, seconds, am and pm, over 24 hours', () => {
+        expect(['K5:22', '5:22', '14:05:30', '2:30 pm', '2:30pm', 'K2:30 PM', '12:15 am', '27:15'].map(asTime)).toEqual(
+            [19320, 19320, 50730, 52200, 52200, 52200, 900, 98100],
+        );
+        expect(['5:75', '13:00 pm', 'Pam', 'K5'].map(asTime)).toEqual([null, null, null, null]);
+        // by time, not as text: K11:40 comes after K5:22
+        expect(firstOutOfOrder(['K5:22', 'B9:01', 'K11:40'], 'asc', 'time')).toBeNull();
+        expect(firstOutOfOrder(['K11:40', 'K5:22'], 'asc', 'time')).toEqual({
+            position: 1,
+            first: 'K11:40',
+            second: 'K5:22',
+        });
+        expect(() => firstOutOfOrder(['5:22', 'soon'], 'asc', 'time')).toThrow('"soon" is not a time');
+    });
+
+    test('what a value was read as, when letters were left out', () => {
+        expect(readAs('date', '27/05/2011 x9:15')).toBe('2011-05-27 09:15');
+        expect(readAs('date', 'Due 27/05/2011')).toBe('2011-05-27');
+        expect(readAs('time', 'K5:22')).toBe('05:22');
+        expect(readAs('time', 'K14:05:30')).toBe('14:05:30');
+        // read as they are: nothing to add
+        expect([readAs('date', '31/01/2026'), readAs('date', '31 Jan 2026'), readAs('time', '2:30 pm')]).toEqual([
+            null,
+            null,
+            null,
+        ]);
+        expect(readAs('number', '12')).toBeNull();
+    });
+
+    test('natural: codes like A1:3 compare their numbers as numbers', () => {
         const codes = ['A1:3', 'A1:21', 'A2:5', 'C3:55', 'C10:1'];
         expect(firstOutOfOrder(codes, 'asc', 'natural')).toBeNull();
         expect(firstOutOfOrder([...codes].reverse(), 'desc', 'natural')).toBeNull();
@@ -46,7 +84,10 @@ test.describe('SortOrder', () => {
     test('works out the kind: numbers, else dates, else natural if letters and digits mix, else text', () => {
         expect(detectKind(['1', '20', '3.5'])).toBe('number');
         expect(detectKind(['2026-01-31', '31/12/2025'])).toBe('date');
-        expect(detectKind(['A1:21', 'C3:55'])).toBe('natural');
+        expect(detectKind(['27/05/2011 x1:06', '28/05/2011 x9:15'])).toBe('date');
+        expect(detectKind(['K5:22', 'K11:40'])).toBe('time');
+        expect(detectKind(['A1:21', 'C3:55'])).toBe('time'); // a letter and a time
+        expect(detectKind(['A1:3', 'C10:75'])).toBe('natural'); // not times: one-digit minutes, 75 minutes
         expect(detectKind(['Ada', 'Grace'])).toBe('text');
         expect(detectKind(['1', '', '2'])).toBe('number'); // empty cells left out
     });
@@ -57,7 +98,12 @@ test.describe('SortOrder', () => {
     });
 
     test('kind names in a table', () => {
-        expect([sortKind('Number'), sortKind('auto'), sortKind('')]).toEqual(['number', undefined, undefined]);
+        expect([sortKind('Number'), sortKind('Time'), sortKind('auto'), sortKind('')]).toEqual([
+            'number',
+            'time',
+            undefined,
+            undefined,
+        ]);
         expect(() => sortKind('colour')).toThrow('is not a sort kind');
     });
 });

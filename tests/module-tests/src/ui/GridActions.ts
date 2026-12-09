@@ -6,6 +6,7 @@ import {
     detectKind,
     DIRECTION_NAMES,
     firstOutOfOrder,
+    readAs,
     SORT_DIRECTIONS,
     SortDirection,
     SortKind,
@@ -301,9 +302,14 @@ export class GridActions {
                         }
                         const kind = options.kind ?? detectKind(values, options.dateOrder);
                         const wrong = firstOutOfOrder(values, direction, kind, options.dateOrder);
+                        // only the two values out of order, and what they were read as when letters were left out
+                        const shown = (value: string) => {
+                            const read = readAs(kind, value, options.dateOrder);
+                            return `"${value}"` + (read ? ` (read as ${read})` : '');
+                        };
                         last = wrong
-                            ? `${what} is not sorted ${DIRECTION_NAMES[direction]} (as ${kind}s): value ${wrong.position} "${wrong.first}" ` +
-                              `comes before "${wrong.second}". Shown: ${JSON.stringify(values)}`
+                            ? `${what} is not sorted ${DIRECTION_NAMES[direction]} (as ${kind}s): value ` +
+                              `${wrong.position} ${shown(wrong.first)} comes before ${shown(wrong.second)}`
                             : '';
                         return !wrong;
                     },

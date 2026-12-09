@@ -157,8 +157,9 @@ test.describe('GridActions', () => {
         const actions = (await new GridLibrary(page).waitUntilLoaded()).actions();
         await actions.sortColumn('Code', 'asc');
         // as plain text, A1:21 comes before A1:3 ("2" before "3")
+        // only the two values out of order: the message ends with them
         await expect(actions.verifySorted('Code', 'asc', { kind: 'text' })).rejects.toThrow(
-            'the column "Code" of the grid is not sorted ascending (as texts): value 1 "A1:3" comes before "A1:21"',
+            /the column "Code" of the grid is not sorted ascending \(as texts\): value 1 "A1:3" comes before "A1:21"$/,
         );
         await expect(actions.verifySorted('Name', 'asc')).rejects.toThrow('is not sorted ascending');
         await expect(actions.verifySorting({ Id: 'date' })).rejects.toThrow(

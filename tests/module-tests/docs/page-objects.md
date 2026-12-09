@@ -464,12 +464,18 @@ How values compare depends on their **kind**, worked out from them or given:
 | Kind | Values | Compared | Why it matters |
 |---|---|---|---|
 | `number` | `7`, `1,250.50`, `-3`, `$20`, `15%` | by value | as text, `10` would come before `2` |
-| `date` | `2026-01-31`, `31/01/2026`, `31.01.2026`, `31 Jan 2026`, `Jan 31, 2026` | by date; `03/04/2026` is 3 April, or March 4 with `dateOrder: 'MDY'` | as text, `05/01/2026` would come before `31/12/2025` |
+| `date` | `2026-01-31`, `31/01/2026`, `31.01.2026`, `31 Jan 2026`, `Jan 31, 2026`, `27/05/2011 x1:06` | by date and time; `03/04/2026` is 3 April, or March 4 with `dateOrder: 'MDY'` | as text, `05/01/2026` would come before `31/12/2025` |
+| `time` | `5:22`, `K5:22`, `14:05:30`, `2:30 pm`, `27:15` | by time | as text, `K11:40` would come before `K5:22` |
 | `text` | `Ada`, `alan`, `Émile` | alphabetically, ignoring case and accents | |
-| `natural` | `A1:21`, `C3:55`, `Item 10` | as text, with the numbers inside compared as numbers | as text, `A1:21` would come before `A1:3`, and `C10` before `C3` |
+| `natural` | `A1:3`, `C10:75`, `Item 10` | as text, with the numbers inside compared as numbers | as text, `Item 10` would come before `Item 9` |
 
-Worked out: all numbers → `number`; else all dates → `date`; else letters and digits mixed → `natural`; else
-`text`. Empty cells are skipped (grids put them first or last), and equal values may be in any order.
+**Letters mixed into a date or a time are left out:** `27/05/2011 x1:06` is read as 27 May 2011, 1:06, and
+`K5:22` as 5:22. Month names (`31 Jan 2026`) and `am`/`pm` are still read.
+
+Worked out: all numbers → `number`; else all dates → `date`; else all times → `time`; else letters and digits
+mixed → `natural`; else `text`. A letter followed by a valid time (`A1:21`) is a time; codes that are not one
+(`A1:3`, `C10:75`) stay `natural`. Empty cells are skipped (grids put them first or last), and equal values may be
+in any order.
 
 The columns to check are a table row. Each is sorted `asc` and checked, then sorted `desc` and checked:
 
@@ -500,8 +506,12 @@ A failure names the values:
 
 ```
 Sorting failed in 1 of 8 checks of the grid:
-- Column4 ascending: the column "Column4" of the grid is not sorted ascending (as naturals): value 2 "A1:21" comes before "A1:3". Shown: [...]
+- Column4 ascending: the column "Column4" of the grid is not sorted ascending (as naturals): value 2 "A1:21" comes before "A1:3"
+- Column2 descending: the column "Column2" of the grid is not sorted descending (as dates): value 1 "27/05/2011 x1:06" (read as 2011-05-27 01:06) comes before "27/05/2011 x9:15" (read as 2011-05-27 09:15)
 ```
+
+Only the two values out of order are shown, and, when letters had to be left out to read a date or a time, what
+they were read as.
 
 Only the rows the grid has rendered are checked: a grid that renders rows as they scroll into view shows the first
 screenful. Enough to see that a sort works.

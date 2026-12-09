@@ -65,7 +65,7 @@ Feature: Data grid on three pages
   Scenario: Price Booking grid - sorting
     When I open the Price Booking window
     # Each column sorted ascending, then descending, and its values checked. The second row says how values compare:
-    # number, date, text, natural (codes like A1:21), or auto. Created is an example date column: use a real one.
+    # number, date, time, text, natural (codes like Item 10), or auto. Created is an example date column: use a real one.
     Then verify the grid headers sorting functionality
       | Price  | Created | Status | Booking |
       | number | date    | text   | natural |
