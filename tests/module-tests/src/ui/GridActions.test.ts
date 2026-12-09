@@ -141,28 +141,26 @@ test.describe('GridActions', () => {
         await page.setContent(SORTABLE_GRID);
         const grid = await new GridLibrary(page).waitUntilLoaded();
         await grid.actions().verifySorting(['Id', 'Created', 'Name', 'Code']);
-        await grid.actions().sortColumn('Code', 'ascending');
+        await grid.actions().sortColumn('Code', 'asc');
         // the row elements never moved: the order comes from row-index
         expect(await grid.columnValues('Code')).toEqual(['A1:3', 'A1:21', 'C3:55', 'C10:1']);
         await grid.actions().verifySorting({ Id: 'number', Created: 'date', Name: 'text', Code: 'natural' });
 
-        // one direction only, for several columns
-        await grid.actions().verifySorting(['Id', 'Created', 'Code'], { directions: ['descending'] });
+        // one direction: sortColumn and verifySorted
+        await grid.actions().sortColumn('Code', 'desc');
+        await grid.actions().verifySorted('Code', 'desc');
         expect(await grid.columnValues('Code')).toEqual(['C10:1', 'C3:55', 'A1:21', 'A1:3']);
-        await expect(grid.actions().verifySorting({ Id: 'date' }, { directions: ['descending'] })).rejects.toThrow(
-            /Sorting failed in 1 of 1 checks of the grid:\n- Id descending: /,
-        );
     });
 
     test('sorting: a wrong kind or an unsorted column fails, naming the values', async ({ page }) => {
         await page.setContent(SORTABLE_GRID);
         const actions = (await new GridLibrary(page).waitUntilLoaded()).actions();
-        await actions.sortColumn('Code', 'ascending');
+        await actions.sortColumn('Code', 'asc');
         // as plain text, A1:21 comes before A1:3 ("2" before "3")
-        await expect(actions.verifySorted('Code', 'ascending', { kind: 'text' })).rejects.toThrow(
+        await expect(actions.verifySorted('Code', 'asc', { kind: 'text' })).rejects.toThrow(
             'the column "Code" of the grid is not sorted ascending (as texts): value 1 "A1:3" comes before "A1:21"',
         );
-        await expect(actions.verifySorted('Name', 'ascending')).rejects.toThrow('is not sorted ascending');
+        await expect(actions.verifySorted('Name', 'asc')).rejects.toThrow('is not sorted ascending');
         await expect(actions.verifySorting({ Id: 'date' })).rejects.toThrow(
             /Sorting failed in 2 of 2 checks of the grid:\n- Id ascending: "[^"]+" is not a date\n- Id descending: /,
         );

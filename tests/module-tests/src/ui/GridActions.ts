@@ -1,7 +1,15 @@
 import { expect, Locator } from '@playwright/test';
 import type { GridLibrary, RowMatch } from './GridLibrary';
 import { describeMatch, sameValue } from './GridLibrary';
-import { DateOrder, detectKind, firstOutOfOrder, SortDirection, SortKind } from './SortOrder';
+import {
+    DateOrder,
+    detectKind,
+    DIRECTION_NAMES,
+    firstOutOfOrder,
+    SORT_DIRECTIONS,
+    SortDirection,
+    SortKind,
+} from './SortOrder';
 
 /** How a column's sorting is checked. */
 export interface SortOptions {
@@ -243,7 +251,7 @@ export class GridActions {
      * @throws Error if three clicks do not sort it that way
      *
      * @example
-     * await actions.sortColumn('Created', 'descending');
+     * await actions.sortColumn('Column1', 'desc');
      */
     async sortColumn(header: string, direction: SortDirection, options: SortOptions = {}): Promise<this> {
         const cell = this.grid.headerCell(header);
@@ -263,7 +271,8 @@ export class GridActions {
         }
         if (await this.isSorted(header, direction, options)) return this;
         throw new Error(
-            `Could not sort the column "${header}" of ${this.grid.name()} ${direction}: after ${SORT_CLICKS} clicks on its ` +
+            `Could not sort the column "${header}" of ${this.grid.name()} ${DIRECTION_NAMES[direction]}: after ` +
+                `${SORT_CLICKS} clicks on its ` +
                 `header it was ${JSON.stringify(seen)}. Is the column sortable?`,
         );
     }
@@ -275,8 +284,8 @@ export class GridActions {
      * @throws Error naming the first two values out of order, or if fewer than two values are shown
      *
      * @example
-     * await actions.verifySorted('Amount', 'ascending');                   // kind worked out: number
-     * await actions.verifySorted('Created', 'descending', { kind: 'date', dateOrder: 'MDY' });
+     * await actions.verifySorted('Column1', 'asc');                        // kind worked out from the values
+     * await actions.verifySorted('Column2', 'desc', { kind: 'date', dateOrder: 'MDY' });
      */
     async verifySorted(header: string, direction: SortDirection, options: SortOptions = {}): Promise<this> {
         const what = `the column "${header}" of ${this.grid.name()}`;
@@ -293,7 +302,7 @@ export class GridActions {
                         const kind = options.kind ?? detectKind(values, options.dateOrder);
                         const wrong = firstOutOfOrder(values, direction, kind, options.dateOrder);
                         last = wrong
-                            ? `${what} is not sorted ${direction} (as ${kind}s): value ${wrong.position} "${wrong.first}" ` +
+                            ? `${what} is not sorted ${DIRECTION_NAMES[direction]} (as ${kind}s): value ${wrong.position} "${wrong.first}" ` +
                               `comes before "${wrong.second}". Shown: ${JSON.stringify(values)}`
                             : '';
                         return !wrong;
@@ -309,41 +318,43 @@ export class GridActions {
     }
 
     /**
-     * Sorts several columns and checks each: sorts it ascending and checks the values, then descending and checks
-     * them again (or only the directions given). Checks all the columns, then fails once, naming every failure.
+     * Checks the sorting of each column both ways: sorts it asc and checks its values, then desc and checks them
+     * again. Checks all the columns, then fails once, naming every failure. For one direction, use sortColumn and
+     * verifySorted.
      *
      * @param columns - the headers, or each header with its kind (`undefined` or `'auto'`: worked out)
-     * @param options - the date order; `directions` to check only some, both by default
+     * @param options - the date order
      * @throws Error naming each column and direction that failed
      *
      * @example
-     * await actions.verifySorting(['Id', 'Created', 'Name', 'Code']);                        // both ways
-     * await actions.verifySorting({ Id: 'number', Created: 'date', Name: 'text', Code: 'natural' });
-     * await actions.verifySorting(['Id', 'Created', 'Name'], { directions: ['descending'] }); // one way
+     * For four columns, each kind worked out from its values
+     *   await actions.verifySorting(['Column1', 'Column2', 'Column3', 'Column4']);
+     * and with their kinds given
+     *   await actions.verifySorting({ Column1: 'number', Column2: 'date', Column3: 'text', Column4: 'natural' });
      */
     async verifySorting(
         columns: readonly string[] | Readonly<Record<string, SortKind | undefined>>,
-        options: Omit<SortOptions, 'kind'> & { directions?: readonly SortDirection[] } = {},
+        options: Omit<SortOptions, 'kind'> = {},
     ): Promise<this> {
-        const { directions = ['ascending', 'descending'], ...sortOptions } = options;
-        if (directions.length === 0) throw new Error('verifySorting needs at least one direction');
         const entries: [string, SortKind | undefined][] = isHeaderList(columns)
             ? columns.map((header): [string, SortKind | undefined] => [header, undefined])
             : Object.entries(columns);
         const failures: string[] = [];
         for (const [header, kind] of entries) {
-            for (const direction of directions) {
+            for (const direction of SORT_DIRECTIONS) {
                 try {
-                    await this.sortColumn(header, direction, { ...sortOptions, kind });
-                    await this.verifySorted(header, direction, { ...sortOptions, kind });
+                    await this.sortColumn(header, direction, { ...options, kind });
+                    await this.verifySorted(header, direction, { ...options, kind });
                 } catch (error) {
-                    failures.push(`- ${header} ${direction}: ${(error as Error).message.split('\n')[0]}`);
+                    failures.push(
+                        `- ${header} ${DIRECTION_NAMES[direction]}: ${(error as Error).message.split('\n')[0]}`,
+                    );
                 }
             }
         }
         if (failures.length) {
             throw new Error(
-                `Sorting failed in ${failures.length} of ${entries.length * directions.length} checks of ` +
+                `Sorting failed in ${failures.length} of ${entries.length * SORT_DIRECTIONS.length} checks of ` +
                     `${this.grid.name()}:\n${failures.join('\n')}`,
             );
         }
@@ -353,7 +364,7 @@ export class GridActions {
     /** Whether the column is sorted that way now: its aria-sort if it has one, else its values. */
     private async isSorted(header: string, direction: SortDirection, options: SortOptions): Promise<boolean> {
         const state = await this.grid.headerCell(header).getAttribute('aria-sort');
-        if (state !== null) return state === direction;
+        if (state !== null) return state === DIRECTION_NAMES[direction];
         const values = (await this.grid.columnValues(header)).filter((v) => v.trim());
         if (values.length < 2) return false;
         const kind = options.kind ?? detectKind(values, options.dateOrder);

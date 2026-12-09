@@ -13,8 +13,17 @@
 /** How a column's values compare. `auto` works it out from the values. */
 export type SortKind = 'number' | 'date' | 'text' | 'natural';
 
-/** Which way a column is sorted. */
-export type SortDirection = 'ascending' | 'descending';
+/** Which way a column is sorted: asc (1 to 9, A to Z, oldest first) or desc. */
+export type SortDirection = 'asc' | 'desc';
+
+/** Both directions, in the order a sorting check goes through them. */
+export const SORT_DIRECTIONS: readonly SortDirection[] = ['asc', 'desc'];
+
+/** A direction's full name: in messages, and in a header's aria-sort. */
+export const DIRECTION_NAMES: Readonly<Record<SortDirection, 'ascending' | 'descending'>> = {
+    asc: 'ascending',
+    desc: 'descending',
+};
 
 /** In `03/04/2026`: day first (3 April, `DMY`) or month first (March 4, `MDY`). */
 export type DateOrder = 'DMY' | 'MDY';
@@ -127,7 +136,7 @@ export function firstOutOfOrder(
     order: DateOrder = 'DMY',
 ): OutOfOrder | null {
     const shown = values.map((v) => v.trim()).filter(Boolean);
-    const sign = direction === 'ascending' ? 1 : -1;
+    const sign = direction === 'asc' ? 1 : -1;
     for (let i = 0; i + 1 < shown.length; i++) {
         if (sign * compareAs(kind, shown[i], shown[i + 1], order) > 0) {
             return { position: i + 1, first: shown[i], second: shown[i + 1] };

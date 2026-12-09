@@ -1,8 +1,8 @@
-import { DataTable, defineParameterType } from 'playwright-bdd';
+import { DataTable } from 'playwright-bdd';
 import { scenarioName } from '../../core/keys';
 import { ScenarioState } from '../../core/ScenarioState';
 import { GridLibrary, RowMatch, useGrid, useGridIn } from '../../ui/GridLibrary';
-import { DateOrder, SortDirection, SortKind, sortKind } from '../../ui/SortOrder';
+import { DateOrder, SortKind, sortKind } from '../../ui/SortOrder';
 import { WindowNavigator } from '../../pages/shared/WindowNavigator';
 import { expect, Then, When } from '../../fixtures/test';
 
@@ -24,11 +24,11 @@ import { expect, Then, When } from '../../fixtures/test';
  * Sorting, by clicking headers. The columns are a table row; their kinds are worked out from the values, or given
  * in a second row (number, date, text, natural for codes like A1:21, auto; "date MDY" for month-first dates):
  *
- *   Then verify the grid columns sort in descending order                  (each sorted, then checked)
- *     | Price | Status | Booking |
- *   Then verify the grid columns sort in ascending and descending order    (each both ways)
- *     | Price  | Created | Status | Booking |
- *     | number | date    | text   | natural |
+ *   Then verify the grid headers sorting functionality      (each column sorted asc, checked, then desc, checked)
+ *     | Column1 | Column2 | Column3 |
+ *   Then verify the grid headers sorting functionality
+ *     | Column1 | Column2 | Column3 | Column4 |
+ *     | number  | date    | text    | natural |
  *
  * Rows are found by a | header | value | table after "matching"; every matching row is used, a click uses the first:
  *
@@ -132,29 +132,19 @@ Then(
     },
 );
 
-// {sortOrder}: "ascending", "descending", or "ascending and descending" (each column checked both ways).
-defineParameterType({
-    name: 'sortOrder',
-    regexp: /ascending and descending|ascending|descending/,
-    transformer: (order: string): SortDirection[] =>
-        order === 'ascending and descending' ? ['ascending', 'descending'] : [order as SortDirection],
-});
-
 /*
- * Sorts each column of the table and checks its values are in that order (both ways for "ascending and
- * descending"); checks all, then fails once, naming every failure.
+ * Checks the sorting of each column of the table both ways: sorts it asc and checks its values, then desc and checks
+ * them again; checks all, then fails once, naming every failure.
  *
- * With kinds (| Created | ID | over | date | number |) a value that is not a date or a number fails the step, naming
- * it; without them each kind is worked out from the values, and one odd value (n/a, soon) makes it compare as text.
+ * With kinds (| Column1 | Column2 | over | date | number |) a value that is not a date or a number fails the step,
+ * naming it; without them each kind is worked out from the values, and one odd value (n/a, soon) makes it compare
+ * as text.
  */
-Then(
-    'verify the grid columns sort in {sortOrder} order',
-    async ({ windows, data }, directions: SortDirection[], table: DataTable) => {
-        const { columns, dateOrder } = headersWithKinds(table);
-        const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
-        await grid.actions().verifySorting(columns, { dateOrder, directions });
-    },
-);
+Then('verify the grid headers sorting functionality', async ({ windows, data }, table: DataTable) => {
+    const { columns, dateOrder } = headersWithKinds(table);
+    const grid = await (await currentGrid(windows, data)).grid.waitUntilLoaded();
+    await grid.actions().verifySorting(columns, { dateOrder });
+});
 
 // A column's header filter button: grids whose locator file has "headerFilterButton", on columns with a filter.
 Then('the filter button of grid column {string} is shown', async ({ windows, data }, header: string) => {
@@ -260,10 +250,10 @@ async function verifyChecked(current: CurrentGrid, table: DataTable, checked: bo
  *
  * @example
  * For the table
- *   | Created | ID     | Name |
- *   | date    | number |      |
+ *   | Column1 | Column2 | Column3 |
+ *   | date    | number  |         |
  * headersWithKinds(table) returns
- *   { columns: { Created: 'date', ID: 'number', Name: undefined }, dateOrder: undefined }
+ *   { columns: { Column1: 'date', Column2: 'number', Column3: undefined }, dateOrder: undefined }
  */
 function headersWithKinds(table: DataTable): {
     columns: Record<string, SortKind | undefined>;

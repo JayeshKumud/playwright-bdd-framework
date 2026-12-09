@@ -425,10 +425,9 @@ await grid.actions().clickElement({ Name: 'COE' }, 'link', 'Email');    // in th
 | `resizeColumn(header, by, { minWidth, maxWidth })` | the same for a column with limits: the width must be `before + by`, but never past the limit (100 px + 200 with `maxWidth: 250` must be 250) |
 | `verifyMaxWidth(header, maxWidth)` | drags the column 50 px past `maxWidth` and checks it stops there |
 | `verifyMinWidth(header, minWidth)` | drags it 50 px below `minWidth` and checks it stops there |
-| `sortColumn(header, direction)` | clicks the header until the column is sorted `'ascending'` or `'descending'` |
+| `sortColumn(header, direction)` | clicks the header until the column is sorted `'asc'` or `'desc'` |
 | `verifySorted(header, direction, { kind })` | the values shown are in that order, top to bottom; fails naming the first two out of order |
-| `verifySorting(columns)` | each column sorted ascending and checked, then descending and checked; fails once, naming every failure |
-| `verifySorting(columns, { directions: ['descending'] })` | the same, one way only |
+| `verifySorting(columns)` | each column sorted `asc` and checked, then `desc` and checked; fails once, naming every failure |
 | `filterButton(header)` | the column's header filter button, its header scrolled to and hovered |
 | `clickFilterButton(header)` | clicks it |
 | `verifyValues(match, targetHeader, expected)` | every matching row shows `expected` in that column (`70` is `70.00`) |
@@ -472,39 +471,36 @@ How values compare depends on their **kind**, worked out from them or given:
 Worked out: all numbers → `number`; else all dates → `date`; else letters and digits mixed → `natural`; else
 `text`. Empty cells are skipped (grids put them first or last), and equal values may be in any order.
 
-The columns to check are a table row. Each is sorted, then its values are checked:
+The columns to check are a table row. Each is sorted `asc` and checked, then sorted `desc` and checked:
 
 ```gherkin
-Then verify the grid columns sort in descending order
-  | Price | Status | Booking |
+Then verify the grid headers sorting functionality
+  | Column1 | Column2 | Column3 |
 
-Then verify the grid columns sort in ascending and descending order
-  | Price  | Created | Status | Booking |
-  | number | date    | text   | natural |
+Then verify the grid headers sorting functionality
+  | Column1 | Column2 | Column3 | Column4 |
+  | number  | date    | text    | natural |
 ```
-
-| `{sortOrder}` | Each column is |
-|---|---|
-| `ascending` | sorted ascending and checked |
-| `descending` | sorted descending and checked |
-| `ascending and descending` | sorted ascending and checked, then descending and checked |
 
 All the columns are checked, then the step fails once, naming every column and direction that failed. The second
 row is optional (each kind is then worked out); write `auto` to work out one column, and `date MDY` for month-first
 dates. The rules are in [`SortOrder.ts`](../src/ui/SortOrder.ts).
 
+In code, `verifySorting` checks both directions; for one, a step of your own calls `sortColumn` and `verifySorted`
+with `'asc'` or `'desc'`:
+
 ```ts
-await grid.actions().verifySorting(['Id', 'Created', 'Name', 'Code']);
-await grid.actions().verifySorting({ Id: 'number', Created: 'date', Name: 'text', Code: 'natural' });
-await grid.actions().sortColumn('Created', 'descending');
-await grid.actions().verifySorted('Created', 'descending', { kind: 'date', dateOrder: 'MDY' });
+await grid.actions().verifySorting(['Column1', 'Column2', 'Column3', 'Column4']);
+await grid.actions().verifySorting({ Column1: 'number', Column2: 'date', Column3: 'text', Column4: 'natural' });
+await grid.actions().sortColumn('Column2', 'desc');
+await grid.actions().verifySorted('Column2', 'desc', { kind: 'date', dateOrder: 'MDY' });
 ```
 
 A failure names the values:
 
 ```
 Sorting failed in 1 of 8 checks of the grid:
-- Code ascending: the column "Code" of the grid is not sorted ascending (as naturals): value 2 "A1:21" comes before "A1:3". Shown: [...]
+- Column4 ascending: the column "Column4" of the grid is not sorted ascending (as naturals): value 2 "A1:21" comes before "A1:3". Shown: [...]
 ```
 
 Only the rows the grid has rendered are checked: a grid that renders rows as they scroll into view shows the first
